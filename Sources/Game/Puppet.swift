@@ -136,6 +136,15 @@ final class PuppetNode {
             if gift.state == .ejectLaterOn || gift.state == .dead { continue }
 
             if p.collisionAgainst(gift) {
+                let away = (p.p - gift.p).normalizedSafe()
+                let giftImpact = max(0.65, simd_length(gift.s) * 0.85)
+                p.s += away * giftImpact
+                p.limitSpeed()
+                if nodeID != .chest, let chest = puppet.nodes[.chest] {
+                    chest.p.s += away * (giftImpact * 0.45)
+                    chest.p.limitSpeed()
+                }
+
                 if nodeID == .lforeleg || nodeID == .rforeleg || nodeID == .head {
                     if !gift.gavePoint, deltaP.norm > 0.012 {
                         if !screen.prefsMute && screen.prefsSounds {
