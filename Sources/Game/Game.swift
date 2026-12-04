@@ -325,7 +325,7 @@ final class Game: MovingObjectCollision {
                 fadeInSpeed -= 9.5 * dt
                 fadeInPos += fadeInSpeed * dt
                 screen.fadeFactor = fadeInPos
-                if screen.prefsMusic && !screen.prefsMute {
+                if screen.prefsMusic && !screen.prefsMute && screen.page != .loading {
                     SoundManager.shared.setGameplayVolume(1 - fadeInPos)
                     SoundManager.shared.setPagesVolume(fadeInPos)
                 }
@@ -844,7 +844,9 @@ final class Game: MovingObjectCollision {
 
         if !screen.prefsMute && screen.prefsMusic {
             if screen.state == .page && page == .game {
-                SoundManager.shared.playGameplayMusic(volume: 0)
+                if screen.page != .loading {
+                    SoundManager.shared.playGameplayMusic(volume: 0)
+                }
             } else if screen.state == .gameRuns {
                 SoundManager.shared.playPagesMusic(volume: 0)
             }

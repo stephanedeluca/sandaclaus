@@ -94,6 +94,10 @@ final class GameViewController: UIViewController {
         Game.shared.onShareRequested = { [weak self] score, bestScore in
             self?.presentShareSheet(score: score, bestScore: bestScore)
         }
+
+        if !Game.shared.screen.prefsMute && Game.shared.screen.prefsMusic {
+            SoundManager.shared.playGameplayMusic(volume: 1.0)
+        }
     }
 
     @objc private func skipTrackTapped() {
