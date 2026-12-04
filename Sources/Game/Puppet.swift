@@ -62,7 +62,8 @@ final class PuppetNode {
         self.puppet = puppet
         self.p = MovingObject()
         self.p.boundingSphereRadius = 0.1
-        self.p.bounceFactor = 0.9
+        self.p.bounceFactor = 0.45
+        self.p.speedLimit = 1.6
         self.p.underwater = true
         self.p.p = SIMD3<Float>(
             puppet.x + Float.random(in: -0.05...0.05),
@@ -77,15 +78,9 @@ final class PuppetNode {
         collides = false
         let screen = game.screen
 
-        var deltaP = p.p - lp
-        deltaP *= stiffness
-        let maxStep: Float = 0.08
-        let stepLen = deltaP.norm
-        if stepLen > maxStep, stepLen > 0 {
-            deltaP = (deltaP / stepLen) * maxStep
-        }
+        let deltaP = p.p - lp
         lp = p.p
-        p.p += deltaP
+        p.s *= 0.965
 
         // Collision against gifts
         for gift in Gift.gifts {
@@ -93,7 +88,7 @@ final class PuppetNode {
 
             if p.collisionAgainst(gift) {
                 if nodeID == .lforeleg || nodeID == .rforeleg || nodeID == .head {
-                    if !gift.gavePoint, deltaP.norm > 0.05 {
+                    if !gift.gavePoint, deltaP.norm > 0.015 {
                         if !screen.prefsMute && screen.prefsSounds {
                             SoundManager.shared.playEffect(.plop)
                         }
@@ -126,24 +121,24 @@ final class PuppetNode {
                 dist = abs(w - dist)
                 let push = d * dist
                 p.p += push
+                p.s += d * min(dist * 16.0, 1.3)
                 game.screen.fingerCollides = true
                 p.bounce(normal: push, absorb: 0)
             }
         }
 
-        // Apply snow-globe liquid physics: gentle submerged gravity + vortex swirl
+        // Apply calm snow-globe liquid physics: gentle submerged gravity + vortex swirl
         var force = Game.getVortexForceField(for: p, sphereRadius: screen.sphere, vortex: screen.vortex)
-        force *= 10.0
-        p.integrate(dt: dt, g: g * 0.35, force: force)
+        force *= 2.5
+        p.integrate(dt: dt, g: g * 0.25, force: force)
 
         // Collision against enclosing sphere
         let radius = p.p.norm
         let sphereLimit = screen.sphere - p.boundingSphereRadius
         if radius > sphereLimit, radius > 0 {
             let dir = p.p / radius
-            lp = dir * (sphereLimit + Puppet.boneSize(4 * 0.05))
             p.p = dir * sphereLimit
-            p.bounceInverse(normal: dir, absorb: 0.8)
+            p.bounceInverse(normal: dir, absorb: 0.65)
         }
     }
 }
@@ -248,7 +243,7 @@ final class PuppetBone {
         dz0 = nodeStart.p.p.z - nodeEnd.p.p.z
     }
 
-    func computeInverseKinematics(withJitter: Bool = true) {
+    func computeInverseKinematics(withJitter: Bool = false) {
         dx0 = nodeStart.p.p.x - nodeEnd.p.p.x
         dz0 = nodeStart.p.p.z - nodeEnd.p.p.z
         angle = atan2f(dz0, dx0)
@@ -437,7 +432,7 @@ final class Puppet {
         return node
     }
 
-    func computeInverseKinematics(withJitter: Bool = true) {
+    func computeInverseKinematics(withJitter: Bool = false) {
         for bone in bones.values {
             bone.computeInverseKinematics(withJitter: withJitter)
             bone.ikDone = true
