@@ -22,9 +22,13 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     private var parallaxPitch: Float = 0
     private var touchYaw: Float = 0
     private var touchPitch: Float = 0
-    private var zoomScale: Float = 1.0
+    private var zoomScale: Float = 0.53
     private var isOrbitingGlobe: Bool = false
     private var lastTouchPoint: CGPoint?
+    private enum IntroState { case waiting, active, finished }
+    private var introState: IntroState = .waiting
+    private var introElapsed: Float = 0
+    private let introDuration: Float = 3.0
     private let filteringFactor: Float = 0.12
     private var lastTimestamp: CFTimeInterval?
     var onFrameDelta: ((CFTimeInterval) -> Void)?
@@ -54,7 +58,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
 
     @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
         let game = Game.shared
-        if game.screen.page == .loading || game.screen.state != .gameRuns { return }
+        if game.screen.page == .loading || game.screen.state != .gameRuns || introState != .finished { return }
         if gesture.state == .began {
             isOrbitingGlobe = false
             lastTouchPoint = nil
@@ -159,18 +163,54 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         renderer.safeAreaBottomLogical = Float(safeAreaInsets.bottom) * pointsToLogical
         let g = accel.normalizedSafe()
 
-        if !isOrbitingGlobe {
-            let decay = powf(0.55, dt)
-            touchYaw *= decay
-            touchPitch *= decay
-            if abs(touchYaw) < 0.0005 { touchYaw = 0 }
-            if abs(touchPitch) < 0.0005 { touchPitch = 0 }
+        if introState == .waiting && game.screen.page != .loading && (game.screen.state == .gameFadeIn || game.screen.state == .gameRuns) {
+            introState = .active
+            introElapsed = 0
+            game.screen.vortex = max(game.screen.vortex, 32.0)
         }
 
-        // Orbit 3D camera around the snow globe center from phone tilt + finger drag
+        let totalYaw: Float
+        let totalPitch: Float
+        if introState == .active {
+            introElapsed += dt
+            let t = min(1.0, introElapsed / introDuration)
+            let ease = t * t * (3.0 - 2.0 * t)
+            let introYaw = ease * Float.pi * 2.0
+            let introPitch = (1.0 - ease) * 0.46 - sinf(ease * Float.pi) * 0.22
+
+            if t < 0.78 {
+                let u = t / 0.78
+                let uEase = u * u * (3.0 - 2.0 * u)
+                zoomScale = 0.53 + (1.52 - 0.53) * uEase
+            } else {
+                let u = (t - 0.78) / 0.22
+                let uEase = u * u * (3.0 - 2.0 * u)
+                zoomScale = 1.52 + (1.0 - 1.52) * uEase
+            }
+
+            totalYaw = parallaxYaw * ease + introYaw
+            totalPitch = parallaxPitch * ease + introPitch
+
+            if t >= 1.0 {
+                introState = .finished
+                zoomScale = 1.0
+                touchYaw = 0
+                touchPitch = 0
+            }
+        } else {
+            if !isOrbitingGlobe {
+                let decay = powf(0.55, dt)
+                touchYaw *= decay
+                touchPitch *= decay
+                if abs(touchYaw) < 0.0005 { touchYaw = 0 }
+                if abs(touchPitch) < 0.0005 { touchPitch = 0 }
+            }
+            totalYaw = max(-1.55, min(1.55, parallaxYaw + touchYaw))
+            totalPitch = max(-1.05, min(1.05, parallaxPitch + touchPitch))
+        }
+
+        // Orbit 3D camera around the snow globe center from intro spiral or phone tilt + finger drag
         let camDist: Float = 1.7 / zoomScale
-        let totalYaw = max(-1.55, min(1.55, parallaxYaw + touchYaw))
-        let totalPitch = max(-1.05, min(1.05, parallaxPitch + touchPitch))
         let eyeX = sinf(totalYaw) * cosf(totalPitch) * camDist
         let eyeY = -cosf(totalYaw) * cosf(totalPitch) * camDist
         let eyeZ = sinf(totalPitch) * camDist
@@ -226,6 +266,14 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         let game = Game.shared
         if game.screen.page == .loading { return }
+
+        if introState == .active {
+            introState = .finished
+            zoomScale = 1.0
+            touchYaw = 0
+            touchPitch = 0
+            return
+        }
 
         if game.gameWaitForTap != nil {
             game.clearWaitForTap()
