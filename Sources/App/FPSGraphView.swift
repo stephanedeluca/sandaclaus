@@ -14,6 +14,7 @@ final class FPSGraphView: UIView {
     private var lastUpdateTime: CFTimeInterval = 0
 
     private let titleLabel = UILabel()
+    private let buildLabel = UILabel()
     private let graphLayer = CAShapeLayer()
     private let fillLayer = CAShapeLayer()
     private let ref60Layer = CAShapeLayer()
@@ -23,6 +24,7 @@ final class FPSGraphView: UIView {
     private let timeSlider = UISlider()
     private let autoButton = UIButton(type: .system)
 
+    private static let savedHourKey = "debugOverrideHour"
     var onHourChanged: ((Double?) -> Void)?
 
     override init(frame: CGRect) {
@@ -49,6 +51,14 @@ final class FPSGraphView: UIView {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
 
+        let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        buildLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .bold)
+        buildLabel.textColor = .systemCyan
+        buildLabel.textAlignment = .right
+        buildLabel.text = "#\(buildNumber)"
+        buildLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(buildLabel)
+
         timeLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
         timeLabel.textColor = UIColor(white: 0.9, alpha: 1)
         timeLabel.text = "Heure: Auto"
@@ -64,11 +74,21 @@ final class FPSGraphView: UIView {
 
         timeSlider.minimumValue = 0
         timeSlider.maximumValue = 24
-        let cal = Calendar.current
-        let now = Date()
-        let h = Float(cal.component(.hour, from: now))
-        let m = Float(cal.component(.minute, from: now)) / 60.0
-        timeSlider.value = h + m
+        if let saved = UserDefaults.standard.object(forKey: Self.savedHourKey) as? Double {
+            timeSlider.value = Float(saved)
+            let hh = Int(saved) % 24
+            let mm = Int((saved - floor(saved)) * 60.0)
+            timeLabel.text = String(format: "%02d:%02d", hh, mm)
+            CelestialLightingManager.shared.overrideHour = saved
+        } else {
+            let cal = Calendar.current
+            let now = Date()
+            let h = Float(cal.component(.hour, from: now))
+            let m = Float(cal.component(.minute, from: now)) / 60.0
+            timeSlider.value = h + m
+            timeLabel.text = "Heure: Auto"
+            CelestialLightingManager.shared.overrideHour = nil
+        }
         timeSlider.minimumTrackTintColor = .systemOrange
         timeSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.25)
         timeSlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
@@ -78,7 +98,10 @@ final class FPSGraphView: UIView {
         NSLayoutConstraint.activate([
             titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
-            titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: buildLabel.leadingAnchor, constant: -4),
+
+            buildLabel.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            buildLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 
             timeLabel.bottomAnchor.constraint(equalTo: timeSlider.topAnchor, constant: -2),
             timeLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
@@ -119,10 +142,15 @@ final class FPSGraphView: UIView {
         let hh = Int(val) % 24
         let mm = Int((val - floor(val)) * 60.0)
         timeLabel.text = String(format: "%02d:%02d", hh, mm)
+        UserDefaults.standard.set(val, forKey: Self.savedHourKey)
         onHourChanged?(val)
     }
 
     @objc private func autoTapped() {
+        UserDefaults.standard.removeObject(forKey: Self.savedHourKey)
+        let cal = Calendar.current
+        let now = Date()
+        timeSlider.value = Float(cal.component(.hour, from: now)) + Float(cal.component(.minute, from: now)) / 60.0
         timeLabel.text = "Heure: Auto"
         onHourChanged?(nil)
     }
@@ -148,7 +176,7 @@ final class FPSGraphView: UIView {
         let avg = samples.reduce(0, +) / Double(samples.count)
         let minVal = samples.min() ?? 0
 
-        titleLabel.text = String(format: "%.0f FPS  avg %.0f  min %.0f", current, avg, minVal)
+        titleLabel.text = String(format: "%.0f FPS  min %.0f", current, minVal)
 
         let color: UIColor
         if current >= 55 {

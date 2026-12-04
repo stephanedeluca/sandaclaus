@@ -584,8 +584,8 @@ final class Game: MovingObjectCollision {
             Bulb.getFree()?.throwAsScore()
         }
 
-        let hudTop = renderer.hudTopY
-        let hudBottom = renderer.hudBottomY
+        let hudTop = renderer.hudTopY - renderer.safeAreaTopLogical
+        let hudBottom = renderer.hudBottomY + renderer.safeAreaBottomLogical
 
         // Top score bar (pinned to top edge of screen, undistorted)
         if let texScore = textureScore {

@@ -102,6 +102,8 @@ final class MetalRenderer {
     var logicalWidth: Float = 320
     var logicalHeight: Float = 480
     private var currentAspect: Float = 320.0 / 480.0
+    var safeAreaTopLogical: Float = 0
+    var safeAreaBottomLogical: Float = 0
     var hudBottomY: Float {
         let targetAspect = logicalWidth / logicalHeight
         if currentAspect < targetAspect {

@@ -127,6 +127,11 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         #endif
 
         let aspect = Float(bounds.width / max(bounds.height, 1))
+        let viewW = Float(max(bounds.width, 1))
+        let viewH = Float(max(bounds.height, 1))
+        let pointsToLogical = (aspect < 320.0 / 480.0) ? (320.0 / viewW) : (480.0 / viewH)
+        renderer.safeAreaTopLogical = Float(safeAreaInsets.top) * pointsToLogical
+        renderer.safeAreaBottomLogical = Float(safeAreaInsets.bottom) * pointsToLogical
         let g = accel.normalizedSafe()
 
         // Orbit 3D camera around the snow globe center based on phone tilt for true 3D parallax
@@ -198,7 +203,8 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         case .gameRuns:
             let barPtHeight = 32.0 * (bounds.width / 320.0)
             let rawY = touch.location(in: self).y
-            if rawY >= bounds.height - barPtHeight {
+            let barBottom = bounds.height - safeAreaInsets.bottom
+            if rawY >= barBottom - barPtHeight && rawY <= barBottom + 8 {
                 if location.x > 320 - 32 {
                     game.requestShare()
                 } else if location.x > 320 - 64 - 32 && location.x < 320 - 32 {
