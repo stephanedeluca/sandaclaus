@@ -403,6 +403,9 @@ final class Puppet {
     weak var grabbedNode: PuppetNode?
     var insideChimney: Bool = false
     var state: PuppetState = .free
+    private var lifeTime: Float = Float.random(in: 0...10)
+    private var wanderTimer: Float = 0
+    private var wanderTarget: SIMD3<Float> = SIMD3<Float>(0.15, 0, 0.25)
 
     var nodes: [PuppetNodeID: PuppetNode] = [:]
     var bones: [PuppetNodeID: PuppetBone] = [:]
@@ -526,9 +529,44 @@ final class Puppet {
         for node in nodes.values {
             node.p.resetContacts()
         }
+        if grabbedNode == nil {
+            applyAutonomousLife(dt: dt, sphereRadius: screen.sphere)
+        }
         computeInverseKinematics()
         for node in nodes.values {
             node.anim(dt: dt, g: g, game: game)
+        }
+    }
+
+    private func applyAutonomousLife(dt: Float, sphereRadius: Float) {
+        lifeTime += dt
+        wanderTimer -= dt
+        if wanderTimer <= 0 {
+            wanderTimer = Float.random(in: 2.2...3.8)
+            let maxR = max(0.35, sphereRadius * 0.52)
+            let angle = Float.random(in: 0...(Float.pi * 2))
+            let r = Float.random(in: 0.15...maxR)
+            wanderTarget = SIMD3<Float>(cosf(angle) * r, 0, sinf(angle) * r * 0.75 + 0.18)
+        }
+
+        if let chest = nodes[.chest] {
+            let toTarget = wanderTarget - chest.p.p
+            chest.p.s += (toTarget * 0.65 + SIMD3<Float>(0, 0, 0.22)) * dt
+        }
+        if let head = nodes[.head] {
+            head.p.s += SIMD3<Float>(sinf(lifeTime * 1.5) * 0.20, 0, cosf(lifeTime * 1.9) * 0.18 + 0.16) * dt
+        }
+        if let leftHand = nodes[.lforearm] {
+            leftHand.p.s += SIMD3<Float>(cosf(lifeTime * 2.3) * 0.42, 0, sinf(lifeTime * 2.9) * 0.52) * dt
+        }
+        if let rightHand = nodes[.rforearm] {
+            rightHand.p.s += SIMD3<Float>(-cosf(lifeTime * 2.1 + 1.1) * 0.42, 0, sinf(lifeTime * 2.7 + 1.4) * 0.52) * dt
+        }
+        if let leftFoot = nodes[.lforeleg] {
+            leftFoot.p.s += SIMD3<Float>(sinf(lifeTime * 3.1) * 0.36, 0, cosf(lifeTime * 2.6) * 0.38) * dt
+        }
+        if let rightFoot = nodes[.rforeleg] {
+            rightFoot.p.s += SIMD3<Float>(-sinf(lifeTime * 2.9 + 0.9) * 0.36, 0, cosf(lifeTime * 2.4 + 1.2) * 0.38) * dt
         }
     }
 
