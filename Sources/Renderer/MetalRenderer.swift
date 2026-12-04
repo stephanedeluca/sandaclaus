@@ -227,52 +227,57 @@ final class MetalRenderer {
                 discard_fragment();
             }
 
-            float fresnel = 0.02 + 0.98 * pow(1.0 - ndotv, 4.2);
-            // Real glass double-rim: crisp bright outer edge + subtle dark total-internal-reflection band
-            float outerRim = pow(1.0 - ndotv, 6.5) * 1.10;
-            float tirDark = smoothstep(0.05, 0.16, ndotv) * smoothstep(0.30, 0.16, ndotv) * 0.18;
+            float fresnel = 0.08 + 0.92 * pow(1.0 - ndotv, 2.8);
+            float outerRim = pow(1.0 - ndotv, 5.5) * 1.15;
+            float tirDark = smoothstep(0.04, 0.14, ndotv) * smoothstep(0.26, 0.14, ndotv) * 0.22;
             float3 R = reflect(-V, N);
 
             float horizon = smoothstep(-0.25, 0.25, R.y);
-            float3 lowerEnv = float3(0.42, 0.64, 0.86);
-            float3 upperEnv = float3(0.12, 0.26, 0.48);
+            float3 lowerEnv = float3(0.45, 0.68, 0.90);
+            float3 upperEnv = float3(0.14, 0.28, 0.52);
             float3 envColor = mix(lowerEnv, upperEnv, horizon);
 
             if (uniforms.useTexture != 0) {
+                // Spherical convex mirror reflection of the winter decor (flipped & curved across the glass)
                 float rLen = length(R.xy);
                 float2 reflDir = rLen > 1e-4 ? (R.xy / rLen) : float2(0.0, 0.0);
                 float theta = acos(clamp(R.z, -1.0, 1.0));
-                float rWarp = sin(theta * 0.5);
-                float2 envUV = clamp(float2(0.5, 0.5) + reflDir * float2(-0.55, 0.48) * rWarp + float2(0.08, -0.06), 0.02, 0.98);
+                float rWarp = sin(theta * 0.55);
+                float2 envUV = clamp(float2(0.5, 0.5) + reflDir * float2(-0.62, 0.52) * rWarp + float2(0.06, -0.04), 0.02, 0.98);
                 float3 rawTex = tex.sample(samp, envUV).rgb;
-                float3 texEnv = pow(max(rawTex, float3(0.0)), float3(0.75)) * 1.65;
-                envColor = mix(envColor, texEnv, 0.85);
+                float3 texEnv = pow(max(rawTex, float3(0.0)), float3(0.70)) * 1.85;
+                envColor = mix(envColor, texEnv, 0.88);
             }
 
-            // Smooth curved glass softbox / window reflection (anti-aliased, no hard step)
-            float winU = (R.x + 0.36) * 2.1;
-            float winV = (R.y - 0.44) * 2.1;
-            float inWin = smoothstep(0.56, 0.46, abs(winU)) * smoothstep(0.56, 0.46, abs(winV));
+            // Curved glass softbox / window reflection in upper-left (always visible day or night)
+            float winU = (R.x + 0.34) * 2.0;
+            float winV = (R.y - 0.42) * 2.0;
+            float inWin = smoothstep(0.58, 0.44, abs(winU)) * smoothstep(0.58, 0.44, abs(winV));
             float paneCross = smoothstep(0.03, 0.09, abs(winU)) * smoothstep(0.03, 0.09, abs(winV));
-            float windowMask = inWin * paneCross * smoothstep(0.18, 0.68, R.z) * 0.55;
+            float windowMask = inWin * paneCross * smoothstep(0.10, 0.65, R.z) * 0.72;
 
-            // Razor-sharp optical glass specular highlights (no wide plastic sheen)
+            // Fixed overhead studio key light + celestial light for crisp glass specular sparkles
+            float3 studioL = normalize(float3(-0.48, 0.62, 0.78));
+            float3 studioH = normalize(studioL + V);
+            float studioNdoth = saturate(dot(N, studioH));
+            float studioGlint = pow(studioNdoth, 750.0) * 1.6 + smoothstep(0.995, 0.999, studioNdoth) * 0.95;
+
             float3 L1 = normalize(uniforms.lightDir.xyz);
             float3 H1 = normalize(L1 + V);
-            float ndoth1 = saturate(dot(N, H1));
-            float glint1 = pow(ndoth1, 900.0) * 1.6 + smoothstep(0.996, 0.9992, ndoth1) * 0.85;
+            float sunGlint = pow(saturate(dot(N, H1)), 600.0) * 1.1;
 
-            float3 L2 = normalize(float3(-L1.x * 0.8, -L1.y * 0.5, L1.z));
+            float3 L2 = normalize(float3(0.55, -0.45, 0.65));
             float3 H2 = normalize(L2 + V);
-            float glint2 = pow(saturate(dot(N, H2)), 700.0) * 0.45;
+            float rimSpark = pow(saturate(dot(N, H2)), 480.0) * 0.55;
 
-            float3 glassColor = envColor * (0.16 + fresnel * 0.90) * (1.0 - tirDark)
-                              + float3(0.84, 0.94, 1.0) * (outerRim * 0.85)
-                              + float3(0.96, 0.99, 1.0) * (windowMask * (0.30 + 0.55 * fresnel))
-                              + uniforms.lightColor.rgb * (glint1 + glint2);
+            float3 glassColor = envColor * (0.24 + fresnel * 0.95) * (1.0 - tirDark)
+                              + float3(0.86, 0.95, 1.0) * (outerRim * 0.90)
+                              + float3(0.98, 0.99, 1.0) * (windowMask * (0.45 + 0.45 * fresnel))
+                              + float3(1.0, 0.99, 0.97) * (studioGlint + rimSpark)
+                              + uniforms.lightColor.rgb * sunGlint;
 
             float reflLum = dot(envColor, float3(0.299, 0.587, 0.114));
-            float alpha = saturate(0.015 + fresnel * 0.44 + outerRim * 0.65 + tirDark + reflLum * 0.14 + windowMask * 0.38 + glint1 + glint2);
+            float alpha = saturate(0.06 + fresnel * 0.48 + outerRim * 0.68 + tirDark + reflLum * 0.22 + windowMask * 0.45 + studioGlint + sunGlint + rimSpark);
             return float4(glassColor, alpha * baseColor.a);
         }
 
