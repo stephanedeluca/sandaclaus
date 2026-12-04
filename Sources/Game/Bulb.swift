@@ -193,6 +193,8 @@ final class Bulb: MovingObject {
             renderer.translate(p.x, 0, p.z)
         } else {
             renderer.translate(p.x, p.y, p.z)
+            renderer.rotate(degrees: renderer.billboardYawDeg, axis: .axisZ)
+            renderer.rotate(degrees: renderer.billboardPitchDeg, axis: .axisX)
         }
         renderer.scale(scale)
 

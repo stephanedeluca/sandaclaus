@@ -140,13 +140,13 @@ final class SnowFlake: MovingObject {
 
     func moveFlake(dt: Float, g: SIMD3<Float>, force: SIMD3<Float>, sphereRadius: Float) {
         if state == .dying || state == .dead { return }
-        // Gentle fluttering cross-breeze per flake
+        // Gentle fluttering cross-breeze scaled by mass so gravity pulls flakes top-to-bottom
         let flutter = SIMD3<Float>(
             sinf(SnowFlake.elapsed * swayFreq + swayPhase) * swayAmp,
             cosf(SnowFlake.elapsed * swayFreq * 0.8 + swayPhase) * swayAmp * 0.5,
             0
-        )
-        super.move(dt: dt, g: g * 0.55, force: force + flutter)
+        ) * (mass * 2.5)
+        super.move(dt: dt, g: g * 0.65, force: force + flutter)
         if p.norm > sphereRadius {
             p = p.normalizedSafe() * sphereRadius
             let proj = simd_dot(p, g)
@@ -163,7 +163,7 @@ final class SnowFlake: MovingObject {
             flake.handleStateTransition(dt: dt, g: g, sphereRadius: game.screen.sphere)
         }
         for flake in snowflakes where flake.state != .dead {
-            let activeVortex = max(0, game.screen.vortex - 0.5) * 0.22
+            let activeVortex = max(0, game.screen.vortex - 0.5) * 0.35 * flake.mass
             let force = activeVortex > 0
                 ? Game.getVortexForceField(for: flake, sphereRadius: game.screen.sphere, vortex: activeVortex)
                 : .zero
@@ -179,14 +179,24 @@ final class SnowFlake: MovingObject {
         tier1.reserveCapacity(110 * 6)
         tier2.reserveCapacity(60 * 6)
 
-        let n = SIMD3<Float>(0, -1, 0)
+        let yawRad = renderer.billboardYawDeg * Float.pi / 180.0
+        let pitchRad = renderer.billboardPitchDeg * Float.pi / 180.0
+        let cy = cosf(yawRad), sy = sinf(yawRad)
+        let cp = cosf(pitchRad), sp = sinf(pitchRad)
+        // Camera-facing basis vectors (Z(yaw) * X(pitch) applied to local X=(1,0,0), Z=(0,0,1), N=(0,-1,0))
+        let right = SIMD3<Float>(cy, sy, 0)
+        let up = SIMD3<Float>(sy * sp, -cy * sp, cp)
+        let n = SIMD3<Float>(sy * cp, -cy * cp, -sp)
+
         for flake in snowflakes where flake.state != .dead {
             let r = flake.scale * 0.5
             let c = flake.p
-            let v0 = Vertex(position: SIMD3(c.x - r, c.y, c.z - r), normal: n, texCoord: SIMD2(0, 1))
-            let v1 = Vertex(position: SIMD3(c.x + r, c.y, c.z - r), normal: n, texCoord: SIMD2(1, 1))
-            let v2 = Vertex(position: SIMD3(c.x + r, c.y, c.z + r), normal: n, texCoord: SIMD2(1, 0))
-            let v3 = Vertex(position: SIMD3(c.x - r, c.y, c.z + r), normal: n, texCoord: SIMD2(0, 0))
+            let rVec = right * r
+            let uVec = up * r
+            let v0 = Vertex(position: c - rVec - uVec, normal: n, texCoord: SIMD2(0, 1))
+            let v1 = Vertex(position: c + rVec - uVec, normal: n, texCoord: SIMD2(1, 1))
+            let v2 = Vertex(position: c + rVec + uVec, normal: n, texCoord: SIMD2(1, 0))
+            let v3 = Vertex(position: c - rVec + uVec, normal: n, texCoord: SIMD2(0, 0))
 
             switch flake.opacityTier {
             case 0: tier0.append(contentsOf: [v0, v1, v2, v0, v2, v3])

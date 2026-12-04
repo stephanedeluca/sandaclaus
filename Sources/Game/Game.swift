@@ -467,6 +467,9 @@ final class Game: MovingObjectCollision {
         let axis = g.normalizedSafe()
         let parallaxAngle = 0.5 * asinf(max(-1, min(1, axis.x))) * 180.0 / Float.pi
         renderer.rotate(degrees: parallaxAngle, axis: .axisZ)
+        let cam = renderer.cameraWorldPos
+        renderer.billboardYawDeg = atan2f(cam.x, -cam.y) * 180.0 / Float.pi - parallaxAngle
+        renderer.billboardPitchDeg = -atan2f(cam.z, hypotf(cam.x, cam.y)) * 180.0 / Float.pi
         renderer.globeClipRadius = (skybox?.radius ?? (screen.sphere * 1.04)) * 0.995
 
         // Keep lighting/glass/depth off for Sun/Moon sky pass; background is already rendered by christmas_bg
@@ -547,16 +550,16 @@ final class Game: MovingObjectCollision {
         Gift.drawTransparent(renderer: renderer, game: self)
 
         renderer.setBlendMode(.premultiplied)
-        let cam = renderer.cameraWorldPos
-        let camYawDeg = atan2f(cam.x, -cam.y) * 180.0 / Float.pi
-        let camPitchDeg = atan2f(cam.z, hypotf(cam.x, cam.y)) * 180.0 / Float.pi
-        renderer.pushMatrix()
-        renderer.rotate(degrees: camYawDeg - parallaxAngle, axis: .axisZ)
-        renderer.rotate(degrees: -camPitchDeg, axis: .axisX)
         for puppet in puppets {
+            let center = puppet.nodes[.chest]?.p.p ?? .zero
+            renderer.pushMatrix()
+            renderer.translate(center.x, center.y, center.z)
+            renderer.rotate(degrees: renderer.billboardYawDeg, axis: .axisZ)
+            renderer.rotate(degrees: renderer.billboardPitchDeg, axis: .axisX)
+            renderer.translate(-center.x, -center.y, -center.z)
             puppet.draw(renderer: renderer)
+            renderer.popMatrix()
         }
-        renderer.popMatrix()
 
         renderer.setDepthTest(false)
         SnowFlake.drawAll(renderer: renderer)

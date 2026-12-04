@@ -247,6 +247,8 @@ final class Gift: MovingObject {
         renderer.pushMatrix()
 
         if gavePoint {
+            renderer.rotate(degrees: renderer.billboardYawDeg, axis: .axisZ)
+            renderer.rotate(degrees: renderer.billboardPitchDeg, axis: .axisX)
             renderer.scale(Gift.giftSize * 2)
             renderer.drawQuadXZ(
                 texture: game.textureObjects,

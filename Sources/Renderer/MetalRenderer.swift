@@ -98,6 +98,8 @@ final class MetalRenderer {
     private var drawablePixelSize: SIMD2<Float> = SIMD2<Float>(1, 1)
     var shadowCastersWorld: [SIMD4<Float>] = []
     var cameraWorldPos: SIMD3<Float> = SIMD3<Float>(0, -1.7, 0)
+    var billboardYawDeg: Float = 0
+    var billboardPitchDeg: Float = 0
     var lightDirection: SIMD3<Float> = SIMD3<Float>(0.45, -0.75, 0.85).normalizedSafe()
     var lightColor: SIMD3<Float> = SIMD3<Float>(1, 0.97, 0.90)
     var ambientTint: SIMD3<Float> = SIMD3<Float>(1, 1, 1)
