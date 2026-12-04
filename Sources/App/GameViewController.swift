@@ -11,6 +11,7 @@ final class GameViewController: UIViewController {
     private let splashOverlayView = UIImageView(image: UIImage(named: "loading.png"))
     private let fpsGraphView = FPSGraphView()
     private let debugToggleButton = UIButton(type: .system)
+    private let skipTrackButton = UIButton(type: .system)
     private var isDebugMode: Bool = true
 
     override var prefersStatusBarHidden: Bool { true }
@@ -44,6 +45,19 @@ final class GameViewController: UIViewController {
 
         fpsGraphView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(fpsGraphView)
+
+        skipTrackButton.translatesAutoresizingMaskIntoConstraints = false
+        skipTrackButton.setTitle("⏭", for: .normal)
+        skipTrackButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        skipTrackButton.setTitleColor(.white, for: .normal)
+        skipTrackButton.backgroundColor = UIColor(white: 0.05, alpha: 0.55)
+        skipTrackButton.layer.cornerRadius = 14
+        skipTrackButton.layer.borderWidth = 1
+        skipTrackButton.layer.borderColor = UIColor.white.withAlphaComponent(0.3).cgColor
+        skipTrackButton.isHidden = !SoundManager.shared.isAppleMusicPlaying
+        skipTrackButton.addTarget(self, action: #selector(skipTrackTapped), for: .touchUpInside)
+        view.addSubview(skipTrackButton)
+
         NSLayoutConstraint.activate([
             debugToggleButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 84),
             debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
@@ -52,7 +66,15 @@ final class GameViewController: UIViewController {
             fpsGraphView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
             fpsGraphView.widthAnchor.constraint(equalToConstant: 178),
             fpsGraphView.heightAnchor.constraint(equalToConstant: 102),
+
+            skipTrackButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -42),
+            skipTrackButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+            skipTrackButton.widthAnchor.constraint(equalToConstant: 32),
+            skipTrackButton.heightAnchor.constraint(equalToConstant: 28),
         ])
+        SoundManager.shared.onAppleMusicStateChanged = { [weak self] active in
+            self?.skipTrackButton.isHidden = !active
+        }
         fpsGraphView.onHourChanged = { hour in
             CelestialLightingManager.shared.overrideHour = hour
         }
@@ -72,6 +94,10 @@ final class GameViewController: UIViewController {
         Game.shared.onShareRequested = { [weak self] score, bestScore in
             self?.presentShareSheet(score: score, bestScore: bestScore)
         }
+    }
+
+    @objc private func skipTrackTapped() {
+        SoundManager.shared.skipToNextTrack()
     }
 
     @objc private func toggleDebugMode() {
@@ -109,11 +135,31 @@ final class GameViewController: UIViewController {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             let subtitle = String(format: NSLocalizedString("info_subtitle", comment: ""), Int(score), Int(bestScore))
+            var infoMessage = "\(subtitle)\n\(self.appVersionSummary)"
+            if let trackTitle = SoundManager.shared.currentAppleMusicTitle {
+                infoMessage += "\n♪ \(trackTitle)"
+            }
             let menu = UIAlertController(
                 title: NSLocalizedString("info_title", comment: ""),
-                message: "\(subtitle)\n\(self.appVersionSummary)",
+                message: infoMessage,
                 preferredStyle: .actionSheet
             )
+
+            if SoundManager.shared.sourceMode == .appleMusic {
+                menu.addAction(UIAlertAction(title: NSLocalizedString("info_next_track", comment: ""), style: .default) { _ in
+                    SoundManager.shared.skipToNextTrack()
+                    Game.shared.gamePaused = false
+                })
+            }
+
+            let modes = MusicSourceMode.allCases
+            let currentIdx = modes.firstIndex(of: SoundManager.shared.sourceMode) ?? 0
+            let nextMode = modes[(currentIdx + 1) % modes.count]
+            let musicTitle = String(format: NSLocalizedString("info_music_source", comment: ""), SoundManager.shared.sourceMode.localizedTitle)
+            menu.addAction(UIAlertAction(title: musicTitle, style: .default) { _ in
+                SoundManager.shared.setMusicSourceMode(nextMode)
+                Game.shared.gamePaused = false
+            })
 
             menu.addAction(UIAlertAction(title: NSLocalizedString("info_share", comment: ""), style: .default) { [weak self] _ in
                 guard let self else { return }

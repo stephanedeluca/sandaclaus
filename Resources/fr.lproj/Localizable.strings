@@ -30,4 +30,9 @@
 "info_share" = "Partager mon score";
 "info_credits" = "Crédits";
 "info_close" = "Fermer";
+"info_next_track" = "Morceau suivant ⏭";
+"info_music_source" = "Musique : %@";
+"music_mode_apple" = "Apple Music (Noël)";
+"music_mode_local" = "Musique du jeu (Jingle Bells)";
+"music_mode_off" = "Sans musique (bruitages seuls)";
 "credits_body" = "Idée originale, design, graphismes & code :\nStéphane \"Sdl\" de Luca (drPouille.com)\n\nGraphismes additionnels : Eugen Buzuk\nMusique : James L. Pierpont / Kevin MacLeod\n\nPortage Swift & Metal moderne (2026).";

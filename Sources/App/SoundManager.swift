@@ -2,7 +2,7 @@
 //  SoundManager.swift
 //  Santa-Claus-Swift
 //
-//  Modern AVFoundation replacement for Sounds.m and AppController audio setup.
+//  Modern AVFoundation + MusicKit replacement for Sounds.m and AppController audio setup.
 //
 
 import AVFoundation
@@ -21,8 +21,24 @@ enum GameSound: Int, CaseIterable, Sendable {
     }
 }
 
+enum MusicSourceMode: String, CaseIterable, Sendable {
+    case appleMusic
+    case local
+    case off
+
+    var localizedTitle: String {
+        switch self {
+        case .appleMusic: return NSLocalizedString("music_mode_apple", comment: "")
+        case .local: return NSLocalizedString("music_mode_local", comment: "")
+        case .off: return NSLocalizedString("music_mode_off", comment: "")
+        }
+    }
+}
+
 final class SoundManager: @unchecked Sendable {
     static let shared = SoundManager()
+
+    private static let modeKey = "musicSourceMode"
 
     private let audioQueue = DispatchQueue(label: "biz.dsei.SantaClausSwift.audio", qos: .userInitiated)
     private var songGameplay: AVAudioPlayer?
@@ -31,8 +47,18 @@ final class SoundManager: @unchecked Sendable {
     private var usingAppleMusic: Bool = false
     private var appleMusicCheckStarted: Bool = false
     private var isMuted: Bool = false
+    private(set) var sourceMode: MusicSourceMode
+
+    @MainActor var onAppleMusicStateChanged: ((Bool) -> Void)?
 
     private init() {
+        if let raw = UserDefaults.standard.string(forKey: Self.modeKey),
+           let saved = MusicSourceMode(rawValue: raw) {
+            self.sourceMode = saved
+        } else {
+            self.sourceMode = .appleMusic
+        }
+
         audioQueue.async { [self] in
             let session = AVAudioSession.sharedInstance()
             try? session.setCategory(.ambient, mode: .default)
@@ -65,19 +91,44 @@ final class SoundManager: @unchecked Sendable {
     func playGameplayMusic(volume: Float = 1.0) {
         audioQueue.async { [self] in
             isMuted = false
-            if usingAppleMusic {
-                Task { @MainActor in
-                    try? await ApplicationMusicPlayer.shared.play()
-                }
+            switch sourceMode {
+            case .off:
                 return
-            }
-            if let songGameplay {
-                songGameplay.volume = volume
-                if !songGameplay.isPlaying {
-                    songGameplay.play()
+            case .local:
+                startLocalGameplay(volume: volume)
+            case .appleMusic:
+                if usingAppleMusic {
+                    Task { @MainActor in
+                        try? await ApplicationMusicPlayer.shared.play()
+                    }
+                    return
                 }
+                #if !targetEnvironment(simulator)
+                if MusicAuthorization.currentStatus == .authorized {
+                    // Already authorized: give MusicKit 1.8s before falling back to local music
+                    startAppleMusicIfAvailable()
+                    audioQueue.asyncAfter(deadline: .now() + 1.8) { [weak self] in
+                        guard let self else { return }
+                        if !self.usingAppleMusic && !self.isMuted && self.sourceMode == .appleMusic {
+                            self.startLocalGameplay(volume: volume)
+                        }
+                    }
+                } else {
+                    startLocalGameplay(volume: volume)
+                    startAppleMusicIfAvailable()
+                }
+                #else
+                startLocalGameplay(volume: volume)
+                #endif
             }
-            startAppleMusicIfAvailable()
+        }
+    }
+
+    private func startLocalGameplay(volume: Float) {
+        guard let songGameplay else { return }
+        songGameplay.volume = volume
+        if !songGameplay.isPlaying {
+            songGameplay.play()
         }
     }
 
@@ -94,7 +145,7 @@ final class SoundManager: @unchecked Sendable {
 
     func setGameplayVolume(_ volume: Float) {
         audioQueue.async { [self] in
-            if usingAppleMusic { return }
+            if usingAppleMusic || sourceMode == .off { return }
             songGameplay?.volume = volume
         }
     }
@@ -102,6 +153,7 @@ final class SoundManager: @unchecked Sendable {
     func playPagesMusic(volume: Float = 1.0) {
         audioQueue.async { [self] in
             isMuted = false
+            if sourceMode == .off { return }
             if usingAppleMusic {
                 Task { @MainActor in
                     try? await ApplicationMusicPlayer.shared.play()
@@ -129,7 +181,7 @@ final class SoundManager: @unchecked Sendable {
 
     func setPagesVolume(_ volume: Float) {
         audioQueue.async { [self] in
-            if usingAppleMusic { return }
+            if usingAppleMusic || sourceMode == .off { return }
             songPages?.volume = volume
         }
     }
@@ -158,6 +210,64 @@ final class SoundManager: @unchecked Sendable {
         }
     }
 
+    // MARK: - User Music Controls
+
+    @MainActor
+    var isAppleMusicPlaying: Bool {
+        sourceMode == .appleMusic && ApplicationMusicPlayer.shared.state.playbackStatus == .playing
+    }
+
+    @MainActor
+    var currentAppleMusicTitle: String? {
+        guard sourceMode == .appleMusic,
+              let entry = ApplicationMusicPlayer.shared.queue.currentEntry else {
+            return nil
+        }
+        if let sub = entry.subtitle, !sub.isEmpty {
+            return "\(entry.title) — \(sub)"
+        }
+        return entry.title
+    }
+
+    func skipToNextTrack() {
+        Task { @MainActor in
+            try? await ApplicationMusicPlayer.shared.skipToNextEntry()
+        }
+    }
+
+    func setMusicSourceMode(_ mode: MusicSourceMode) {
+        UserDefaults.standard.set(mode.rawValue, forKey: Self.modeKey)
+        audioQueue.async { [self] in
+            sourceMode = mode
+            switch mode {
+            case .off:
+                usingAppleMusic = false
+                songGameplay?.stop()
+                songPages?.stop()
+                Task { @MainActor in
+                    ApplicationMusicPlayer.shared.pause()
+                    self.onAppleMusicStateChanged?(false)
+                }
+            case .local:
+                usingAppleMusic = false
+                Task { @MainActor in
+                    ApplicationMusicPlayer.shared.pause()
+                    self.onAppleMusicStateChanged?(false)
+                }
+                if !isMuted {
+                    startLocalGameplay(volume: 1.0)
+                }
+            case .appleMusic:
+                appleMusicCheckStarted = false
+                if !isMuted {
+                    playGameplayMusic(volume: 1.0)
+                }
+            }
+        }
+    }
+
+    // MARK: - Apple Music Playlist Loader
+
     private func startAppleMusicIfAvailable() {
         guard !appleMusicCheckStarted else { return }
         appleMusicCheckStarted = true
@@ -173,14 +283,47 @@ final class SoundManager: @unchecked Sendable {
                 let subscription = try await MusicSubscription.current
                 guard subscription.canPlayCatalogContent else { return }
 
-                var request = MusicCatalogSearchRequest(term: "Christmas Classics", types: [Song.self])
-                request.limit = 20
-                let response = try await request.response()
-                guard !response.songs.isEmpty else { return }
+                // Prefer a curated Christmas playlist localized to the user's language
+                let isFrench = Locale.current.language.languageCode?.identifier == "fr"
+                let playlistTerms = isFrench
+                    ? ["Classiques de Noël", "Christmas Classics", "Christmas Hits"]
+                    : ["Christmas Classics", "Christmas Hits"]
+
+                var loadedTracks: MusicItemCollection<Track>?
+                for term in playlistTerms {
+                    var plReq = MusicCatalogSearchRequest(term: term, types: [Playlist.self])
+                    plReq.limit = 5
+                    let plResp = try await plReq.response()
+                    for playlist in plResp.playlists {
+                        if let detailed = try? await playlist.with([.tracks]),
+                           let tracks = detailed.tracks,
+                           tracks.count >= 8 {
+                            loadedTracks = tracks
+                            break
+                        }
+                    }
+                    if loadedTracks != nil { break }
+                }
+
+                var fallbackSongs: MusicItemCollection<Song>?
+                if loadedTracks == nil {
+                    var songReq = MusicCatalogSearchRequest(term: "Christmas Classics", types: [Song.self])
+                    songReq.limit = 25
+                    let songResp = try await songReq.response()
+                    if !songResp.songs.isEmpty {
+                        fallbackSongs = songResp.songs
+                    }
+                }
+
+                guard loadedTracks != nil || fallbackSongs != nil else { return }
 
                 await MainActor.run {
                     let player = ApplicationMusicPlayer.shared
-                    player.queue = ApplicationMusicPlayer.Queue(for: response.songs)
+                    if let loadedTracks {
+                        player.queue = ApplicationMusicPlayer.Queue(for: loadedTracks)
+                    } else if let fallbackSongs {
+                        player.queue = ApplicationMusicPlayer.Queue(for: fallbackSongs)
+                    }
                     player.state.repeatMode = .all
                     player.state.shuffleMode = .songs
                 }
@@ -188,14 +331,32 @@ final class SoundManager: @unchecked Sendable {
                 guard let self else { return }
                 let shouldPlay: Bool = await withCheckedContinuation { cont in
                     self.audioQueue.async {
+                        guard self.sourceMode == .appleMusic else {
+                            cont.resume(returning: false)
+                            return
+                        }
                         self.usingAppleMusic = true
-                        self.songGameplay?.stop()
-                        self.songPages?.stop()
+                        // Smooth fade-out of local music if it started playing
+                        if let gp = self.songGameplay, gp.isPlaying {
+                            gp.setVolume(0, fadeDuration: 0.6)
+                            self.audioQueue.asyncAfter(deadline: .now() + 0.65) { [weak gp] in
+                                gp?.stop()
+                            }
+                        }
+                        if let pg = self.songPages, pg.isPlaying {
+                            pg.setVolume(0, fadeDuration: 0.6)
+                            self.audioQueue.asyncAfter(deadline: .now() + 0.65) { [weak pg] in
+                                pg?.stop()
+                            }
+                        }
                         cont.resume(returning: !self.isMuted)
                     }
                 }
                 if shouldPlay {
                     try await ApplicationMusicPlayer.shared.play()
+                    await MainActor.run {
+                        self.onAppleMusicStateChanged?(true)
+                    }
                 }
             } catch {
                 // Keep local .caf music fallback on any MusicKit error
