@@ -69,6 +69,9 @@ final class SoundManager: @unchecked Sendable {
     private var songPages: AVAudioPlayer?
     private var santaVoicePlayer: AVAudioPlayer?
     private var lastSpeechTime: CFAbsoluteTime = 0
+    private var voiceRestoreWorkItem: DispatchWorkItem?
+    private let musicMixScale: Float = 0.26
+    private let musicDuckVolume: Float = 0.08
     private var effects: [GameSound: AVAudioPlayer] = [:]
     private var usingAppleMusic: Bool = false
     private var appleMusicCheckStarted: Bool = false
@@ -152,7 +155,8 @@ final class SoundManager: @unchecked Sendable {
 
     private func startLocalGameplay(volume: Float) {
         guard let songGameplay else { return }
-        songGameplay.volume = volume
+        let targetVol = (santaVoicePlayer?.isPlaying == true) ? musicDuckVolume : (volume * musicMixScale)
+        songGameplay.volume = targetVol
         if !songGameplay.isPlaying {
             songGameplay.play()
         }
@@ -172,7 +176,8 @@ final class SoundManager: @unchecked Sendable {
     func setGameplayVolume(_ volume: Float) {
         audioQueue.async { [self] in
             if usingAppleMusic || sourceMode == .off { return }
-            songGameplay?.volume = volume
+            let targetVol = (santaVoicePlayer?.isPlaying == true) ? min(musicDuckVolume, volume * musicMixScale) : (volume * musicMixScale)
+            songGameplay?.volume = targetVol
         }
     }
 
@@ -187,7 +192,7 @@ final class SoundManager: @unchecked Sendable {
                 return
             }
             guard let songPages else { return }
-            songPages.volume = volume
+            songPages.volume = volume * musicMixScale
             if !songPages.isPlaying {
                 songPages.play()
             }
@@ -208,7 +213,7 @@ final class SoundManager: @unchecked Sendable {
     func setPagesVolume(_ volume: Float) {
         audioQueue.async { [self] in
             if usingAppleMusic || sourceMode == .off { return }
-            songPages?.volume = volume
+            songPages?.volume = volume * musicMixScale
         }
     }
 
@@ -236,19 +241,38 @@ final class SoundManager: @unchecked Sendable {
             guard let url = Bundle.main.url(forResource: name, withExtension: "m4a") else { return }
 
             santaVoicePlayer?.stop()
+            voiceRestoreWorkItem?.cancel()
             if let player = try? AVAudioPlayer(contentsOf: url) {
                 player.volume = 1.0
                 player.prepareToPlay()
+                if !usingAppleMusic && sourceMode != .off {
+                    songGameplay?.setVolume(musicDuckVolume, fadeDuration: 0.15)
+                    songPages?.setVolume(musicDuckVolume, fadeDuration: 0.15)
+                }
                 player.play()
                 santaVoicePlayer = player
+                let item = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    if !self.usingAppleMusic && self.sourceMode != .off && !self.isMuted {
+                        self.songGameplay?.setVolume(self.musicMixScale, fadeDuration: 0.45)
+                        self.songPages?.setVolume(self.musicMixScale, fadeDuration: 0.45)
+                    }
+                }
+                voiceRestoreWorkItem = item
+                audioQueue.asyncAfter(deadline: .now() + player.duration + 0.05, execute: item)
             }
         }
     }
 
     func stopSantaVoice() {
         audioQueue.async { [self] in
+            voiceRestoreWorkItem?.cancel()
             santaVoicePlayer?.stop()
             santaVoicePlayer = nil
+            if !usingAppleMusic && sourceMode != .off && !isMuted {
+                songGameplay?.setVolume(musicMixScale, fadeDuration: 0.3)
+                songPages?.setVolume(musicMixScale, fadeDuration: 0.3)
+            }
         }
     }
 
