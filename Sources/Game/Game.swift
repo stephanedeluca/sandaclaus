@@ -712,7 +712,16 @@ final class Game: MovingObjectCollision {
         case .loading:
             renderer.setColor(1, 1, 1, screen.fadeFactor)
             if let splash = textureSplash {
-                renderer.drawTexture2D(splash, inRectXY: fullRect)
+                let viewH = renderer.hudTopY - renderer.hudBottomY
+                let viewW = viewH * aspect
+                let viewX = (Float(screen.width) - viewW) * 0.5
+                let viewY = renderer.hudBottomY
+                let texAspect = Float(splash.pixelsWide) / max(Float(splash.pixelsHigh), 1)
+                let drawW = (viewW / max(viewH, 1) > texAspect) ? viewW : viewH * texAspect
+                let drawH = (viewW / max(viewH, 1) > texAspect) ? viewW / texAspect : viewH
+                let drawX = viewX + (viewW - drawW) * 0.5
+                let drawY = viewY + (viewH - drawH) * 0.5
+                renderer.drawTexture2D(splash, inRectXY: CGRect(x: CGFloat(drawX), y: CGFloat(drawY), width: CGFloat(drawW), height: CGFloat(drawH)))
             }
         default:
             renderer.setColor(0.7, 0.7, 0.7, screen.fadeFactor)

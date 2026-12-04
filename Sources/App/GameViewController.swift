@@ -8,6 +8,7 @@ import UIKit
 @MainActor
 final class GameViewController: UIViewController {
     private var gameView: MetalGameView!
+    private let splashOverlayView = UIImageView(image: UIImage(named: "loading.png"))
     private let fpsGraphView = FPSGraphView()
     private let debugToggleButton = UIButton(type: .system)
     private var isDebugMode: Bool = true
@@ -21,6 +22,17 @@ final class GameViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+
+        splashOverlayView.translatesAutoresizingMaskIntoConstraints = false
+        splashOverlayView.contentMode = .scaleAspectFill
+        splashOverlayView.clipsToBounds = true
+        view.addSubview(splashOverlayView)
+        NSLayoutConstraint.activate([
+            splashOverlayView.topAnchor.constraint(equalTo: view.topAnchor),
+            splashOverlayView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            splashOverlayView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            splashOverlayView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
 
         debugToggleButton.translatesAutoresizingMaskIntoConstraints = false
         debugToggleButton.titleLabel?.font = .monospacedSystemFont(ofSize: 11, weight: .bold)
@@ -45,7 +57,15 @@ final class GameViewController: UIViewController {
             CelestialLightingManager.shared.overrideHour = hour
         }
         gameView.onFrameDelta = { [weak self] rawDt in
-            self?.fpsGraphView.record(dt: rawDt)
+            guard let self else { return }
+            self.fpsGraphView.record(dt: rawDt)
+            if !self.splashOverlayView.isHidden && Game.shared.textureSplash != nil {
+                UIView.animate(withDuration: 0.15, animations: {
+                    self.splashOverlayView.alpha = 0
+                }, completion: { _ in
+                    self.splashOverlayView.isHidden = true
+                })
+            }
         }
         applyDebugModeState()
 
