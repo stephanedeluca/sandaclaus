@@ -3,6 +3,8 @@
 //  Santa-Claus-Swift
 //
 
+import AVFoundation
+import MediaPlayer
 import UIKit
 
 @MainActor
@@ -237,6 +239,9 @@ private final class AudioSettingsViewController: UIViewController {
     private let voiceValueLabel = UILabel()
     private let musicSlider = UISlider()
     private let musicValueLabel = UILabel()
+    private let systemVolumeView = MPVolumeView(frame: .zero)
+    private var isAppleMusicMode = false
+    private var outputVolumeObs: NSKeyValueObservation?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -272,14 +277,27 @@ private final class AudioSettingsViewController: UIViewController {
         musicValueLabel.translatesAutoresizingMaskIntoConstraints = false
 
         let isAppleMusic = SoundManager.shared.isAppleMusicActive
+        isAppleMusicMode = isAppleMusic
         musicSlider.minimumValue = 0
         musicSlider.maximumValue = 1
         musicSlider.value = SoundManager.shared.musicVolume
         musicSlider.tintColor = .systemGreen
-        musicSlider.isEnabled = !isAppleMusic
-        musicSlider.alpha = isAppleMusic ? 0.45 : 1.0
+        musicSlider.isHidden = isAppleMusic
         musicSlider.addTarget(self, action: #selector(musicChanged), for: .valueChanged)
         musicSlider.translatesAutoresizingMaskIntoConstraints = false
+
+        systemVolumeView.showsVolumeSlider = true
+        systemVolumeView.showsRouteButton = false
+        systemVolumeView.tintColor = .systemGreen
+        systemVolumeView.isHidden = !isAppleMusic
+        systemVolumeView.translatesAutoresizingMaskIntoConstraints = false
+        if isAppleMusic {
+            outputVolumeObs = AVAudioSession.sharedInstance().observe(\.outputVolume, options: [.new]) { [weak self] _, _ in
+                Task { @MainActor [weak self] in
+                    self?.refreshLabels()
+                }
+            }
+        }
 
         let appleMusicNote = UILabel()
         appleMusicNote.text = NSLocalizedString("settings_music_apple_note", comment: "")
@@ -296,7 +314,7 @@ private final class AudioSettingsViewController: UIViewController {
         resetButton.addTarget(self, action: #selector(resetTapped), for: .touchUpInside)
         resetButton.translatesAutoresizingMaskIntoConstraints = false
 
-        for v in [titleLabel, closeButton, voiceTitle, voiceValueLabel, voiceSlider, musicTitle, musicValueLabel, musicSlider, appleMusicNote, resetButton] {
+        for v in [titleLabel, closeButton, voiceTitle, voiceValueLabel, voiceSlider, musicTitle, musicValueLabel, musicSlider, systemVolumeView, appleMusicNote, resetButton] {
             view.addSubview(v)
         }
 
@@ -324,6 +342,11 @@ private final class AudioSettingsViewController: UIViewController {
             musicSlider.topAnchor.constraint(equalTo: musicTitle.bottomAnchor, constant: 10),
             musicSlider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
             musicSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            systemVolumeView.topAnchor.constraint(equalTo: musicTitle.bottomAnchor, constant: 10),
+            systemVolumeView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            systemVolumeView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+            systemVolumeView.heightAnchor.constraint(equalToConstant: 34),
 
             appleMusicNote.topAnchor.constraint(equalTo: musicSlider.bottomAnchor, constant: 8),
             appleMusicNote.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
@@ -353,7 +376,12 @@ private final class AudioSettingsViewController: UIViewController {
 
     private func refreshLabels() {
         voiceValueLabel.text = "\(Int(roundf(voiceSlider.value * 100))) %"
-        musicValueLabel.text = "\(Int(roundf(musicSlider.value * 100))) %"
+        if isAppleMusicMode {
+            let sysVol = AVAudioSession.sharedInstance().outputVolume
+            musicValueLabel.text = "\(Int(roundf(sysVol * 100))) % · iOS"
+        } else {
+            musicValueLabel.text = "\(Int(roundf(musicSlider.value * 100))) %"
+        }
     }
 
     @objc private func voiceChanged() {
