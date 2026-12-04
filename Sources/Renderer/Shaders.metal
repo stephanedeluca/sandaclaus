@@ -110,26 +110,27 @@ fragment float4 fragment_main(
             discard_fragment();
         }
 
-        // Schlick Fresnel: crystal-clear center, gleaming glass edge
-        float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 3.2);
+        // Schlick Fresnel + crisp refractive rim
+        float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 3.0);
+        float rimGlow = pow(1.0 - ndotv, 4.5) * 0.75 + smoothstep(0.24, 0.02, ndotv) * 0.18;
 
         // View-space reflection vector R = reflect(-V, N)
         float3 R = reflect(-V, N);
 
-        // 1) High-contrast curved environment reflection (sky/room gradient + horizon)
+        // 1) Environment reflection gradient + spherical fisheye backdrop reflection
         float horizon = smoothstep(-0.25, 0.25, R.y);
-        float3 lowerEnv = float3(0.55, 0.72, 0.88);
-        float3 upperEnv = float3(0.08, 0.18, 0.36);
+        float3 lowerEnv = float3(0.45, 0.65, 0.85);
+        float3 upperEnv = float3(0.10, 0.22, 0.42);
         float3 envColor = mix(lowerEnv, upperEnv, horizon);
 
-        // Optional subtle sample of the scene texture blended into reflection
         if (uniforms.useTexture != 0) {
-            float2 envUV = float2(
-                atan2(R.x, R.z) / (2.0 * 3.14159265) + 0.5,
-                acos(clamp(R.y, -1.0, 1.0)) / 3.14159265
-            );
-            float3 texEnv = tex.sample(samp, envUV).rgb;
-            envColor = mix(envColor, texEnv, 0.65);
+            float rLen = length(R.xy);
+            float2 reflDir = rLen > 1e-4 ? (R.xy / rLen) : float2(0.0, 0.0);
+            float theta = acos(clamp(R.z, -1.0, 1.0));
+            float rFish = theta / 3.14159265;
+            float2 envUV = clamp(float2(0.5, 0.5) + reflDir * float2(0.5, -0.5) * rFish, 0.01, 0.99);
+            float3 texEnv = pow(max(tex.sample(samp, envUV).rgb, float3(0.0)), float3(0.85)) * 1.45;
+            envColor = mix(envColor, texEnv, 0.78);
         }
 
         // 2) Curved 4-pane studio window reflection in upper-left of R
@@ -139,21 +140,22 @@ fragment float4 fragment_main(
         float paneCross = smoothstep(0.04, 0.08, abs(winU)) * smoothstep(0.04, 0.08, abs(winV));
         float windowMask = inWin * paneCross * smoothstep(0.2, 0.7, R.z);
 
-        // 3) Crisp specular glint & secondary rim highlight (subtle so it never washes out the scene)
+        // 3) Crisp specular glint & secondary rim highlight
         float3 L1 = normalize(uniforms.lightDir.xyz);
         float3 H1 = normalize(L1 + V);
-        float glint1 = pow(saturate(dot(N, H1)), 260.0) * 0.55;
-        float sheen1 = pow(saturate(dot(N, H1)), 48.0) * 0.08;
+        float glint1 = pow(saturate(dot(N, H1)), 220.0) * 0.70;
+        float sheen1 = pow(saturate(dot(N, H1)), 42.0) * 0.12;
 
         float3 L2 = normalize(float3(-L1.x * 0.8, -L1.y * 0.5, L1.z));
         float3 H2 = normalize(L2 + V);
-        float glint2 = pow(saturate(dot(N, H2)), 120.0) * 0.12;
+        float glint2 = pow(saturate(dot(N, H2)), 100.0) * 0.18;
 
-        float3 glassColor = envColor * (fresnel * 0.75)
+        float3 glassColor = envColor * (0.14 + fresnel * 0.85)
+                          + float3(0.78, 0.90, 1.0) * (rimGlow * 0.65)
                           + float3(0.95, 0.98, 1.0) * (windowMask * (0.28 + 0.45 * fresnel))
                           + float3(1.0, 0.99, 0.97) * (glint1 + sheen1 + glint2);
 
-        float alpha = saturate(fresnel * 0.62 + windowMask * 0.32 + glint1 + sheen1 + glint2);
+        float alpha = saturate(0.06 + fresnel * 0.55 + rimGlow * 0.42 + windowMask * 0.30 + glint1 + sheen1 + glint2);
         return float4(glassColor, alpha * baseColor.a);
     }
 
