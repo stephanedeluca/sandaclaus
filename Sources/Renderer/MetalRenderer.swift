@@ -349,9 +349,13 @@ final class MetalRenderer {
             float3 diffuse = uniforms.lightColor.rgb * (diff * 0.92);
 
             float spec = pow(saturate(dot(N, H)), uniforms.shininess) * uniforms.specularStrength * sh;
-            float rim = pow(1.0 - saturate(abs(dot(N, V))), 2.5) * 0.22;
+            // Secondary studio specular so glossy gifts always sparkle even when Sun/Moon is low
+            float3 studioDir = normalize((float4(normalize(float3(-0.4, -0.75, 0.7)), 0.0) * uniforms.invViewMatrix).xyz);
+            float3 studioHalf = normalize(studioDir + V);
+            float studioSpec = pow(saturate(dot(N, studioHalf)), uniforms.shininess * 0.85) * (uniforms.specularStrength * 0.65);
+            float rim = pow(1.0 - saturate(abs(dot(N, V))), 2.5) * 0.25;
 
-            float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim);
+            float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec;
             return float4(lit, baseColor.a);
         }
 

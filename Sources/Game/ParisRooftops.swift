@@ -64,15 +64,15 @@ enum ParisRooftops {
         renderer.setBlendMode(.disabled)
         renderer.lightingEnabled = true
 
-        // 0) Foreground Wonderland roof right under the playable chimney (fills bottom of globe)
-        renderer.specularStrength = 0.30
-        renderer.shininess = 22.0
-        renderer.setColor(0.46, 0.24, 0.72, 1.0) // rich Wonderland plum-slate roof
+        // 0) Larger tiled foreground Wonderland roof right under the playable chimney
+        renderer.specularStrength = 0.38
+        renderer.shininess = 28.0
+        renderer.setColor(0.62, 0.24, 0.26, 1.0) // warm Wonderland terracotta-plum tiles
         renderer.drawTriangles(batches.foregroundRoof, texture: nil)
 
-        renderer.specularStrength = 0.22
-        renderer.shininess = 18.0
-        renderer.setColor(0.95, 0.97, 1.0, 1.0) // snow blanket on foreground roof
+        renderer.specularStrength = 0.24
+        renderer.shininess = 20.0
+        renderer.setColor(0.95, 0.97, 1.0, 1.0) // partial snow drifts leaving tiles visible
         renderer.drawTriangles(batches.foregroundSnow, texture: nil)
 
         // 1) Smaller background Wonderland Paris facades
@@ -151,59 +151,74 @@ enum ParisRooftops {
             }
         }
 
-        // Foreground roof filling the bottom of the globe right under the playable chimney (-0.6, 0, -0.86).
-        // Gently curved/crooked Wonderland roof ridge at z = -0.855 sloping down toward front & back.
-        let xSteps = 10
-        let ySteps = 6
-        let xMin: Float = -1.06
-        let xMax: Float =  1.06
-        let yMin: Float = -0.62
-        let yMax: Float =  0.42
-        let yRidge: Float = 0.02
+        // Larger tiled foreground roof right under the playable chimney (-0.6, 0, -0.86).
+        // Steeper visible slope with overlapping 3D arched tiles and partial snow drifts.
+        let xSteps = 18
+        let ySteps = 10
+        let xMin: Float = -1.08
+        let xMax: Float =  1.08
+        let yMin: Float = -0.82
+        let yMax: Float =  0.46
+        let yRidge: Float = 0.04
 
         func roofZ(_ x: Float, _ y: Float) -> Float {
-            // Subtle whimsical wave along X + gable slope from yRidge
-            let wave = 0.028 * sinf(x * 2.8 + 0.6)
+            let wave = 0.025 * sinf(x * 2.6 + 0.5)
             let distY = abs(y - yRidge)
-            // Keep the area directly under the chimney (-0.75..-0.45, -0.15..0.15) flat at -0.858
-            return -0.855 + wave - distY * 0.28
+            return -0.845 + wave - distY * 0.34
         }
 
-        for ix in 0..<xSteps {
-            let x0 = xMin + (xMax - xMin) * Float(ix) / Float(xSteps)
-            let x1 = xMin + (xMax - xMin) * Float(ix + 1) / Float(xSteps)
-            for iy in 0..<ySteps {
-                let y0 = yMin + (yMax - yMin) * Float(iy) / Float(ySteps)
-                let y1 = yMin + (yMax - yMin) * Float(iy + 1) / Float(ySteps)
+        for iy in 0..<ySteps {
+            let y0 = yMin + (yMax - yMin) * Float(iy) / Float(ySteps)
+            let y1 = yMin + (yMax - yMin) * Float(iy + 1) / Float(ySteps)
+            let stagger: Float = (iy % 2 == 0) ? 0.0 : 0.045
+            for ix in 0..<xSteps {
+                let tileW = (xMax - xMin) / Float(xSteps)
+                let x0 = xMin + tileW * Float(ix) + stagger - 0.02
+                let x1 = x0 + tileW * 0.94
+                let xMid = (x0 + x1) * 0.5
 
-                let p00 = SIMD3<Float>(x0, y0, roofZ(x0, y0))
-                let p10 = SIMD3<Float>(x1, y0, roofZ(x1, y0))
-                let p11 = SIMD3<Float>(x1, y1, roofZ(x1, y1))
+                // Slight tile step/overlap height + arched tile crown
+                let stepZ: Float = 0.016
+                let crown: Float = 0.012
+                let p00 = SIMD3<Float>(x0, y0, roofZ(x0, y0) + stepZ)
+                let pM0 = SIMD3<Float>(xMid, y0, roofZ(xMid, y0) + stepZ + crown)
+                let p10 = SIMD3<Float>(x1, y0, roofZ(x1, y0) + stepZ)
+
                 let p01 = SIMD3<Float>(x0, y1, roofZ(x0, y1))
-                appendQuad(&foregroundRoof, p00, p10, p11, p01)
+                let pM1 = SIMD3<Float>(xMid, y1, roofZ(xMid, y1) + crown * 0.6)
+                let p11 = SIMD3<Float>(x1, y1, roofZ(x1, y1))
 
-                // Snow patches & thick snowy ridge along the top of the foreground roof
-                if iy >= 1 && iy <= 4 {
-                    let sOffset: Float = 0.004
+                // Left & right halves of the arched 3D roof tile
+                appendQuad(&foregroundRoof, p00, pM0, pM1, p01)
+                appendQuad(&foregroundRoof, pM0, p10, p11, pM1)
+                // Visible front thickness lip of each overlapping tile course
+                appendQuad(&foregroundRoof,
+                    p00 - SIMD3(0, 0, stepZ), pM0 - SIMD3(0, 0, stepZ), pM0, p00)
+                appendQuad(&foregroundRoof,
+                    pM0 - SIMD3(0, 0, stepZ), p10 - SIMD3(0, 0, stepZ), p10, pM0)
+
+                // Partial snow patches: cover ~55% organically so several tile groups remain clearly visible
+                let snowNoise = sinf(xMid * 4.4 + y0 * 3.1) + 0.45 * cosf(xMid * 7.8 - y0 * 5.2)
+                let nearChimney = abs(xMid + 0.6) < 0.22 && abs(y0) < 0.22
+                if snowNoise > 0.08 && !nearChimney {
+                    let thick: Float = 0.018
                     appendQuad(
                         &foregroundSnow,
-                        p00 + SIMD3(0, 0, sOffset),
-                        p10 + SIMD3(0, 0, sOffset),
-                        p11 + SIMD3(0, 0, sOffset),
-                        p01 + SIMD3(0, 0, sOffset)
+                        p00 + SIMD3(0, 0, thick),
+                        p10 + SIMD3(0, 0, thick),
+                        p11 + SIMD3(0, 0, thick * 0.8),
+                        p01 + SIMD3(0, 0, thick * 0.8)
                     )
                 }
             }
         }
-        // Front wall / cornice under the foreground roof so it feels solid all the way to bottom of sphere
-        for ix in 0..<xSteps {
-            let x0 = xMin + (xMax - xMin) * Float(ix) / Float(xSteps)
-            let x1 = xMin + (xMax - xMin) * Float(ix + 1) / Float(xSteps)
-            let z0 = roofZ(x0, yMin)
-            let z1 = roofZ(x1, yMin)
+        // Solid base slab under the tiled roof down to bottom of sphere
+        for ix in 0..<10 {
+            let x0 = xMin + (xMax - xMin) * Float(ix) / 10.0
+            let x1 = xMin + (xMax - xMin) * Float(ix + 1) / 10.0
             appendQuad(&foregroundRoof,
-                SIMD3(x0, yMin, -1.15), SIMD3(x1, yMin, -1.15),
-                SIMD3(x1, yMin, z1), SIMD3(x0, yMin, z0))
+                SIMD3(x0, yMin, -1.20), SIMD3(x1, yMin, -1.20),
+                SIMD3(x1, yMin, roofZ(x1, yMin)), SIMD3(x0, yMin, roofZ(x0, yMin)))
         }
 
         // Smaller crooked background Wonderland Paris houses (scale ~0.45x of foreground chimney)

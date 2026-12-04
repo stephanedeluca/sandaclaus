@@ -491,8 +491,8 @@ final class Game: MovingObjectCollision {
         // 3D lit objects (gifts & chimney) with Blinn-Phong + specular highlights
         renderer.setDepthTest(true)
         renderer.lightingEnabled = true
-        renderer.specularStrength = 0.55
-        renderer.shininess = 48.0
+        renderer.specularStrength = 1.35
+        renderer.shininess = 64.0
         renderer.setBlendMode(.alpha)
         Gift.drawNonTransparent(renderer: renderer, game: self)
 
