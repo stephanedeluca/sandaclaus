@@ -146,7 +146,7 @@ final class SnowFlake: MovingObject {
             cosf(SnowFlake.elapsed * swayFreq * 0.8 + swayPhase) * swayAmp * 0.5,
             0
         ) * (mass * 2.5)
-        super.move(dt: dt, g: g * 0.65, force: force + flutter)
+        super.move(dt: dt, g: g * 2.4, force: force + flutter)
         if p.norm > sphereRadius {
             p = p.normalizedSafe() * sphereRadius
             let proj = simd_dot(p, g)
@@ -165,7 +165,7 @@ final class SnowFlake: MovingObject {
         }
         for flake in snowflakes where flake.state != .dead {
             let activeVortex = max(0, game.screen.vortex - 0.3) * 1.6 * flake.mass
-            flake.speedLimit = activeVortex > 0 ? 2.5 : 0.95
+            flake.speedLimit = activeVortex > 0 ? 2.8 : 1.6
             let force = activeVortex > 0
                 ? Game.getVortexForceField(for: flake, sphereRadius: game.screen.sphere, vortex: activeVortex)
                 : .zero
