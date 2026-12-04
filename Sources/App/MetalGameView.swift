@@ -20,6 +20,10 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     private var accel = SIMD3<Float>(0, 0, -1)
     private var parallaxYaw: Float = 0
     private var parallaxPitch: Float = 0
+    private var touchYaw: Float = 0
+    private var touchPitch: Float = 0
+    private var isOrbitingGlobe: Bool = false
+    private var lastTouchPoint: CGPoint?
     private let filteringFactor: Float = 0.12
     private var lastTimestamp: CFTimeInterval?
     var onFrameDelta: ((CFTimeInterval) -> Void)?
@@ -134,11 +138,21 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         renderer.safeAreaBottomLogical = Float(safeAreaInsets.bottom) * pointsToLogical
         let g = accel.normalizedSafe()
 
-        // Orbit 3D camera around the snow globe center based on phone tilt for true 3D parallax
+        if !isOrbitingGlobe {
+            let decay = powf(0.55, dt)
+            touchYaw *= decay
+            touchPitch *= decay
+            if abs(touchYaw) < 0.0005 { touchYaw = 0 }
+            if abs(touchPitch) < 0.0005 { touchPitch = 0 }
+        }
+
+        // Orbit 3D camera around the snow globe center from phone tilt + finger drag
         let camDist: Float = 1.7
-        let eyeX = sinf(parallaxYaw) * camDist
-        let eyeY = -cosf(parallaxYaw) * cosf(parallaxPitch) * camDist
-        let eyeZ = sinf(parallaxPitch) * camDist
+        let totalYaw = max(-1.55, min(1.55, parallaxYaw + touchYaw))
+        let totalPitch = max(-1.05, min(1.05, parallaxPitch + touchPitch))
+        let eyeX = sinf(totalYaw) * cosf(totalPitch) * camDist
+        let eyeY = -cosf(totalYaw) * cosf(totalPitch) * camDist
+        let eyeZ = sinf(totalPitch) * camDist
         let eye = SIMD3<Float>(eyeX, eyeY, eyeZ)
 
         // Update Sun/Moon light from device's real location and local date/time (or debug slider)
@@ -218,10 +232,30 @@ final class MetalGameView: MTKView, MTKViewDelegate {
                     }
                 }
             } else {
-                game.screen.fingerX = Float(location.x)
-                game.screen.fingerY = Float(game.screen.height) - Float(location.y)
-                game.screen.fingerTouches = true
-                game.screen.fingerPendingRelease = false
+                let fingerX = Float(location.x)
+                let fingerY = Float(game.screen.height) - Float(location.y)
+                let ratio: Float = 0.006134
+                let worldX = (fingerX - Float(game.screen.xm)) * ratio
+                let worldZ = (fingerY - Float(game.screen.ym)) * ratio
+
+                let touchesPuppet = game.puppets.contains { puppet in
+                    puppet.nodes.values.contains { node in
+                        simd_length(SIMD2<Float>(node.p.p.x - worldX, node.p.p.z - worldZ)) < 0.55
+                    }
+                }
+
+                lastTouchPoint = touch.location(in: self)
+                if touchesPuppet {
+                    isOrbitingGlobe = false
+                    game.screen.fingerX = fingerX
+                    game.screen.fingerY = fingerY
+                    game.screen.fingerTouches = true
+                    game.screen.fingerPendingRelease = false
+                } else {
+                    isOrbitingGlobe = true
+                    game.screen.fingerTouches = false
+                    game.screen.fingerPendingRelease = false
+                }
             }
 
         case .gameFadeIn:
@@ -240,8 +274,24 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         let game = Game.shared
         if game.screen.page == .loading { return }
         guard let touch = touches.first else { return }
-        let location = logicalLocation(for: touch)
 
+        if isOrbitingGlobe {
+            let pt = touch.location(in: self)
+            if let prev = lastTouchPoint {
+                let dx = Float(pt.x - prev.x)
+                let dy = Float(pt.y - prev.y)
+                let yawScale: Float = 2.6 / Float(max(bounds.width, 1))
+                let pitchScale: Float = 2.2 / Float(max(bounds.height, 1))
+                touchYaw = max(-1.4, min(1.4, touchYaw - dx * yawScale))
+                touchPitch = max(-0.85, min(0.85, touchPitch + dy * pitchScale))
+                let dragSpeed = hypotf(dx, dy)
+                game.screen.vortex = min(100.0, game.screen.vortex + dragSpeed * 0.12)
+            }
+            lastTouchPoint = pt
+            return
+        }
+
+        let location = logicalLocation(for: touch)
         game.screen.fingerX = Float(location.x)
         game.screen.fingerY = Float(game.screen.height) - Float(location.y)
         game.screen.fingerTouches = true
@@ -250,6 +300,8 @@ final class MetalGameView: MTKView, MTKViewDelegate {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         let game = Game.shared
+        isOrbitingGlobe = false
+        lastTouchPoint = nil
         if game.screen.page == .loading { return }
         if game.screen.fingerTouches {
             game.screen.fingerPendingRelease = true
@@ -257,6 +309,8 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        isOrbitingGlobe = false
+        lastTouchPoint = nil
         if Game.shared.screen.fingerTouches {
             Game.shared.screen.fingerPendingRelease = true
         }
