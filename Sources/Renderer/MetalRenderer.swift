@@ -227,47 +227,49 @@ final class MetalRenderer {
                 discard_fragment();
             }
 
-            float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 3.0);
-            float rimGlow = pow(1.0 - ndotv, 4.5) * 0.75 + smoothstep(0.24, 0.02, ndotv) * 0.18;
+            float fresnel = 0.03 + 0.97 * pow(1.0 - ndotv, 3.6);
+            float rimGlow = pow(1.0 - ndotv, 5.2) * 0.95;
             float3 R = reflect(-V, N);
 
             float horizon = smoothstep(-0.25, 0.25, R.y);
-            float3 lowerEnv = float3(0.45, 0.65, 0.85);
-            float3 upperEnv = float3(0.10, 0.22, 0.42);
+            float3 lowerEnv = float3(0.42, 0.64, 0.86);
+            float3 upperEnv = float3(0.12, 0.26, 0.48);
             float3 envColor = mix(lowerEnv, upperEnv, horizon);
 
             if (uniforms.useTexture != 0) {
-                // True spherical fisheye reflection of the backdrop around the 3D globe
+                // Convex spherical mirror reflection: inverted & warped so it visibly glides over the glass
                 float rLen = length(R.xy);
                 float2 reflDir = rLen > 1e-4 ? (R.xy / rLen) : float2(0.0, 0.0);
                 float theta = acos(clamp(R.z, -1.0, 1.0));
-                float rFish = theta / 3.14159265;
-                float2 envUV = clamp(float2(0.5, 0.5) + reflDir * float2(0.5, -0.5) * rFish, 0.01, 0.99);
-                float3 texEnv = pow(max(tex.sample(samp, envUV).rgb, float3(0.0)), float3(0.85)) * 1.45;
-                envColor = mix(envColor, texEnv, 0.78);
+                float rWarp = sin(theta * 0.5);
+                float2 envUV = clamp(float2(0.5, 0.5) + reflDir * float2(-0.55, 0.48) * rWarp + float2(0.08, -0.06), 0.02, 0.98);
+                float3 rawTex = tex.sample(samp, envUV).rgb;
+                float3 texEnv = pow(max(rawTex, float3(0.0)), float3(0.75)) * 1.65;
+                envColor = mix(envColor, texEnv, 0.85);
             }
 
-            float winU = (R.x + 0.38) * 2.2;
+            float winU = (R.x + 0.36) * 2.2;
             float winV = (R.y - 0.42) * 2.2;
             float inWin = step(-0.55, winU) * step(winU, 0.55) * step(-0.55, winV) * step(winV, 0.55);
             float paneCross = smoothstep(0.04, 0.08, abs(winU)) * smoothstep(0.04, 0.08, abs(winV));
-            float windowMask = inWin * paneCross * smoothstep(0.2, 0.7, R.z);
+            float windowMask = inWin * paneCross * smoothstep(0.15, 0.7, R.z);
 
             float3 L1 = normalize(uniforms.lightDir.xyz);
             float3 H1 = normalize(L1 + V);
-            float glint1 = pow(saturate(dot(N, H1)), 220.0) * 0.70;
-            float sheen1 = pow(saturate(dot(N, H1)), 42.0) * 0.12;
+            float glint1 = pow(saturate(dot(N, H1)), 280.0) * 1.05;
+            float sheen1 = pow(saturate(dot(N, H1)), 36.0) * 0.20;
 
             float3 L2 = normalize(float3(-L1.x * 0.8, -L1.y * 0.5, L1.z));
             float3 H2 = normalize(L2 + V);
-            float glint2 = pow(saturate(dot(N, H2)), 100.0) * 0.18;
+            float glint2 = pow(saturate(dot(N, H2)), 90.0) * 0.26;
 
-            float3 glassColor = envColor * (0.14 + fresnel * 0.85)
-                              + float3(0.78, 0.90, 1.0) * (rimGlow * 0.65)
-                              + float3(0.95, 0.98, 1.0) * (windowMask * (0.28 + 0.45 * fresnel))
+            float3 glassColor = envColor * (0.20 + fresnel * 0.95)
+                              + float3(0.82, 0.93, 1.0) * (rimGlow * 0.80)
+                              + float3(0.96, 0.99, 1.0) * (windowMask * (0.35 + 0.45 * fresnel))
                               + float3(1.0, 0.99, 0.97) * (glint1 + sheen1 + glint2);
 
-            float alpha = saturate(0.06 + fresnel * 0.55 + rimGlow * 0.42 + windowMask * 0.30 + glint1 + sheen1 + glint2);
+            float reflLum = dot(envColor, float3(0.299, 0.587, 0.114));
+            float alpha = saturate(0.02 + fresnel * 0.50 + rimGlow * 0.55 + reflLum * 0.18 + windowMask * 0.35 + glint1 + sheen1 + glint2);
             return float4(glassColor, alpha * baseColor.a);
         }
 
@@ -311,8 +313,11 @@ final class MetalRenderer {
         if (uniforms.shadowCatcher != 0) {
             float3 L = normalize(uniforms.lightDir.xyz);
             float sh = rayTraceSoftShadow(in.worldPos + N * 0.02, L, shadows);
-            float shadowAlpha = (1.0 - sh) * 0.55;
-            return float4(0.05, 0.10, 0.22, shadowAlpha * baseColor.a);
+            float distFromCenter = length(in.worldPos - uniforms.globeCenter.xyz);
+            float edgeFade = smoothstep(uniforms.globeClipRadius, uniforms.globeClipRadius * 0.72, distFromCenter);
+            float3 snowBase = float3(0.86, 0.92, 0.99) * uniforms.ambientTint.rgb;
+            float3 snowLit = snowBase * (0.48 + 0.52 * sh) + uniforms.lightColor.rgb * (0.12 * sh);
+            return float4(snowLit, 0.62 * edgeFade * baseColor.a);
         }
 
         if (uniforms.lightingEnabled != 0) {
@@ -322,8 +327,8 @@ final class MetalRenderer {
             float sh = rayTraceSoftShadow(in.worldPos + N * 0.03, L, shadows);
             float diff = saturate(dot(N, L)) * sh;
             float hemi = N.z * 0.5 + 0.5;
-            float3 ambient = mix(float3(0.32, 0.36, 0.45), float3(0.55, 0.62, 0.72), hemi) * uniforms.ambientTint.rgb;
-            float3 diffuse = uniforms.lightColor.rgb * (diff * 0.82);
+            float3 ambient = mix(float3(0.42, 0.46, 0.55), float3(0.68, 0.74, 0.84), hemi) * uniforms.ambientTint.rgb;
+            float3 diffuse = uniforms.lightColor.rgb * (diff * 0.92);
 
             float spec = pow(saturate(dot(N, H)), uniforms.shininess) * uniforms.specularStrength * sh;
             float rim = pow(1.0 - saturate(abs(dot(N, V))), 2.5) * 0.22;
