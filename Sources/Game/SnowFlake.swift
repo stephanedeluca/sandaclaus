@@ -159,8 +159,9 @@ final class SnowFlake: MovingObject {
 
     static func run(dt: Float, g: SIMD3<Float>, game: Game) {
         elapsed += dt
+        let snowGravity = SIMD3<Float>(0, 0, -1)
         for flake in snowflakes {
-            flake.handleStateTransition(dt: dt, g: g, sphereRadius: game.screen.sphere)
+            flake.handleStateTransition(dt: dt, g: snowGravity, sphereRadius: game.screen.sphere)
         }
         for flake in snowflakes where flake.state != .dead {
             let activeVortex = max(0, game.screen.vortex - 0.3) * 1.6 * flake.mass
@@ -168,7 +169,7 @@ final class SnowFlake: MovingObject {
             let force = activeVortex > 0
                 ? Game.getVortexForceField(for: flake, sphereRadius: game.screen.sphere, vortex: activeVortex)
                 : .zero
-            flake.moveFlake(dt: dt, g: g, force: force, sphereRadius: game.screen.sphere)
+            flake.moveFlake(dt: dt, g: snowGravity, force: force, sphereRadius: game.screen.sphere)
         }
     }
 
