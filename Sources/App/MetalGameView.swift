@@ -211,6 +211,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
 
         // Orbit 3D camera around the snow globe center from intro spiral or phone tilt + finger drag
         let camDist: Float = 1.7 / zoomScale
+        game.screen.fingerRatio = (1.7 * tanf(Float.pi / 6.0) / 240.0) / zoomScale
         let eyeX = sinf(totalYaw) * cosf(totalPitch) * camDist
         let eyeY = -cosf(totalYaw) * cosf(totalPitch) * camDist
         let eyeZ = sinf(totalPitch) * camDist
@@ -297,13 +298,16 @@ final class MetalGameView: MTKView, MTKViewDelegate {
             } else {
                 let fingerX = Float(location.x)
                 let fingerY = Float(game.screen.height) - Float(location.y)
-                let ratio: Float = 0.006134
+                let ratio = game.screen.fingerRatio
                 let worldX = (fingerX - Float(game.screen.xm)) * ratio
                 let worldZ = (fingerY - Float(game.screen.ym)) * ratio
 
                 let touchesPuppet = game.puppets.contains { puppet in
                     puppet.nodes.values.contains { node in
-                        simd_length(SIMD2<Float>(node.p.p.x - worldX, node.p.p.z - worldZ)) < 0.55
+                        simd_length(SIMD2<Float>(node.p.p.x - worldX, node.p.p.z - worldZ)) < 0.65
+                    } || puppet.bones.values.contains { bone in
+                        let mid = (bone.nodeStart.p.p + bone.nodeEnd.p.p) * 0.5
+                        return simd_length(SIMD2<Float>(mid.x - worldX, mid.z - worldZ)) < 0.55
                     }
                 }
 

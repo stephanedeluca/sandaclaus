@@ -81,6 +81,7 @@ struct GameScreenState {
     var fingerX: Float = 0
     var fingerY: Float = 0
     var fingerRadius: Float = 0
+    var fingerRatio: Float = 0.00409
 
     var lastStateUpsideDown: Bool = false
     var upsideDown: Bool = false

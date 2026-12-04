@@ -18,6 +18,7 @@ final class PuppetPhysicsSettings {
         static let gravity = "puppet_gravity"
         static let fingerPower = "puppet_fingerPower"
         static let maxSpeed = "puppet_maxSpeed"
+        static let autonomousLife = "puppet_autonomousLife"
     }
 
     var damping: Float {
@@ -32,6 +33,9 @@ final class PuppetPhysicsSettings {
     var maxSpeed: Float {
         didSet { UserDefaults.standard.set(maxSpeed, forKey: Keys.maxSpeed) }
     }
+    var autonomousLife: Float {
+        didSet { UserDefaults.standard.set(autonomousLife, forKey: Keys.autonomousLife) }
+    }
 
     private init() {
         let ud = UserDefaults.standard
@@ -39,6 +43,7 @@ final class PuppetPhysicsSettings {
         self.gravityScale = ud.object(forKey: Keys.gravity) as? Float ?? 0.18
         self.fingerPower = ud.object(forKey: Keys.fingerPower) as? Float ?? 3.2
         self.maxSpeed = ud.object(forKey: Keys.maxSpeed) as? Float ?? 2.4
+        self.autonomousLife = ud.object(forKey: Keys.autonomousLife) as? Float ?? 1.5
     }
 
     func resetToDefaults() {
@@ -46,6 +51,7 @@ final class PuppetPhysicsSettings {
         gravityScale = 0.18
         fingerPower = 3.2
         maxSpeed = 2.4
+        autonomousLife = 1.5
     }
 }
 
@@ -489,9 +495,9 @@ final class Puppet {
         let screen = game.screen
         let cfg = PuppetPhysicsSettings.shared
 
-        // Intuitive grab-and-drag: latch onto nearest node within 0.55 and pull smoothly to finger
+        // Intuitive grab-and-drag: latch onto nearest node within 0.65 and pull smoothly to finger
         if screen.fingerTouches {
-            let ratio: Float = 0.006134
+            let ratio = screen.fingerRatio
             let fingerWorld = SIMD3<Float>(
                 (screen.fingerX - Float(screen.xm)) * ratio,
                 0,
@@ -499,7 +505,7 @@ final class Puppet {
             )
             if grabbedNode == nil {
                 var bestNode: PuppetNode?
-                var bestDist: Float = 0.55
+                var bestDist: Float = 0.65
                 for node in nodes.values {
                     let d = simd_length(SIMD2<Float>(node.p.p.x - fingerWorld.x, node.p.p.z - fingerWorld.z))
                     if d < bestDist {
@@ -511,10 +517,13 @@ final class Puppet {
             }
             if let grabbed = grabbedNode {
                 let toFinger = fingerWorld - grabbed.p.p
-                grabbed.p.speedLimit = cfg.maxSpeed * 1.4
-                grabbed.p.s = toFinger * (5.5 * cfg.fingerPower)
+                grabbed.p.speedLimit = cfg.maxSpeed * 1.6
+                grabbed.p.s = toFinger * (7.0 * cfg.fingerPower)
                 grabbed.p.limitSpeed()
-                grabbed.p.p += toFinger * 0.38
+                grabbed.p.p += toFinger * 0.68
+                if grabbed.nodeID != .chest, let chest = nodes[.chest] {
+                    chest.p.p += toFinger * 0.16
+                }
                 let r = grabbed.p.p.norm
                 let limit = screen.sphere - grabbed.p.boundingSphereRadius
                 if r > limit, r > 0 {
@@ -539,34 +548,37 @@ final class Puppet {
     }
 
     private func applyAutonomousLife(dt: Float, sphereRadius: Float) {
-        lifeTime += dt
+        let life = PuppetPhysicsSettings.shared.autonomousLife
+        if life <= 0.001 { return }
+
+        lifeTime += dt * (0.85 + 0.35 * life)
         wanderTimer -= dt
         if wanderTimer <= 0 {
-            wanderTimer = Float.random(in: 2.2...3.8)
-            let maxR = max(0.35, sphereRadius * 0.52)
+            wanderTimer = Float.random(in: 1.4...2.6)
+            let maxR = max(0.45, sphereRadius * 0.62)
             let angle = Float.random(in: 0...(Float.pi * 2))
-            let r = Float.random(in: 0.15...maxR)
-            wanderTarget = SIMD3<Float>(cosf(angle) * r, 0, sinf(angle) * r * 0.75 + 0.18)
+            let r = Float.random(in: 0.22...maxR)
+            wanderTarget = SIMD3<Float>(cosf(angle) * r, 0, sinf(angle) * r * 0.72 + 0.22)
         }
 
         if let chest = nodes[.chest] {
             let toTarget = wanderTarget - chest.p.p
-            chest.p.s += (toTarget * 0.65 + SIMD3<Float>(0, 0, 0.22)) * dt
+            chest.p.s += (toTarget * 1.9 + SIMD3<Float>(0, 0, 0.55)) * life * dt
         }
         if let head = nodes[.head] {
-            head.p.s += SIMD3<Float>(sinf(lifeTime * 1.5) * 0.20, 0, cosf(lifeTime * 1.9) * 0.18 + 0.16) * dt
+            head.p.s += SIMD3<Float>(sinf(lifeTime * 1.8) * 0.65, 0, cosf(lifeTime * 2.2) * 0.55 + 0.42) * life * dt
         }
         if let leftHand = nodes[.lforearm] {
-            leftHand.p.s += SIMD3<Float>(cosf(lifeTime * 2.3) * 0.42, 0, sinf(lifeTime * 2.9) * 0.52) * dt
+            leftHand.p.s += SIMD3<Float>(cosf(lifeTime * 2.6) * 1.35, 0, sinf(lifeTime * 3.2) * 1.55) * life * dt
         }
         if let rightHand = nodes[.rforearm] {
-            rightHand.p.s += SIMD3<Float>(-cosf(lifeTime * 2.1 + 1.1) * 0.42, 0, sinf(lifeTime * 2.7 + 1.4) * 0.52) * dt
+            rightHand.p.s += SIMD3<Float>(-cosf(lifeTime * 2.4 + 1.1) * 1.35, 0, sinf(lifeTime * 3.0 + 1.4) * 1.55) * life * dt
         }
         if let leftFoot = nodes[.lforeleg] {
-            leftFoot.p.s += SIMD3<Float>(sinf(lifeTime * 3.1) * 0.36, 0, cosf(lifeTime * 2.6) * 0.38) * dt
+            leftFoot.p.s += SIMD3<Float>(sinf(lifeTime * 3.4) * 1.15, 0, cosf(lifeTime * 2.9) * 1.25) * life * dt
         }
         if let rightFoot = nodes[.rforeleg] {
-            rightFoot.p.s += SIMD3<Float>(-sinf(lifeTime * 2.9 + 0.9) * 0.36, 0, cosf(lifeTime * 2.4 + 1.2) * 0.38) * dt
+            rightFoot.p.s += SIMD3<Float>(-sinf(lifeTime * 3.2 + 0.9) * 1.15, 0, cosf(lifeTime * 2.7 + 1.2) * 1.25) * life * dt
         }
     }
 

@@ -34,6 +34,8 @@ final class FPSGraphView: UIView {
     private var fingerSlider = UISlider()
     private var speedLabel = UILabel()
     private var speedSlider = UISlider()
+    private var lifeLabel = UILabel()
+    private var lifeSlider = UISlider()
     private let axesLabel = UILabel()
     private let axesButton = UIButton(type: .system)
 
@@ -160,7 +162,11 @@ final class FPSGraphView: UIView {
         speedLabel.text = String(format: "Vmax %.1f", cfg.maxSpeed)
         speedSlider = makeMiniSlider(min: 0.6, max: 5.0, value: cfg.maxSpeed, tint: .systemYellow, action: #selector(physicsSliderChanged))
 
-        for v in [dampLabel, dampSlider, gravLabel, gravSlider, fingerLabel, fingerSlider, speedLabel, speedSlider] {
+        lifeLabel = makeMiniLabel()
+        lifeLabel.text = String(format: "Vie %.1f", cfg.autonomousLife)
+        lifeSlider = makeMiniSlider(min: 0.0, max: 3.0, value: cfg.autonomousLife, tint: .systemOrange, action: #selector(physicsSliderChanged))
+
+        for v in [dampLabel, dampSlider, gravLabel, gravSlider, fingerLabel, fingerSlider, speedLabel, speedSlider, lifeLabel, lifeSlider] {
             addSubview(v)
         }
 
@@ -235,7 +241,15 @@ final class FPSGraphView: UIView {
             speedSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
             speedSlider.heightAnchor.constraint(equalToConstant: 22),
 
-            axesLabel.topAnchor.constraint(equalTo: speedLabel.bottomAnchor, constant: 14),
+            lifeLabel.topAnchor.constraint(equalTo: speedLabel.bottomAnchor, constant: 13),
+            lifeLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            lifeLabel.widthAnchor.constraint(equalToConstant: 66),
+            lifeSlider.centerYAnchor.constraint(equalTo: lifeLabel.centerYAnchor),
+            lifeSlider.leadingAnchor.constraint(equalTo: lifeLabel.trailingAnchor, constant: -8),
+            lifeSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
+            lifeSlider.heightAnchor.constraint(equalToConstant: 22),
+
+            axesLabel.topAnchor.constraint(equalTo: lifeLabel.bottomAnchor, constant: 14),
             axesLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             axesButton.centerYAnchor.constraint(equalTo: axesLabel.centerYAnchor),
             axesButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
@@ -304,11 +318,13 @@ final class FPSGraphView: UIView {
         cfg.gravityScale = gravSlider.value
         cfg.fingerPower = fingerSlider.value
         cfg.maxSpeed = speedSlider.value
+        cfg.autonomousLife = lifeSlider.value
 
         dampLabel.text = String(format: "Damp %.3f", cfg.damping)
         gravLabel.text = String(format: "Grav %.2f", cfg.gravityScale)
         fingerLabel.text = String(format: "Doigt %.1f", cfg.fingerPower)
         speedLabel.text = String(format: "Vmax %.1f", cfg.maxSpeed)
+        lifeLabel.text = String(format: "Vie %.1f", cfg.autonomousLife)
     }
 
     @objc private func razTapped() {
@@ -318,10 +334,12 @@ final class FPSGraphView: UIView {
         gravSlider.value = cfg.gravityScale
         fingerSlider.value = cfg.fingerPower
         speedSlider.value = cfg.maxSpeed
+        lifeSlider.value = cfg.autonomousLife
         dampLabel.text = String(format: "Damp %.3f", cfg.damping)
         gravLabel.text = String(format: "Grav %.2f", cfg.gravityScale)
         fingerLabel.text = String(format: "Doigt %.1f", cfg.fingerPower)
         speedLabel.text = String(format: "Vmax %.1f", cfg.maxSpeed)
+        lifeLabel.text = String(format: "Vie %.1f", cfg.autonomousLife)
     }
 
     func record(dt: CFTimeInterval) {
