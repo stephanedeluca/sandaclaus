@@ -19,6 +19,7 @@ enum BlendMode {
 private struct ShaderUniforms {
     var mvpMatrix: simd_float4x4
     var modelMatrix: simd_float4x4
+    var invViewMatrix: simd_float4x4
     var color: SIMD4<Float>
     var cameraPos: SIMD4<Float>
     var lightDir: SIMD4<Float>
@@ -134,6 +135,7 @@ final class MetalRenderer {
     struct Uniforms {
         float4x4 mvpMatrix;
         float4x4 modelMatrix;
+        float4x4 invViewMatrix;
         float4 color;
         float4 cameraPos;
         float4 lightDir;
@@ -231,17 +233,20 @@ final class MetalRenderer {
             float outerRim = pow(1.0 - ndotv, 5.5) * 1.15;
             float tirDark = smoothstep(0.04, 0.14, ndotv) * smoothstep(0.26, 0.14, ndotv) * 0.22;
             float3 R = reflect(-V, N);
+            // Transform reflection vector into 3D world space so reflections move with phone tilt
+            float3 Rw = normalize((uniforms.invViewMatrix * float4(R, 0.0)).xyz);
 
-            float horizon = smoothstep(-0.25, 0.25, R.y);
+            float horizon = smoothstep(-0.25, 0.25, Rw.z);
             float3 lowerEnv = float3(0.45, 0.68, 0.90);
             float3 upperEnv = float3(0.14, 0.28, 0.52);
             float3 envColor = mix(lowerEnv, upperEnv, horizon);
 
             if (uniforms.useTexture != 0) {
-                // Spherical convex mirror reflection of the winter decor (flipped & curved across the glass)
-                float rLen = length(R.xy);
-                float2 reflDir = rLen > 1e-4 ? (R.xy / rLen) : float2(0.0, 0.0);
-                float theta = acos(clamp(R.z, -1.0, 1.0));
+                // Spherical convex mirror reflection in world space (X right, Z up, -Y toward viewer)
+                float2 rwXZ = float2(Rw.x, Rw.z);
+                float rLen = length(rwXZ);
+                float2 reflDir = rLen > 1e-4 ? (rwXZ / rLen) : float2(0.0, 0.0);
+                float theta = acos(clamp(-Rw.y, -1.0, 1.0));
                 float rWarp = sin(theta * 0.55);
                 float2 envUV = clamp(float2(0.5, 0.5) + reflDir * float2(-0.62, 0.52) * rWarp + float2(0.06, -0.04), 0.02, 0.98);
                 float3 rawTex = tex.sample(samp, envUV).rgb;
@@ -249,24 +254,27 @@ final class MetalRenderer {
                 envColor = mix(envColor, texEnv, 0.88);
             }
 
-            // Curved glass softbox / window reflection in upper-left (always visible day or night)
-            float winU = (R.x + 0.34) * 2.0;
-            float winV = (R.y - 0.42) * 2.0;
+            // Curved glass softbox / window reflection anchored in 3D world space
+            float winU = (Rw.x + 0.34) * 2.0;
+            float winV = (Rw.z - 0.42) * 2.0;
             float inWin = smoothstep(0.58, 0.44, abs(winU)) * smoothstep(0.58, 0.44, abs(winV));
             float paneCross = smoothstep(0.03, 0.09, abs(winU)) * smoothstep(0.03, 0.09, abs(winV));
-            float windowMask = inWin * paneCross * smoothstep(0.10, 0.65, R.z) * 0.72;
+            float windowMask = inWin * paneCross * smoothstep(0.10, 0.65, -Rw.y) * 0.72;
 
-            // Fixed overhead studio key light + celestial light for crisp glass specular sparkles
-            float3 studioL = normalize(float3(-0.48, 0.62, 0.78));
-            float3 studioH = normalize(studioL + V);
-            float studioNdoth = saturate(dot(N, studioH));
-            float studioGlint = pow(studioNdoth, 750.0) * 1.6 + smoothstep(0.995, 0.999, studioNdoth) * 0.95;
-
+            // Studio key light + rim light anchored in world space (transformed via cameraPos/lightDir or invView)
             float3 L1 = normalize(uniforms.lightDir.xyz);
             float3 H1 = normalize(L1 + V);
             float sunGlint = pow(saturate(dot(N, H1)), 600.0) * 1.1;
 
-            float3 L2 = normalize(float3(0.55, -0.45, 0.65));
+            // World-space studio light (-0.48, -0.78, 0.62) -> view space via transpose(invViewMatrix) = viewMatrix
+            float3 studioWorld = normalize(float3(-0.48, -0.78, 0.62));
+            float3 studioL = normalize((float4(studioWorld, 0.0) * uniforms.invViewMatrix).xyz);
+            float3 studioH = normalize(studioL + V);
+            float studioNdoth = saturate(dot(N, studioH));
+            float studioGlint = pow(studioNdoth, 750.0) * 1.6 + smoothstep(0.995, 0.999, studioNdoth) * 0.95;
+
+            float3 rimWorld = normalize(float3(0.55, -0.65, -0.45));
+            float3 L2 = normalize((float4(rimWorld, 0.0) * uniforms.invViewMatrix).xyz);
             float3 H2 = normalize(L2 + V);
             float rimSpark = pow(saturate(dot(N, H2)), 480.0) * 0.55;
 
@@ -603,6 +611,7 @@ final class MetalRenderer {
         var uniforms = ShaderUniforms(
             mvpMatrix: projectionMatrix * modelViewMatrix,
             modelMatrix: modelViewMatrix,
+            invViewMatrix: viewMatrix.inverse,
             color: currentColor,
             cameraPos: SIMD4<Float>(0, 0, 0, 1),
             lightDir: SIMD4<Float>(viewLight.x, viewLight.y, viewLight.z, 0),
