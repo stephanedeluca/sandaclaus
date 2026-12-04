@@ -536,7 +536,7 @@ final class Game: MovingObjectCollision {
             puppet.draw(renderer: renderer)
         }
 
-        renderer.setDepthTest(true)
+        renderer.setDepthTest(false)
         SnowFlake.drawAll(renderer: renderer)
 
         renderer.setDepthTest(false)

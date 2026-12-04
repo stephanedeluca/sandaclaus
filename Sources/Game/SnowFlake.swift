@@ -2,7 +2,8 @@
 //  SnowFlake.swift
 //  Santa-Claus-Swift
 //
-//  Ported from SnowFlake.m.
+//  GPU-batched 3D snow particle system: 280 soft feathered, fluttering,
+//  sparkling snow crystals swirling inside the snow globe.
 //
 
 import Foundation
@@ -18,9 +19,9 @@ enum SnowFlakeState {
 
 @MainActor
 final class SnowFlake: MovingObject {
-    private static let snowCount = 64
-    private static let snowMass: Float = 3e-3
-    private static var limiter: Float = 0
+    private static let snowCount = 280
+    private static let snowMass: Float = 2.6e-3
+    private static var elapsed: Float = 0
 
     static var texture: GameTexture?
     static private(set) var snowflakes: [SnowFlake] = []
@@ -29,35 +30,76 @@ final class SnowFlake: MovingObject {
     var stateLifetime: Float = 0
     var stateLifetimeOriginal: Float = 0
     var scale: Float = 0
+    var swayPhase: Float = 0
+    var swayFreq: Float = 1.5
+    var swayAmp: Float = 0.08
+    var opacityTier: Int = 1 // 0 = soft distant, 1 = mid, 2 = bright near
 
     static func initializePool() {
         guard snowflakes.isEmpty else { return }
-        snowflakes = (0..<snowCount).map { _ in SnowFlake() }
+        snowflakes = (0..<snowCount).map { _ in
+            let flake = SnowFlake()
+            flake.spawnRandomInsideSphere(radius: 0.96)
+            return flake
+        }
     }
 
     override init() {
         super.init()
         self.state = .dead
         self.underwater = true
+        self.speedLimit = 0.95
+    }
+
+    private func spawnRandomInsideSphere(radius: Float) {
+        stop()
+        switchState(.free)
+        stateLifetime = Float.random(in: 1.0...8.25)
+        underwater = true
+        fly = false
+
+        // Uniform random point inside 3D sphere
+        let u = Float.random(in: 0..<1)
+        let r = radius * powf(u, 1.0 / 3.0)
+        let cosTheta = Float.random(in: -1...1)
+        let sinTheta = sqrtf(max(0, 1 - cosTheta * cosTheta))
+        let phi = Float.random(in: 0..<(Float.pi * 2))
+        p = SIMD3<Float>(r * sinTheta * cosf(phi), r * sinTheta * sinf(phi), r * cosTheta)
+
+        configureFlakeAppearance()
     }
 
     func throwFlake(g: SIMD3<Float>, sphereRadius: Float) {
         stop()
-        if SnowFlake.limiter > 0 { return }
-        SnowFlake.limiter += 0.005
-
         switchState(.ejection)
         underwater = true
         fly = false
         s.z = 0
 
         // Spawn in the upper hemisphere relative to gravity so flakes fall across the globe
-        p = g.normalizedSafe() * (-sphereRadius * Float.random(in: 0.4...0.95))
-        p = p.rotatedAroundY((Float.random(in: 0..<1) - 0.5) * Float.pi * 0.85)
+        p = g.normalizedSafe() * (-sphereRadius * Float.random(in: 0.35...0.95))
+        p = p.rotatedAroundY((Float.random(in: 0..<1) - 0.5) * Float.pi * 0.92)
         p = p.rotatedAroundZ(Float.random(in: 0..<1) * Float.pi * 2)
 
-        mass = (0.8 + 0.2 * Float.random(in: 0..<1)) * SnowFlake.snowMass
-        scale = 0.035 + Float.random(in: 0..<1) * 0.035
+        configureFlakeAppearance()
+    }
+
+    private func configureFlakeAppearance() {
+        mass = (0.75 + 0.35 * Float.random(in: 0..<1)) * SnowFlake.snowMass
+        let tierRoll = Float.random(in: 0..<1)
+        if tierRoll < 0.45 {
+            opacityTier = 0
+            scale = Float.random(in: 0.014...0.024) // fine sparkling snow dust
+        } else if tierRoll < 0.82 {
+            opacityTier = 1
+            scale = Float.random(in: 0.024...0.036) // mid flakes
+        } else {
+            opacityTier = 2
+            scale = Float.random(in: 0.034...0.048) // soft larger foreground flakes
+        }
+        swayPhase = Float.random(in: 0..<(Float.pi * 2))
+        swayFreq = Float.random(in: 1.2...2.8)
+        swayAmp = Float.random(in: 0.06...0.16)
     }
 
     func switchState(_ newState: SnowFlakeState) {
@@ -65,15 +107,15 @@ final class SnowFlake: MovingObject {
         switch state {
         case .ejectLaterOn:
             state = .ejection
-            stateLifetime = Float.random(in: 0..<1) * 2.0
+            stateLifetime = Float.random(in: 0..<1) * 1.2
         case .ejection:
-            stateLifetime = 0.5
+            stateLifetime = 0.45
         case .free:
-            stateLifetime = 8.25
+            stateLifetime = Float.random(in: 5.5...8.5)
         case .dying:
-            stateLifetime = 0.25
+            stateLifetime = 0.35
         case .dead:
-            stateLifetime = 1.0
+            stateLifetime = Float.random(in: 0.05...0.35)
         }
         stateLifetimeOriginal = stateLifetime
     }
@@ -98,38 +140,25 @@ final class SnowFlake: MovingObject {
 
     func moveFlake(dt: Float, g: SIMD3<Float>, force: SIMD3<Float>, sphereRadius: Float) {
         if state == .dying || state == .dead { return }
-        super.move(dt: dt, g: g, force: force)
+        // Gentle fluttering cross-breeze per flake
+        let flutter = SIMD3<Float>(
+            sinf(SnowFlake.elapsed * swayFreq + swayPhase) * swayAmp,
+            cosf(SnowFlake.elapsed * swayFreq * 0.8 + swayPhase) * swayAmp * 0.5,
+            0
+        )
+        super.move(dt: dt, g: g * 0.55, force: force + flutter)
         if p.norm > sphereRadius {
-            p = p.normalizedSafe()
+            p = p.normalizedSafe() * sphereRadius
             let proj = simd_dot(p, g)
-            if proj > 0.5 {
+            if proj > 0.45 {
                 switchState(.dying)
                 stop()
             }
         }
     }
 
-    func draw(renderer: MetalRenderer) {
-        let alpha: Float
-        switch state {
-        case .ejection:
-            alpha = stateLifetimeOriginal > 0 ? (stateLifetimeOriginal - stateLifetime) / stateLifetimeOriginal : 1
-        case .dying:
-            alpha = stateLifetimeOriginal > 0 ? stateLifetime / stateLifetimeOriginal : 0
-        default:
-            alpha = 1.0
-        }
-
-        renderer.setColor(1, 1, 1, alpha)
-        renderer.pushMatrix()
-        renderer.translate(p.x, p.y, p.z)
-        renderer.scale(scale)
-        renderer.drawQuadXZ(texture: SnowFlake.texture)
-        renderer.popMatrix()
-    }
-
     static func run(dt: Float, g: SIMD3<Float>, game: Game) {
-        limiter -= dt
+        elapsed += dt
         for flake in snowflakes {
             flake.handleStateTransition(dt: dt, g: g, sphereRadius: game.screen.sphere)
         }
@@ -140,10 +169,48 @@ final class SnowFlake: MovingObject {
     }
 
     static func drawAll(renderer: MetalRenderer) {
-        renderer.setBlendMode(.alpha)
+        var tier0: [Vertex] = []
+        var tier1: [Vertex] = []
+        var tier2: [Vertex] = []
+        tier0.reserveCapacity(140 * 6)
+        tier1.reserveCapacity(110 * 6)
+        tier2.reserveCapacity(60 * 6)
+
+        let n = SIMD3<Float>(0, -1, 0)
         for flake in snowflakes where flake.state != .dead {
-            flake.draw(renderer: renderer)
+            let r = flake.scale * 0.5
+            let c = flake.p
+            let v0 = Vertex(position: SIMD3(c.x - r, c.y, c.z - r), normal: n, texCoord: SIMD2(0, 1))
+            let v1 = Vertex(position: SIMD3(c.x + r, c.y, c.z - r), normal: n, texCoord: SIMD2(1, 1))
+            let v2 = Vertex(position: SIMD3(c.x + r, c.y, c.z + r), normal: n, texCoord: SIMD2(1, 0))
+            let v3 = Vertex(position: SIMD3(c.x - r, c.y, c.z + r), normal: n, texCoord: SIMD2(0, 0))
+
+            switch flake.opacityTier {
+            case 0: tier0.append(contentsOf: [v0, v1, v2, v0, v2, v3])
+            case 1: tier1.append(contentsOf: [v0, v1, v2, v0, v2, v3])
+            default: tier2.append(contentsOf: [v0, v1, v2, v0, v2, v3])
+            }
         }
+
+        renderer.lightingEnabled = false
+        renderer.glassEffect = false
+        renderer.setBlendMode(.alpha)
+        renderer.celestialMode = 3
+
+        if !tier0.isEmpty {
+            renderer.setColor(1, 1, 1, 0.45)
+            renderer.drawTriangles(tier0, texture: nil)
+        }
+        if !tier1.isEmpty {
+            renderer.setColor(1, 1, 1, 0.68)
+            renderer.drawTriangles(tier1, texture: nil)
+        }
+        if !tier2.isEmpty {
+            renderer.setColor(1, 1, 1, 0.90)
+            renderer.drawTriangles(tier2, texture: nil)
+        }
+
+        renderer.celestialMode = 0
         renderer.setColor(1, 1, 1, 1)
     }
 }

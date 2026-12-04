@@ -357,6 +357,17 @@ final class MetalRenderer {
             return float4(finalCol, alpha * baseColor.a);
         }
 
+        if (uniforms.celestialMode == 3) {
+            // Soft feathered 3D snow particle with subtle crystalline star glint
+            float2 p = in.texCoord * 2.0 - 1.0;
+            float r2 = dot(p, p);
+            if (r2 > 1.0) discard_fragment();
+            float soft = exp(-r2 * 4.2) * (1.0 - r2);
+            float star = pow(saturate(1.0 - abs(p.x * p.y) * 5.5), 4.0) * 0.25 * (1.0 - r2);
+            float3 snowCol = mix(float3(0.86, 0.93, 1.0), float3(1.0, 1.0, 1.0), saturate(soft + star));
+            return float4(snowCol * baseColor.rgb, saturate(soft + star) * baseColor.a);
+        }
+
         if (uniforms.shadowCatcher != 0) {
             float3 L = normalize(uniforms.lightDir.xyz);
             float sh = rayTraceSoftShadow(in.worldPos + N * 0.02, L, shadows);
