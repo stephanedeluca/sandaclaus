@@ -225,6 +225,14 @@ final class MetalRenderer {
             }
         }
 
+        float4 baseColor = in.color;
+        if (uniforms.useTexture != 0 && uniforms.globeRefract == 0) {
+            baseColor *= tex.sample(samp, in.texCoord, bias(-0.5));
+        }
+
+        float3 N = normalize(in.worldNormal);
+        float3 V = normalize(uniforms.cameraPos.xyz - in.worldPos);
+
         if (uniforms.globeRefract != 0) {
             float ndotv = dot(N, V);
             if (ndotv <= 0.0) {
@@ -245,14 +253,6 @@ final class MetalRenderer {
             float3 refrCol = tex.sample(samp, clamp(bgUV + refrOffset, 0.01, 0.99)).rgb;
             return float4(refrCol * in.color.rgb, 1.0);
         }
-
-        float4 baseColor = in.color;
-        if (uniforms.useTexture != 0) {
-            baseColor *= tex.sample(samp, in.texCoord, bias(-0.5));
-        }
-
-        float3 N = normalize(in.worldNormal);
-        float3 V = normalize(uniforms.cameraPos.xyz - in.worldPos);
 
         if (uniforms.glassEffect != 0) {
             float ndotv = dot(N, V);
