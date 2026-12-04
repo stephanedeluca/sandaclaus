@@ -22,6 +22,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     private var parallaxPitch: Float = 0
     private var touchYaw: Float = 0
     private var touchPitch: Float = 0
+    private var zoomScale: Float = 1.0
     private var isOrbitingGlobe: Bool = false
     private var lastTouchPoint: CGPoint?
     private let filteringFactor: Float = 0.12
@@ -44,7 +45,27 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         self.renderer = MetalRenderer(mtkView: self)
         self.delegate = self
 
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+        pinch.cancelsTouchesInView = false
+        addGestureRecognizer(pinch)
+
         startAccelerometer()
+    }
+
+    @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+        let game = Game.shared
+        if game.screen.page == .loading || game.screen.state != .gameRuns { return }
+        if gesture.state == .began {
+            isOrbitingGlobe = false
+            lastTouchPoint = nil
+            if game.screen.fingerTouches {
+                game.screen.fingerPendingRelease = true
+            }
+        }
+        if gesture.state == .began || gesture.state == .changed {
+            zoomScale = max(0.53, min(1.52, zoomScale * Float(gesture.scale)))
+            gesture.scale = 1.0
+        }
     }
 
     private func startAccelerometer() {
@@ -147,7 +168,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         }
 
         // Orbit 3D camera around the snow globe center from phone tilt + finger drag
-        let camDist: Float = 1.7
+        let camDist: Float = 1.7 / zoomScale
         let totalYaw = max(-1.55, min(1.55, parallaxYaw + touchYaw))
         let totalPitch = max(-1.05, min(1.05, parallaxPitch + touchPitch))
         let eyeX = sinf(totalYaw) * cosf(totalPitch) * camDist
