@@ -96,7 +96,6 @@ final class Game: MovingObjectCollision {
     var puppets: [Puppet] = []
 
     var textureSnowflake: GameTexture?
-    var textureFinger: GameTexture?
     var textureTap: GameTexture?
     var textureBonhomme: GameTexture?
     var textureTree: GameTexture?
@@ -225,7 +224,7 @@ final class Game: MovingObjectCollision {
         case 6:
             textureSnowflake = GameTexture(named: "snowflake", device: device)
         case 7:
-            textureFinger = GameTexture(named: "finger", device: device)
+            break
         case 8:
             textureBonhomme = GameTexture(named: "bonhommedeneige", device: device)
         case 9:
@@ -651,24 +650,6 @@ final class Game: MovingObjectCollision {
         renderer.translate(170, hudBottom + 3, 0)
         Characters.drawNumber(Int(screen.overallBestScore), renderer: renderer)
         renderer.popMatrix()
-
-        // Finger indicator
-        if screen.fingerTouches, let texFinger = textureFinger {
-            renderer.setBlendMode(.alpha)
-            renderer.setColor(1, 1, 1, 0.3)
-            renderer.pushMatrix()
-            renderer.translate(
-                screen.fingerX - GameConstants.fingerWidth * 0.5,
-                screen.fingerY - GameConstants.fingerHeight * 0.5,
-                0
-            )
-            let s: Float = 1.0
-            let ratio = GameConstants.fingerHeight / GameConstants.fingerWidth
-            renderer.scale(screen.upsideDown ? -s : s, s, (screen.upsideDown ? -s : s) * ratio)
-            renderer.drawTexture2D(texFinger, inRectXY: CGRect(x: 0, y: 0, width: CGFloat(GameConstants.fingerWidth), height: CGFloat(GameConstants.fingerHeight)))
-            renderer.popMatrix()
-            renderer.setColor(1, 1, 1, 1)
-        }
 
         renderer.setupView3D(aspect: aspect)
         renderer.setDepthTest(true)
