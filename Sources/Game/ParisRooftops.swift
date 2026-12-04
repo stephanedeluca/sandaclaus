@@ -151,20 +151,20 @@ enum ParisRooftops {
             }
         }
 
-        // Larger tiled foreground roof right under the playable chimney (-0.6, 0, -0.86).
-        // Steeper visible slope with overlapping 3D arched tiles and partial snow drifts.
+        // Larger, steeper peaked tiled foreground roof right under the playable chimney (-0.6, 0, -0.86).
+        // Ridge at z = -0.72 with steep 0.62 slope so the chimney's entire base (-0.86) sinks cleanly into the roof.
         let xSteps = 18
-        let ySteps = 10
-        let xMin: Float = -1.08
-        let xMax: Float =  1.08
-        let yMin: Float = -0.82
-        let yMax: Float =  0.46
-        let yRidge: Float = 0.04
+        let ySteps = 12
+        let xMin: Float = -1.10
+        let xMax: Float =  1.10
+        let yMin: Float = -0.88
+        let yMax: Float =  0.52
+        let yRidge: Float = 0.0
 
         func roofZ(_ x: Float, _ y: Float) -> Float {
-            let wave = 0.025 * sinf(x * 2.6 + 0.5)
+            let wave = 0.022 * sinf(x * 2.5 + 0.4)
             let distY = abs(y - yRidge)
-            return -0.845 + wave - distY * 0.34
+            return -0.72 + wave - distY * 0.62
         }
 
         for iy in 0..<ySteps {
