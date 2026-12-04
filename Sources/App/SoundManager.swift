@@ -43,6 +43,8 @@ final class SoundManager: @unchecked Sendable {
     private let audioQueue = DispatchQueue(label: "biz.dsei.SantaClausSwift.audio", qos: .userInitiated)
     private var songGameplay: AVAudioPlayer?
     private var songPages: AVAudioPlayer?
+    private let speechSynthesizer = AVSpeechSynthesizer()
+    private var lastSpeechTime: CFAbsoluteTime = 0
     private var effects: [GameSound: AVAudioPlayer] = [:]
     private var usingAppleMusic: Bool = false
     private var appleMusicCheckStarted: Bool = false
@@ -194,9 +196,27 @@ final class SoundManager: @unchecked Sendable {
         }
     }
 
+    func speakSanta(_ phrase: String, minCooldown: TimeInterval = 2.8) {
+        audioQueue.async { [self] in
+            if isMuted { return }
+            let now = CFAbsoluteTimeGetCurrent()
+            if now - lastSpeechTime < minCooldown || speechSynthesizer.isSpeaking { return }
+            lastSpeechTime = now
+
+            let utterance = AVSpeechUtterance(string: phrase)
+            let isFrench = Locale.preferredLanguages.first?.hasPrefix("fr") ?? true
+            utterance.voice = AVSpeechSynthesisVoice(language: isFrench ? "fr-FR" : "en-US")
+            utterance.pitchMultiplier = 0.72
+            utterance.rate = 0.48
+            utterance.volume = 0.92
+            speechSynthesizer.speak(utterance)
+        }
+    }
+
     func stopAll() {
         audioQueue.async { [self] in
             isMuted = true
+            speechSynthesizer.stopSpeaking(at: .immediate)
             if usingAppleMusic {
                 Task { @MainActor in
                     ApplicationMusicPlayer.shared.pause()

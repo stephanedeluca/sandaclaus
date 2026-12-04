@@ -313,6 +313,9 @@ final class Game: MovingObjectCollision {
         if screen.upsideDown != screen.lastStateUpsideDown || shaking {
             if shaking {
                 screen.vortex = min(100.0, screen.vortex + 45.0 * dt)
+                if screen.vortex > 12.0 && !screen.prefsMute && screen.prefsSounds {
+                    SoundManager.shared.speakSanta("Whoa, quelle tempête de neige !", minCooldown: 5.5)
+                }
             }
         }
         screen.lastStateUpsideDown = screen.upsideDown
