@@ -170,6 +170,9 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         if introState == .waiting && game.screen.page != .loading && game.screen.state == .gameRuns {
             introState = .active
             introElapsed = 0
+            if !game.screen.prefsMute && game.screen.prefsSounds {
+                SoundManager.shared.speakSanta("oh oh oh mon petit, j'espère que tu as été bien sage… pour plein de cadeaux", minCooldown: 0)
+            }
         }
 
         let totalYaw: Float
