@@ -64,8 +64,8 @@ final class GameViewController: UIViewController {
 
             fpsGraphView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58),
             fpsGraphView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
-            fpsGraphView.widthAnchor.constraint(equalToConstant: 178),
-            fpsGraphView.heightAnchor.constraint(equalToConstant: 102),
+            fpsGraphView.widthAnchor.constraint(equalToConstant: 196),
+            fpsGraphView.heightAnchor.constraint(equalToConstant: 194),
 
             skipTrackButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -42),
             skipTrackButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -10),

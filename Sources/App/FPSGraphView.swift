@@ -2,7 +2,7 @@
 //  FPSGraphView.swift
 //  Santa-Claus-Swift
 //
-//  Debugging HUD layer: live FPS curve + time-of-day slider for Sun/Moon testing.
+//  Debugging HUD layer: live FPS curve + time-of-day slider + live Puppet physics controls.
 //
 
 import UIKit
@@ -24,6 +24,15 @@ final class FPSGraphView: UIView {
     private let timeSlider = UISlider()
     private let autoButton = UIButton(type: .system)
 
+    private var dampLabel = UILabel()
+    private var dampSlider = UISlider()
+    private var gravLabel = UILabel()
+    private var gravSlider = UISlider()
+    private var fingerLabel = UILabel()
+    private var fingerSlider = UISlider()
+    private var speedLabel = UILabel()
+    private var speedSlider = UISlider()
+
     private static let savedHourKey = "debugOverrideHour"
     var onHourChanged: ((Double?) -> Void)?
 
@@ -37,9 +46,30 @@ final class FPSGraphView: UIView {
         setupUI()
     }
 
+    private func makeMiniLabel() -> UILabel {
+        let lbl = UILabel()
+        lbl.font = UIFont.monospacedDigitSystemFont(ofSize: 9, weight: .medium)
+        lbl.textColor = UIColor(white: 0.9, alpha: 1)
+        lbl.translatesAutoresizingMaskIntoConstraints = false
+        return lbl
+    }
+
+    private func makeMiniSlider(min: Float, max: Float, value: Float, tint: UIColor, action: Selector) -> UISlider {
+        let s = UISlider()
+        s.minimumValue = min
+        s.maximumValue = max
+        s.value = value
+        s.minimumTrackTintColor = tint
+        s.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.22)
+        s.transform = CGAffineTransform(scaleX: 0.78, y: 0.78)
+        s.addTarget(self, action: action, for: .valueChanged)
+        s.translatesAutoresizingMaskIntoConstraints = false
+        return s
+    }
+
     private func setupUI() {
         isUserInteractionEnabled = true
-        backgroundColor = UIColor.black.withAlphaComponent(0.68)
+        backgroundColor = UIColor.black.withAlphaComponent(0.72)
         layer.cornerRadius = 10
         layer.borderWidth = 1
         layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor
@@ -59,14 +89,14 @@ final class FPSGraphView: UIView {
         buildLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(buildLabel)
 
-        timeLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+        timeLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .medium)
         timeLabel.textColor = UIColor(white: 0.9, alpha: 1)
         timeLabel.text = "Heure: Auto"
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(timeLabel)
 
         autoButton.setTitle("Auto", for: .normal)
-        autoButton.titleLabel?.font = UIFont.systemFont(ofSize: 10, weight: .bold)
+        autoButton.titleLabel?.font = UIFont.systemFont(ofSize: 9.5, weight: .bold)
         autoButton.setTitleColor(.systemCyan, for: .normal)
         autoButton.addTarget(self, action: #selector(autoTapped), for: .touchUpInside)
         autoButton.translatesAutoresizingMaskIntoConstraints = false
@@ -91,9 +121,31 @@ final class FPSGraphView: UIView {
         }
         timeSlider.minimumTrackTintColor = .systemOrange
         timeSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.25)
+        timeSlider.transform = CGAffineTransform(scaleX: 0.82, y: 0.82)
         timeSlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
         timeSlider.translatesAutoresizingMaskIntoConstraints = false
         addSubview(timeSlider)
+
+        let cfg = PuppetPhysicsSettings.shared
+        dampLabel = makeMiniLabel()
+        dampLabel.text = String(format: "Damp %.3f", cfg.damping)
+        dampSlider = makeMiniSlider(min: 0.90, max: 0.999, value: cfg.damping, tint: .systemTeal, action: #selector(physicsSliderChanged))
+
+        gravLabel = makeMiniLabel()
+        gravLabel.text = String(format: "Grav %.2f", cfg.gravityScale)
+        gravSlider = makeMiniSlider(min: 0.0, max: 0.80, value: cfg.gravityScale, tint: .systemMint, action: #selector(physicsSliderChanged))
+
+        fingerLabel = makeMiniLabel()
+        fingerLabel.text = String(format: "Doigt %.1f", cfg.fingerPower)
+        fingerSlider = makeMiniSlider(min: 0.5, max: 8.0, value: cfg.fingerPower, tint: .systemPink, action: #selector(physicsSliderChanged))
+
+        speedLabel = makeMiniLabel()
+        speedLabel.text = String(format: "Vmax %.1f", cfg.maxSpeed)
+        speedSlider = makeMiniSlider(min: 0.6, max: 5.0, value: cfg.maxSpeed, tint: .systemYellow, action: #selector(physicsSliderChanged))
+
+        for v in [dampLabel, dampSlider, gravLabel, gravSlider, fingerLabel, fingerSlider, speedLabel, speedSlider] {
+            addSubview(v)
+        }
 
         NSLayoutConstraint.activate([
             titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 4),
@@ -103,16 +155,48 @@ final class FPSGraphView: UIView {
             buildLabel.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             buildLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 
-            timeLabel.bottomAnchor.constraint(equalTo: timeSlider.topAnchor, constant: -2),
+            timeLabel.topAnchor.constraint(equalTo: topAnchor, constant: 62),
             timeLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
 
             autoButton.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
             autoButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 
-            timeSlider.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            timeSlider.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
-            timeSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
-            timeSlider.heightAnchor.constraint(equalToConstant: 20),
+            timeSlider.topAnchor.constraint(equalTo: timeLabel.bottomAnchor, constant: 1),
+            timeSlider.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -8),
+            timeSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
+            timeSlider.heightAnchor.constraint(equalToConstant: 18),
+
+            dampLabel.topAnchor.constraint(equalTo: timeSlider.bottomAnchor, constant: 3),
+            dampLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            dampLabel.widthAnchor.constraint(equalToConstant: 66),
+            dampSlider.centerYAnchor.constraint(equalTo: dampLabel.centerYAnchor),
+            dampSlider.leadingAnchor.constraint(equalTo: dampLabel.trailingAnchor, constant: -8),
+            dampSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
+            dampSlider.heightAnchor.constraint(equalToConstant: 18),
+
+            gravLabel.topAnchor.constraint(equalTo: dampLabel.bottomAnchor, constant: 8),
+            gravLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            gravLabel.widthAnchor.constraint(equalToConstant: 66),
+            gravSlider.centerYAnchor.constraint(equalTo: gravLabel.centerYAnchor),
+            gravSlider.leadingAnchor.constraint(equalTo: gravLabel.trailingAnchor, constant: -8),
+            gravSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
+            gravSlider.heightAnchor.constraint(equalToConstant: 18),
+
+            fingerLabel.topAnchor.constraint(equalTo: gravLabel.bottomAnchor, constant: 8),
+            fingerLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            fingerLabel.widthAnchor.constraint(equalToConstant: 66),
+            fingerSlider.centerYAnchor.constraint(equalTo: fingerLabel.centerYAnchor),
+            fingerSlider.leadingAnchor.constraint(equalTo: fingerLabel.trailingAnchor, constant: -8),
+            fingerSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
+            fingerSlider.heightAnchor.constraint(equalToConstant: 18),
+
+            speedLabel.topAnchor.constraint(equalTo: fingerLabel.bottomAnchor, constant: 8),
+            speedLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            speedLabel.widthAnchor.constraint(equalToConstant: 66),
+            speedSlider.centerYAnchor.constraint(equalTo: speedLabel.centerYAnchor),
+            speedSlider.leadingAnchor.constraint(equalTo: speedLabel.trailingAnchor, constant: -8),
+            speedSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
+            speedSlider.heightAnchor.constraint(equalToConstant: 18),
         ])
 
         ref60Layer.strokeColor = UIColor.systemGreen.withAlphaComponent(0.35).cgColor
@@ -155,6 +239,19 @@ final class FPSGraphView: UIView {
         onHourChanged?(nil)
     }
 
+    @objc private func physicsSliderChanged() {
+        let cfg = PuppetPhysicsSettings.shared
+        cfg.damping = dampSlider.value
+        cfg.gravityScale = gravSlider.value
+        cfg.fingerPower = fingerSlider.value
+        cfg.maxSpeed = speedSlider.value
+
+        dampLabel.text = String(format: "Damp %.3f", cfg.damping)
+        gravLabel.text = String(format: "Grav %.2f", cfg.gravityScale)
+        fingerLabel.text = String(format: "Doigt %.1f", cfg.fingerPower)
+        speedLabel.text = String(format: "Vmax %.1f", cfg.maxSpeed)
+    }
+
     func record(dt: CFTimeInterval) {
         guard dt > 0.0001 else { return }
         let fps = min(240.0, 1.0 / dt)
@@ -173,7 +270,6 @@ final class FPSGraphView: UIView {
     private func refreshDisplay() {
         guard !samples.isEmpty else { return }
         let current = samples.last ?? 0
-        let avg = samples.reduce(0, +) / Double(samples.count)
         let minVal = samples.min() ?? 0
 
         titleLabel.text = String(format: "%.0f FPS  min %.0f", current, minVal)
@@ -189,8 +285,8 @@ final class FPSGraphView: UIView {
         graphLayer.strokeColor = color.cgColor
         fillLayer.fillColor = color.withAlphaComponent(0.22).cgColor
 
-        let plotTop: CGFloat = 20
-        let plotBottom = bounds.height - 44
+        let plotTop: CGFloat = 18
+        let plotBottom: CGFloat = 58
         let plotHeight = max(1, plotBottom - plotTop)
         let plotWidth = max(1, bounds.width - 8)
         let leftPad: CGFloat = 4
@@ -216,25 +312,25 @@ final class FPSGraphView: UIView {
 
         let linePath = UIBezierPath()
         let fillPath = UIBezierPath()
-        let stepX = samples.count > 1 ? plotWidth / CGFloat(maxSamples - 1) : plotWidth
-        let startX = leftPad + plotWidth - CGFloat(samples.count - 1) * stepX
+        let count = samples.count
+        let stepX = count > 1 ? plotWidth / CGFloat(maxSamples - 1) : plotWidth
+        let startX = leftPad + plotWidth - stepX * CGFloat(max(0, count - 1))
 
-        for (idx, fps) in samples.enumerated() {
-            let x = startX + CGFloat(idx) * stepX
+        for (i, fps) in samples.enumerated() {
+            let x = startX + CGFloat(i) * stepX
             let y = yForFPS(fps)
-            let pt = CGPoint(x: x, y: y)
-            if idx == 0 {
-                linePath.move(to: pt)
+            if i == 0 {
+                linePath.move(to: CGPoint(x: x, y: y))
                 fillPath.move(to: CGPoint(x: x, y: plotBottom))
-                fillPath.addLine(to: pt)
+                fillPath.addLine(to: CGPoint(x: x, y: y))
             } else {
-                linePath.addLine(to: pt)
-                fillPath.addLine(to: pt)
+                linePath.addLine(to: CGPoint(x: x, y: y))
+                fillPath.addLine(to: CGPoint(x: x, y: y))
             }
         }
-        if let lastIdx = samples.indices.last {
-            let lastX = startX + CGFloat(lastIdx) * stepX
-            fillPath.addLine(to: CGPoint(x: lastX, y: plotBottom))
+        if count > 0 {
+            let endX = startX + CGFloat(count - 1) * stepX
+            fillPath.addLine(to: CGPoint(x: endX, y: plotBottom))
             fillPath.close()
         }
 

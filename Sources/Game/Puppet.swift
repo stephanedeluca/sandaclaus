@@ -9,6 +9,39 @@ import Foundation
 import Metal
 import simd
 
+@MainActor
+final class PuppetPhysicsSettings {
+    static let shared = PuppetPhysicsSettings()
+
+    private enum Keys {
+        static let damping = "puppet_damping"
+        static let gravity = "puppet_gravity"
+        static let fingerPower = "puppet_fingerPower"
+        static let maxSpeed = "puppet_maxSpeed"
+    }
+
+    var damping: Float {
+        didSet { UserDefaults.standard.set(damping, forKey: Keys.damping) }
+    }
+    var gravityScale: Float {
+        didSet { UserDefaults.standard.set(gravityScale, forKey: Keys.gravity) }
+    }
+    var fingerPower: Float {
+        didSet { UserDefaults.standard.set(fingerPower, forKey: Keys.fingerPower) }
+    }
+    var maxSpeed: Float {
+        didSet { UserDefaults.standard.set(maxSpeed, forKey: Keys.maxSpeed) }
+    }
+
+    private init() {
+        let ud = UserDefaults.standard
+        self.damping = ud.object(forKey: Keys.damping) as? Float ?? 0.988
+        self.gravityScale = ud.object(forKey: Keys.gravity) as? Float ?? 0.18
+        self.fingerPower = ud.object(forKey: Keys.fingerPower) as? Float ?? 3.2
+        self.maxSpeed = ud.object(forKey: Keys.maxSpeed) as? Float ?? 2.4
+    }
+}
+
 enum PuppetNodeID: Int, Hashable {
     case chest = 0
     case body
@@ -78,9 +111,12 @@ final class PuppetNode {
         collides = false
         let screen = game.screen
 
+        let cfg = PuppetPhysicsSettings.shared
+        p.speedLimit = cfg.maxSpeed
+
         let deltaP = p.p - lp
         lp = p.p
-        p.s *= 0.965
+        p.s *= cfg.damping
 
         // Collision against gifts
         for gift in Gift.gifts {
@@ -88,7 +124,7 @@ final class PuppetNode {
 
             if p.collisionAgainst(gift) {
                 if nodeID == .lforeleg || nodeID == .rforeleg || nodeID == .head {
-                    if !gift.gavePoint, deltaP.norm > 0.015 {
+                    if !gift.gavePoint, deltaP.norm > 0.012 {
                         if !screen.prefsMute && screen.prefsSounds {
                             SoundManager.shared.playEffect(.plop)
                         }
@@ -115,22 +151,21 @@ final class PuppetNode {
             let fz = (screen.fingerY - Float(screen.ym)) * ratio
             var d = SIMD3<Float>(p.p.x - fx, 0, p.p.z - fz)
             var dist = d.normalizeInPlace()
-            let w = max(screen.fingerRadius, 0.20) + length * 0.5
+            let w = max(screen.fingerRadius, 0.26) + length * 0.5
             if dist < w {
                 if dist == 0 { d = .axisZ }
-                dist = abs(w - dist)
-                let push = d * dist
+                let penetration = abs(w - dist)
+                let push = d * penetration
                 p.p += push
-                p.s += d * min(dist * 16.0, 1.3)
+                p.s += d * min(max(penetration, 0.06) * 4.5 * cfg.fingerPower, cfg.maxSpeed)
                 game.screen.fingerCollides = true
-                p.bounce(normal: push, absorb: 0)
             }
         }
 
-        // Apply calm snow-globe liquid physics: gentle submerged gravity + vortex swirl
+        // Apply calm snow-globe liquid physics: tunable submerged gravity + vortex swirl
         var force = Game.getVortexForceField(for: p, sphereRadius: screen.sphere, vortex: screen.vortex)
         force *= 2.5
-        p.integrate(dt: dt, g: g * 0.25, force: force)
+        p.integrate(dt: dt, g: g * cfg.gravityScale, force: force)
 
         // Collision against enclosing sphere
         let radius = p.p.norm
