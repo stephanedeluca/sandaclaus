@@ -166,7 +166,6 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         if introState == .waiting && game.screen.page != .loading && (game.screen.state == .gameFadeIn || game.screen.state == .gameRuns) {
             introState = .active
             introElapsed = 0
-            game.screen.vortex = max(game.screen.vortex, 32.0)
         }
 
         let totalYaw: Float
@@ -353,8 +352,6 @@ final class MetalGameView: MTKView, MTKViewDelegate {
                 let pitchScale: Float = 2.2 / Float(max(bounds.height, 1))
                 touchYaw = max(-1.4, min(1.4, touchYaw - dx * yawScale))
                 touchPitch = max(-0.85, min(0.85, touchPitch + dy * pitchScale))
-                let dragSpeed = hypotf(dx, dy)
-                game.screen.vortex = min(100.0, game.screen.vortex + dragSpeed * 0.12)
             }
             lastTouchPoint = pt
             return
