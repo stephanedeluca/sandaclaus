@@ -297,8 +297,8 @@ final class Game: MovingObjectCollision {
     private func createPuppets() {
         puppets = [
             Puppet(
-                x: -screen.sphere * 0.5,
-                size: 0.8,
+                x: -screen.sphere * 0.45,
+                size: 0.56,
                 stiffness: GameConstants.stiffnessLow
             )
         ]
