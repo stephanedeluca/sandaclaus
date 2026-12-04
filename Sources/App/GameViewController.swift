@@ -12,7 +12,8 @@ final class GameViewController: UIViewController {
     private let fpsGraphView = FPSGraphView()
     private let debugToggleButton = UIButton(type: .system)
     private let skipTrackButton = UIButton(type: .system)
-    private var isDebugMode: Bool = true
+    private static let savedDebugKey = "debugModeEnabled"
+    private var isDebugMode: Bool = false
 
     override var prefersStatusBarHidden: Bool { true }
 
@@ -91,6 +92,12 @@ final class GameViewController: UIViewController {
         }
         applyDebugModeState()
 
+        Game.shared.onIntroCompleted = { [weak self] in
+            guard let self else { return }
+            self.isDebugMode = UserDefaults.standard.bool(forKey: Self.savedDebugKey)
+            self.applyDebugModeState()
+        }
+
         Game.shared.onShareRequested = { [weak self] score, bestScore in
             self?.presentShareSheet(score: score, bestScore: bestScore)
         }
@@ -106,6 +113,7 @@ final class GameViewController: UIViewController {
 
     @objc private func toggleDebugMode() {
         isDebugMode.toggle()
+        UserDefaults.standard.set(isDebugMode, forKey: Self.savedDebugKey)
         applyDebugModeState()
     }
 

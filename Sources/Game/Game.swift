@@ -116,8 +116,9 @@ final class Game: MovingObjectCollision {
     var skybox: SkyBox?
     var chimney: Chimney?
     var gamePaused: Bool = false
-    var debugMode: Bool = true
+    var debugMode: Bool = false
     var introCompleted: Bool = false
+    var onIntroCompleted: (() -> Void)?
     private var pendingInstructions: Bool = true
     var showDebugAxes: Bool = UserDefaults.standard.bool(forKey: "debugShowAxes3D") {
         didSet { UserDefaults.standard.set(showDebugAxes, forKey: "debugShowAxes3D") }
@@ -286,6 +287,7 @@ final class Game: MovingObjectCollision {
                 bulb.texture = textureTap
             }
         }
+        onIntroCompleted?()
     }
 
     private func createPuppets() {
