@@ -1,0 +1,472 @@
+//
+//  Puppet.swift
+//  Santa-Claus-Swift
+//
+//  Ported from Puppet.h / Puppet.m.
+//
+
+import Foundation
+import Metal
+import simd
+
+enum PuppetNodeID: Int, Hashable {
+    case chest = 0
+    case body
+    case lleg
+    case lforeleg
+    case rleg
+    case rforeleg
+    case larm
+    case lforearm
+    case rarm
+    case rforearm
+    case head
+}
+
+struct PuppetBoneConstraint {
+    let node: PuppetNodeID
+    let parentNode: PuppetNodeID
+    let angleMin: Float
+    let angleMax: Float
+}
+
+struct PuppetBoneDescription {
+    let boneID: PuppetNodeID
+    let nodeEnd: PuppetNodeID
+    let nodeStart: PuppetNodeID
+    let length: Float
+    let textureIndex: Int
+    let displayIndex: Int
+}
+
+enum PuppetState {
+    case free
+    case ejection
+}
+
+@MainActor
+final class PuppetNode {
+    unowned let puppet: Puppet
+    var bones: [PuppetBone] = []
+    var nodeID: PuppetNodeID = .chest
+    var length: Float = 0
+    var stiffness: Float = 0.998
+    let p: MovingObject
+    var lp: SIMD3<Float> = .zero
+
+    var collides: Bool = false
+    var insideChimney: Bool = false
+    var visible: Bool = true
+
+    init(puppet: Puppet) {
+        self.puppet = puppet
+        self.p = MovingObject()
+        self.p.boundingSphereRadius = 0.1
+        self.p.bounceFactor = 0.9
+        self.p.underwater = true
+        self.p.p = SIMD3<Float>(
+            puppet.x + Float.random(in: -0.05...0.05),
+            0,
+            Float.random(in: -0.05...0.05) + Puppet.boneSize(4)
+        )
+        self.lp = self.p.p
+        self.stiffness = puppet.stiffness
+    }
+
+    func anim(dt: Float, g: SIMD3<Float>, game: Game) {
+        collides = false
+        let screen = game.screen
+
+        var deltaP = p.p - lp
+        deltaP *= stiffness
+        let maxStep: Float = 0.08
+        let stepLen = deltaP.norm
+        if stepLen > maxStep, stepLen > 0 {
+            deltaP = (deltaP / stepLen) * maxStep
+        }
+        lp = p.p
+        p.p += deltaP
+
+        // Collision against gifts
+        for gift in Gift.gifts {
+            if gift.state == .ejectLaterOn || gift.state == .dead { continue }
+
+            if p.collisionAgainst(gift) {
+                if nodeID == .lforeleg || nodeID == .rforeleg || nodeID == .head {
+                    if !gift.gavePoint, deltaP.norm > 0.05 {
+                        if !screen.prefsMute && screen.prefsSounds {
+                            SoundManager.shared.playEffect(.plop)
+                        }
+                        gift.switchState(.dying, game: game)
+                        gift.gavePoint = true
+                        puppet.smile = (nodeID == .head) ? 2.0 : 0.8
+                        Bulb.throwAtPosition(gift, points: (nodeID == .head) ? 3 : 1, game: game)
+                        gift.s = deltaP * 10.0
+                        gift.limitSpeed()
+                    }
+                }
+            }
+        }
+
+        // Collision against chimney (once per node per step)
+        if let chimney = game.chimney {
+            p.collisionAgainst(chimney)
+        }
+
+        // Finger touch collision (0.006134 matches frustum half-width 1.7*tan(30°)/160 at y=0)
+        if screen.fingerTouches {
+            let ratio: Float = 0.006134
+            let fx = (screen.fingerX - Float(screen.xm)) * ratio
+            let fz = (screen.fingerY - Float(screen.ym)) * ratio
+            var d = SIMD3<Float>(p.p.x - fx, 0, p.p.z - fz)
+            var dist = d.normalizeInPlace()
+            let w = max(screen.fingerRadius, 0.20) + length * 0.5
+            if dist < w {
+                if dist == 0 { d = .axisZ }
+                dist = abs(w - dist)
+                let push = d * dist
+                p.p += push
+                game.screen.fingerCollides = true
+                p.bounce(normal: push, absorb: 0)
+            }
+        }
+
+        // Apply snow-globe liquid physics: gentle submerged gravity + vortex swirl
+        var force = Game.getVortexForceField(for: p, sphereRadius: screen.sphere, vortex: screen.vortex)
+        force *= 10.0
+        p.integrate(dt: dt, g: g * 0.35, force: force)
+
+        // Collision against enclosing sphere
+        let radius = p.p.norm
+        let sphereLimit = screen.sphere - p.boundingSphereRadius
+        if radius > sphereLimit, radius > 0 {
+            let dir = p.p / radius
+            lp = dir * (sphereLimit + Puppet.boneSize(4 * 0.05))
+            p.p = dir * sphereLimit
+            p.bounceInverse(normal: dir, absorb: 0.8)
+        }
+    }
+}
+
+@MainActor
+final class PuppetBone {
+    let boneID: PuppetNodeID
+    var length: Float
+    var thickness: Float
+    let textureIndex: Int
+    let nodeStart: PuppetNode
+    let nodeEnd: PuppetNode
+    weak var parent: PuppetBone?
+
+    let hwRatio: Float
+    var ikDone: Bool = false
+    var angleBlocked: Float = 600
+    var p: SIMD3<Float> = .zero
+    var d: Float = 0
+    var dx0: Float = 0
+    var dz0: Float = 0
+    var inv: Bool = false
+    var angleMini: Float = MathConstants.degreesToRadians(-10)
+    var angleMaxi: Float = MathConstants.degreesToRadians(10)
+    var angle: Float = 0
+
+    init(
+        puppet: Puppet,
+        boneID: PuppetNodeID,
+        nodeStart startID: PuppetNodeID,
+        nodeEnd endID: PuppetNodeID,
+        length boneLength: Float,
+        textureIndex: Int
+    ) {
+        self.boneID = boneID
+        self.textureIndex = textureIndex
+
+        if let tex = Puppet.textures[safe: textureIndex] {
+            let w = Float(tex.pixelsWide)
+            let h = Float(tex.pixelsHigh)
+            self.hwRatio = w > 0 ? h / w : 1.0
+        } else {
+            self.hwRatio = 1.0
+        }
+
+        let len = puppet.size * boneLength
+        self.length = len
+        self.thickness = len * self.hwRatio
+        let endNode = puppet.createNode(id: endID, bone: nil, length: len)
+        let startNode = puppet.createNode(id: startID, bone: nil, length: 0)
+        self.nodeEnd = endNode
+        self.nodeStart = startNode
+        endNode.bones.append(self)
+    }
+
+    func linkToParent(_ parentBone: PuppetBone, angleMin: Float, angleMax: Float) {
+        if angleMin < 0 { inv = true }
+        angleMini = abs(angleMin)
+        angleMaxi = abs(angleMax)
+        parent = parentBone
+    }
+
+    func applyAngleConstraintWithParentBone() {
+        guard let parent else { return }
+        let parentAngle = parent.angle
+        angle = Game.angleAlignQuadrant(angle, with: parentAngle)
+        angleBlocked = 600
+
+        let a = angle - parentAngle
+        if a > 0 {
+            if inv {
+                if a < angleMaxi {
+                    angle = parentAngle + angleMaxi
+                    angleBlocked = a
+                }
+            } else {
+                if a > angleMaxi {
+                    angle = parentAngle + angleMaxi
+                    angleBlocked = a
+                }
+            }
+        } else {
+            if inv {
+                if a > -angleMini {
+                    angle = parentAngle - angleMini
+                    angleBlocked = a
+                }
+            } else {
+                if a < -angleMini {
+                    angle = parentAngle - angleMini
+                    angleBlocked = a
+                }
+            }
+        }
+
+        // Update nodeStart position according to constrained angle (keep nodeEnd in place
+        // so bones sharing a parent with different nodeEnd, e.g. HEAD/BODY at CHEST, don't collapse).
+        nodeStart.p.p.x = nodeEnd.p.p.x + cosf(angle) * length
+        nodeStart.p.p.z = nodeEnd.p.p.z + sinf(angle) * length
+
+        dx0 = nodeStart.p.p.x - nodeEnd.p.p.x
+        dz0 = nodeStart.p.p.z - nodeEnd.p.p.z
+    }
+
+    func computeInverseKinematics(withJitter: Bool = true) {
+        dx0 = nodeStart.p.p.x - nodeEnd.p.p.x
+        dz0 = nodeStart.p.p.z - nodeEnd.p.p.z
+        angle = atan2f(dz0, dx0)
+
+        if parent != nil {
+            applyAngleConstraintWithParentBone()
+        }
+
+        d = sqrtf(dx0 * dx0 + dz0 * dz0)
+        let d0 = (length - d) * 0.5
+        let d0OverD = d > 1e-6 ? d0 / d : 0
+
+        var dx = dx0 * d0OverD
+        var dz = dz0 * d0OverD
+
+        if withJitter {
+            dx += Puppet.boneSize(0.05) * (Float.random(in: 0..<1) - 0.5)
+            dz += Puppet.boneSize(0.05) * (Float.random(in: 0..<1) - 0.5)
+        }
+
+        nodeEnd.p.p.x -= dx
+        nodeEnd.p.p.z -= dz
+        nodeStart.p.p.x += dx
+        nodeStart.p.p.z += dz
+
+        p = nodeEnd.p.p
+    }
+
+    private static let boneQuadVertices: [Vertex] = {
+        let n = SIMD3<Float>(0, -1, 0)
+        let strip = [
+            Vertex(position: SIMD3(0, 0, 1), normal: n, texCoord: SIMD2(0, 0)),
+            Vertex(position: SIMD3(0, 0, 0), normal: n, texCoord: SIMD2(0, 1)),
+            Vertex(position: SIMD3(1, 0, 1), normal: n, texCoord: SIMD2(1, 0)),
+            Vertex(position: SIMD3(1, 0, 0), normal: n, texCoord: SIMD2(1, 1)),
+        ]
+        return GeometryBuilder.trianglesFromStrip(strip)
+    }()
+
+    func draw(renderer: MetalRenderer) {
+        let sx = -thickness * (nodeStart.nodeID == .body ? 0.5 : 0.15)
+        let w = -sx + d - sx
+        let sz = -w * hwRatio * 0.5
+        let tex = Puppet.textures[safe: textureIndex]
+
+        if nodeEnd.visible || nodeStart.visible {
+            renderer.setColor(1, 1, 1, 1)
+        } else {
+            renderer.setColor(1, 1, 1, 0.5)
+        }
+
+        renderer.pushMatrix()
+        renderer.translate(p.x, p.y, p.z)
+        renderer.rotate(degrees: -MathConstants.radiansToDegrees(angle), axis: .axisY)
+        renderer.pushMatrix()
+        renderer.translate(sx, 0, sz)
+        renderer.scale(w, 1.0, w * hwRatio)
+        renderer.drawTriangles(PuppetBone.boneQuadVertices, texture: tex)
+        renderer.popMatrix()
+        renderer.popMatrix()
+    }
+}
+
+@MainActor
+final class Puppet {
+    static let puppetScale: Float = 0.05
+    static func boneSize(_ x: Float) -> Float { puppetScale * x }
+
+    static let textureNames = [
+        "sdl.trunk",
+        "sdl.left.leg",
+        "sdl.left.fore.leg",
+        "sdl.left.arm",
+        "sdl.left.fore.arm",
+        "sdl.right.fore.arm",
+        "sdl.head",
+        "sdl.right.arm",
+        "sdl.right.leg",
+        "sdl.right.fore.leg",
+    ]
+    static var textures: [GameTexture] = []
+
+    static func createTextures(device: MTLDevice) {
+        textures = textureNames.compactMap { GameTexture(named: $0, type: "png", device: device) }
+    }
+
+    private static let humanSkeleton: [PuppetBoneDescription] = [
+        PuppetBoneDescription(boneID: .lleg,     nodeEnd: .body,  nodeStart: .lleg,     length: boneSize(5),  textureIndex: 1, displayIndex: 7),
+        PuppetBoneDescription(boneID: .lforeleg, nodeEnd: .lleg,  nodeStart: .lforeleg, length: boneSize(5),  textureIndex: 2, displayIndex: 6),
+        PuppetBoneDescription(boneID: .rleg,     nodeEnd: .body,  nodeStart: .rleg,     length: boneSize(5),  textureIndex: 8, displayIndex: 3),
+        PuppetBoneDescription(boneID: .rforeleg, nodeEnd: .rleg,  nodeStart: .rforeleg, length: boneSize(5),  textureIndex: 9, displayIndex: 2),
+        PuppetBoneDescription(boneID: .body,     nodeEnd: .chest, nodeStart: .body,     length: boneSize(9),  textureIndex: 0, displayIndex: 4),
+        PuppetBoneDescription(boneID: .larm,     nodeEnd: .chest, nodeStart: .larm,     length: boneSize(5),  textureIndex: 3, displayIndex: 9),
+        PuppetBoneDescription(boneID: .lforearm, nodeEnd: .larm,  nodeStart: .lforearm, length: boneSize(8),  textureIndex: 4, displayIndex: 8),
+        PuppetBoneDescription(boneID: .rarm,     nodeEnd: .chest, nodeStart: .rarm,     length: boneSize(5),  textureIndex: 7, displayIndex: 1),
+        PuppetBoneDescription(boneID: .rforearm, nodeEnd: .rarm,  nodeStart: .rforearm, length: boneSize(8),  textureIndex: 5, displayIndex: 0),
+        PuppetBoneDescription(boneID: .head,     nodeEnd: .chest, nodeStart: .head,     length: boneSize(12), textureIndex: 6, displayIndex: 5),
+    ]
+
+    private static let constraints: [PuppetBoneConstraint] = [
+        PuppetBoneConstraint(node: .lforeleg, parentNode: .lleg, angleMin: MathConstants.degreesToRadians(17),   angleMax: MathConstants.degreesToRadians(143)),
+        PuppetBoneConstraint(node: .rforeleg, parentNode: .rleg, angleMin: MathConstants.degreesToRadians(17),   angleMax: MathConstants.degreesToRadians(143)),
+        PuppetBoneConstraint(node: .lforearm, parentNode: .larm, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
+        PuppetBoneConstraint(node: .rforearm, parentNode: .rarm, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
+        PuppetBoneConstraint(node: .head,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-114), angleMax: MathConstants.degreesToRadians(175)),
+        PuppetBoneConstraint(node: .lleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
+        PuppetBoneConstraint(node: .rleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
+    ]
+
+    var x: Float
+    var stiffness: Float
+    var size: Float
+    var smile: Float = 0
+    var holdAnim: Float = 0
+    var insideChimney: Bool = false
+    var state: PuppetState = .free
+
+    var nodes: [PuppetNodeID: PuppetNode] = [:]
+    var bones: [PuppetNodeID: PuppetBone] = [:]
+    var displayList: [Int: PuppetBone] = [:]
+
+    init(x: Float, size: Float, stiffness: Float) {
+        self.x = x
+        self.size = size
+        self.stiffness = stiffness
+
+        for desc in Puppet.humanSkeleton {
+            let bone = PuppetBone(
+                puppet: self,
+                boneID: desc.boneID,
+                nodeStart: desc.nodeStart,
+                nodeEnd: desc.nodeEnd,
+                length: desc.length,
+                textureIndex: desc.textureIndex
+            )
+            bones[desc.boneID] = bone
+            displayList[desc.displayIndex] = bone
+        }
+
+        for c in Puppet.constraints {
+            if let bone = bones[c.node], let parent = bones[c.parentNode] {
+                bone.linkToParent(parent, angleMin: c.angleMin, angleMax: c.angleMax)
+            }
+        }
+
+        // Place skeleton in a natural upright pose away from the chimney, then relax silently
+        let base = SIMD3<Float>(0.15, 0, 0.25)
+        nodes[.head]?.p.p     = base + SIMD3<Float>( 0.0,  0,  0.45)
+        nodes[.chest]?.p.p    = base + SIMD3<Float>( 0.0,  0,  0.05)
+        nodes[.body]?.p.p     = base + SIMD3<Float>( 0.0,  0, -0.35)
+        nodes[.larm]?.p.p     = base + SIMD3<Float>(-0.22, 0,  0.02)
+        nodes[.lforearm]?.p.p = base + SIMD3<Float>(-0.42, 0, -0.10)
+        nodes[.rarm]?.p.p     = base + SIMD3<Float>( 0.22, 0,  0.02)
+        nodes[.rforearm]?.p.p = base + SIMD3<Float>( 0.42, 0, -0.10)
+        nodes[.lleg]?.p.p     = base + SIMD3<Float>(-0.14, 0, -0.58)
+        nodes[.lforeleg]?.p.p = base + SIMD3<Float>(-0.18, 0, -0.80)
+        nodes[.rleg]?.p.p     = base + SIMD3<Float>( 0.14, 0, -0.58)
+        nodes[.rforeleg]?.p.p = base + SIMD3<Float>( 0.18, 0, -0.80)
+
+        for _ in 0..<30 {
+            computeInverseKinematics(withJitter: false)
+        }
+        for node in nodes.values {
+            node.lp = node.p.p
+            node.p.stop()
+        }
+    }
+
+    func createNode(id: PuppetNodeID, bone: PuppetBone?, length width: Float) -> PuppetNode {
+        let node: PuppetNode
+        if let existing = nodes[id] {
+            node = existing
+        } else {
+            node = PuppetNode(puppet: self)
+            nodes[id] = node
+        }
+        node.nodeID = id
+
+        if let bone {
+            if width > node.length {
+                node.length = width
+                node.p.boundingSphereRadius = width * 0.5
+            }
+            node.bones.append(bone)
+        }
+        return node
+    }
+
+    func computeInverseKinematics(withJitter: Bool = true) {
+        for bone in bones.values {
+            bone.computeInverseKinematics(withJitter: withJitter)
+            bone.ikDone = true
+        }
+    }
+
+    func anim(dt: Float, g: SIMD3<Float>, game: Game) {
+        for node in nodes.values {
+            node.p.resetContacts()
+        }
+        computeInverseKinematics()
+        for node in nodes.values {
+            node.anim(dt: dt, g: g, game: game)
+        }
+    }
+
+    func draw(renderer: MetalRenderer) {
+        for node in nodes.values {
+            node.p.p.y = 0
+        }
+        for i in 0..<displayList.count {
+            displayList[i]?.draw(renderer: renderer)
+        }
+        renderer.setColor(1, 1, 1, 1)
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
+    }
+}

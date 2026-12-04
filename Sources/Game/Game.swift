@@ -1,0 +1,988 @@
+//
+//  Game.swift
+//  Santa-Claus-Swift
+//
+//  Ported from Game.h / Game.m.
+//
+
+import Foundation
+import Metal
+import simd
+import UIKit
+
+enum GameFont {
+    case white
+    case black
+}
+
+enum GameState {
+    case gameFadeIn
+    case pageFadeIn
+    case page
+    case gameRuns
+}
+
+enum GamePage {
+    case game
+    case loading
+    case credits
+    case stats
+    case score
+    case instructions
+}
+
+enum GameConstants {
+    static let fingerWidth: Float = 80
+    static let fingerHeight: Float = fingerWidth * 1.3
+    static let sphereScreenRatio: Float = 2.0 / 360.0
+    static let roundDuration: Float = 60.0
+    static let sphereRadius: Float = 1.0
+    static let stiffnessLow: Float = 0.96
+    /// Fixed physics step matching original 2009 iPhone ~30 FPS simulation cadence regardless of 60/120Hz displays.
+    static let fixedPhysicsDt: Float = 1.0 / 30.0
+}
+
+@MainActor
+struct GameScreenState {
+    var width: Int = 320
+    var height: Int = 480
+    var xm: Int = 160
+    var ym: Int = 240
+
+    var fadeFactor: Float = 1.0
+    var page: GamePage = .loading
+    var pageScroll = MovingObject()
+    var state: GameState = .page
+    var loadingProgress: Float = 0
+    var loadingTextureCompleted: Bool = false
+    var gameRuns: Bool = false
+
+    var score: UInt = 0
+    var previousScore: UInt = 0
+    var maximumScore: UInt = 0
+    var numberOfParcels: UInt = 0
+    var scoreBroken: UInt = 0
+    var timeLeft: Float = GameConstants.roundDuration
+    var rounds: UInt = 0
+
+    var overallBestScore: UInt = 0
+    var overallElapsed: Float = 0
+    var overallRounds: UInt = 0
+    var overallMaximumScore: UInt = 0
+    var overallNumberOfParcels: UInt = 0
+
+    var prefsMute: Bool = false
+    var prefsMusic: Bool = true
+    var prefsSounds: Bool = true
+
+    var fingerTouches: Bool = false
+    var fingerPendingRelease: Bool = false
+    var fingerCollides: Bool = false
+    var fingerX: Float = 0
+    var fingerY: Float = 0
+    var fingerRadius: Float = 0
+
+    var lastStateUpsideDown: Bool = false
+    var upsideDown: Bool = false
+    var sphere: Float = GameConstants.sphereRadius
+    var vortex: Float = 0
+}
+
+@MainActor
+final class Game: MovingObjectCollision {
+    static let shared = Game()
+
+    var screen = GameScreenState()
+    var puppets: [Puppet] = []
+
+    var textureSnowflake: GameTexture?
+    var textureFinger: GameTexture?
+    var textureTap: GameTexture?
+    var textureBonhomme: GameTexture?
+    var textureTree: GameTexture?
+    var textureGift1: GameTexture?
+    var textureChimney: GameTexture?
+    var textureObjects: GameTexture?
+    var textureLandscape: GameTexture?
+    var textureCharactersWhite: GameTexture?
+    var texturePow: GameTexture?
+    var textureSplash: GameTexture?
+    var textureStatusBar: GameTexture?
+    var textureStatusBarIcons: GameTexture?
+    var textureScore: GameTexture?
+    var textureSpecular: GameTexture?
+    var textureBackdrop: GameTexture?
+
+    var skybox: SkyBox?
+    var chimney: Chimney?
+    var gamePaused: Bool = false
+    var debugMode: Bool = true
+    weak var gameWaitForTap: Bulb?
+
+    var celestialIsDaylight: Bool = true
+    var celestialLightDir: SIMD3<Float> = SIMD3<Float>(-0.45, -0.5, 0.75).normalizedSafe()
+    var celestialColor: SIMD3<Float> = SIMD3<Float>(1, 0.97, 0.90)
+    var celestialSkyPos: SIMD3<Float> = SIMD3<Float>(0, 0.92, 0.55)
+    var celestialMoonPhase: Float = 0.5
+
+    /// Closure wired by the view controller to present UIActivityViewController for sharing scores.
+    var onShareRequested: ((_ score: UInt, _ bestScore: UInt) -> Void)?
+
+    private var loadingStep: Int = 0
+    private var lastSinAlpha: Float = 2.0
+    private var fadeInPos: Float = 1.0
+    private var fadeInSpeed: Float = 0
+    private var pageFadePos: Float = 0
+    private var pageFadeSpeed: Float = 0
+    private var lastSpecularAngle: Float = 500
+    private var physicsAccumulator: Float = 0
+    private let shadowDisc = GeometryBuilder.unitDiscXY(segments: 36)
+
+    private init() {
+        screen.fingerRadius = 0.6 * 0.5 * (GameConstants.fingerWidth + GameConstants.fingerHeight) / Float(screen.width)
+        screen.pageScroll.speedLimit = 30.0
+        switchToPage(.loading)
+
+        skybox = SkyBox(
+            depthTest: true,
+            latRes: 36,
+            longRes: 72,
+            insideView: true,
+            radius: screen.sphere * 1.04,
+            lighting: false
+        )
+
+        let ch = Chimney()
+        ch.p = SIMD3<Float>(-0.6, 0, -0.86)
+        self.chimney = ch
+
+        Preferences.load(into: &screen)
+    }
+
+    func waitForTap(_ bulb: Bulb) {
+        if gameWaitForTap != nil { return }
+        gameWaitForTap = bulb
+    }
+
+    func clearWaitForTap() {
+        guard let bulb = gameWaitForTap else { return }
+        bulb.switchToState(.dying)
+        gameWaitForTap = nil
+        screen.timeLeft = GameConstants.roundDuration
+        screen.score = 0
+        screen.maximumScore = 0
+        screen.numberOfParcels = 0
+    }
+
+    func newRound() {
+        screen.previousScore = screen.score
+        screen.score = 0
+        screen.maximumScore = 0
+        screen.numberOfParcels = 0
+    }
+
+    func applyCollision(_ m: MovingObject) {
+        let norm = m.p.norm
+        if norm > screen.sphere, norm > 0 {
+            m.p = (m.p / norm) * screen.sphere
+            m.stop()
+        }
+    }
+
+    static func getVortexForceField(for m: MovingObject, sphereRadius: Float, vortex: Float) -> SIMD3<Float> {
+        let v = SIMD3<Float>(m.p.x, m.p.y, m.p.z + sphereRadius)
+        var force = simd_cross(v, SIMD3<Float>.axisZ)
+        let up = SIMD3<Float>(0, 0, m.s.z).normalizedSafe() * 0.2
+        force += up
+        return force.normalizedSafe() * vortex
+    }
+
+    static func angleAlignQuadrant(_ angle: Float, with reference: Float) -> Float {
+        var a = angle
+        while a - reference > Float.pi { a -= Float.pi * 2 }
+        while a - reference < -Float.pi { a += Float.pi * 2 }
+        return a
+    }
+
+    func asynchronouslyCreateTextures(device: MTLDevice) {
+        let step = loadingStep
+        loadingStep += 1
+
+        switch step {
+        case 0:
+            textureSplash = GameTexture(named: "loading", device: device)
+        case 1:
+            textureCharactersWhite = GameTexture(named: "characterswhite", device: device)
+            Characters.setTexture(textureCharactersWhite)
+        case 2:
+            textureBackdrop = GameTexture(named: "christmas_bg", device: device)
+        case 3:
+            textureLandscape = GameTexture(named: "landscape", device: device)
+        case 4:
+            textureStatusBar = GameTexture(named: "statusbar", device: device)
+        case 5:
+            textureSpecular = GameTexture(named: "specular", device: device)
+        case 6:
+            textureSnowflake = GameTexture(named: "snowflake", device: device)
+        case 7:
+            textureFinger = GameTexture(named: "finger", device: device)
+        case 8:
+            textureBonhomme = GameTexture(named: "bonhommedeneige", device: device)
+        case 9:
+            textureTree = GameTexture(named: "sapin", device: device)
+        case 10:
+            textureGift1 = GameTexture(named: "gift1", device: device)
+        case 11:
+            textureChimney = GameTexture(named: "chimney", device: device)
+        case 12:
+            texturePow = GameTexture(named: "pow", device: device)
+        case 13:
+            textureScore = GameTexture(named: "score", device: device)
+        case 14:
+            textureObjects = GameTexture(named: "objects", device: device)
+        case 15:
+            textureStatusBarIcons = GameTexture(named: "statusbaricons", device: device)
+        case 16:
+            textureTap = GameTexture(named: "catprint", device: device)
+        case 17:
+            Puppet.createTextures(device: device)
+        default:
+            skybox?.texture = textureLandscape
+            Gift.texture = textureGift1
+            Bulb.classTexture = texturePow
+            SnowFlake.texture = textureSnowflake
+            Chimney.texture = textureChimney
+
+            Gift.initializePool()
+            Bulb.initializePool()
+            SnowFlake.initializePool()
+            createPuppets()
+
+            if let bulb = Bulb.getFree() {
+                bulb.throwAsDynamicPanel(NSLocalizedString("instructions_body", comment: ""))
+                bulb.texture = textureTap
+            }
+
+            screen.loadingTextureCompleted = true
+            screen.loadingProgress = 1.0
+            screen.timeLeft = GameConstants.roundDuration
+            return
+        }
+
+        screen.loadingProgress = Float(loadingStep) / 18.0
+    }
+
+    private func createPuppets() {
+        puppets = [
+            Puppet(
+                x: -screen.sphere * 0.5,
+                size: 0.8,
+                stiffness: GameConstants.stiffnessLow
+            )
+        ]
+    }
+
+    func handleVortex(dt: Float, g G: SIMD3<Float>) {
+        let sinAlpha = simd_dot(G, .axisZ)
+        var shaking = false
+        if lastSinAlpha != 2.0, abs(lastSinAlpha - sinAlpha) > 0.1 {
+            shaking = true
+        }
+        lastSinAlpha = sinAlpha
+
+        let threshold = sinf(MathConstants.degreesToRadians(90 - 45))
+        screen.upsideDown = sinAlpha > threshold
+
+        if screen.upsideDown != screen.lastStateUpsideDown || shaking {
+            if shaking {
+                screen.vortex = min(100.0, screen.vortex + 20.0 * dt)
+            }
+        }
+        screen.lastStateUpsideDown = screen.upsideDown
+
+        let slowdown: Float = -0.1
+        screen.vortex = max(0, screen.vortex + screen.vortex * slowdown * dt)
+    }
+
+    func run(dt: Float, g G: SIMD3<Float>, renderer: MetalRenderer, aspect: Float) {
+        handleVortex(dt: dt, g: G)
+        let g = G
+
+        switch screen.state {
+        case .gameFadeIn:
+            if screen.fadeFactor <= 0 {
+                screen.state = .gameRuns
+                screen.fadeFactor = 0
+                if screen.prefsMusic {
+                    SoundManager.shared.pausePagesMusic()
+                }
+                fadeInPos = 1.0
+                fadeInSpeed = 0
+                if !screen.gameRuns {
+                    textureSplash = nil
+                }
+            } else {
+                fadeInSpeed -= 9.5 * dt
+                fadeInPos += fadeInSpeed * dt
+                screen.fadeFactor = fadeInPos
+                if screen.prefsMusic && !screen.prefsMute {
+                    SoundManager.shared.setGameplayVolume(1 - fadeInPos)
+                    SoundManager.shared.setPagesVolume(fadeInPos)
+                }
+            }
+
+        case .pageFadeIn:
+            if screen.fadeFactor >= 1 {
+                screen.fadeFactor = 1.0
+                pageFadePos = 0
+                pageFadeSpeed = 0
+                screen.state = .page
+                if screen.prefsMusic {
+                    SoundManager.shared.pauseGameplayMusic()
+                }
+            } else {
+                pageFadeSpeed += 9.5 * dt
+                pageFadePos += pageFadeSpeed * dt
+                screen.fadeFactor = pageFadePos
+                if screen.prefsMusic && !screen.prefsMute {
+                    SoundManager.shared.setGameplayVolume(1 - pageFadePos)
+                    SoundManager.shared.setPagesVolume(pageFadePos)
+                }
+            }
+
+        case .page:
+            if screen.page == .loading, screen.loadingProgress >= 1.0 {
+                switchToGame()
+            }
+
+        case .gameRuns:
+            if !screen.gameRuns {
+                screen.gameRuns = true
+            }
+        }
+
+        if screen.state == .gameRuns || screen.state == .gameFadeIn || screen.state == .pageFadeIn {
+            runGame(dt: dt, g: g, renderer: renderer, aspect: aspect)
+        }
+
+        if screen.state == .page || screen.state == .gameFadeIn || screen.state == .pageFadeIn {
+            runPage(dt: dt, renderer: renderer, aspect: aspect)
+        }
+    }
+
+    private func runGame(dt: Float, g: SIMD3<Float>, renderer: MetalRenderer, aspect: Float) {
+        let G = SIMD3<Float>(0, 0, -PhysicsConstants.g)
+        let fixedDt = GameConstants.fixedPhysicsDt
+
+        physicsAccumulator += min(dt, 0.1)
+        while physicsAccumulator >= fixedDt {
+            Gift.run(dt: fixedDt, g: G, game: self)
+            Bulb.run(dt: fixedDt)
+
+            for puppet in puppets {
+                if puppet.holdAnim <= 0 {
+                    puppet.anim(dt: fixedDt, g: g, game: self)
+                } else {
+                    puppet.holdAnim -= fixedDt
+                }
+            }
+
+            SnowFlake.run(dt: fixedDt, g: g, game: self)
+            if let chimney {
+                Gift.throwMany(from: chimney.p, dt: fixedDt, game: self)
+            }
+            if screen.fingerPendingRelease {
+                screen.fingerTouches = false
+                screen.fingerPendingRelease = false
+            }
+            physicsAccumulator -= fixedDt
+        }
+
+        draw(dt: dt, g: g, renderer: renderer, aspect: aspect)
+    }
+
+    private func draw(dt: Float, g: SIMD3<Float>, renderer: MetalRenderer, aspect: Float) {
+        // Draw snowy Christmas background behind the 3D snow globe (fills tall/wide screens)
+        if let texBackdrop = textureBackdrop {
+            renderer.setupView2D()
+            renderer.lightingEnabled = false
+            renderer.glassEffect = false
+            renderer.setDepthTest(false)
+            renderer.setBlendMode(.disabled)
+            let dayBoost: Float = celestialIsDaylight ? 1.0 : 0.72
+            renderer.setColor(dayBoost, dayBoost, celestialIsDaylight ? 1.0 : 0.90, 1.0)
+            let viewH = renderer.hudTopY - renderer.hudBottomY
+            let viewW = viewH * aspect
+            let viewX = (Float(screen.width) - viewW) * 0.5
+            let viewY = renderer.hudBottomY
+            let texAspect = Float(texBackdrop.pixelsWide) / max(Float(texBackdrop.pixelsHigh), 1)
+            let drawW: Float
+            let drawH: Float
+            if viewW / max(viewH, 1) > texAspect {
+                drawW = viewW
+                drawH = viewW / texAspect
+            } else {
+                drawH = viewH
+                drawW = viewH * texAspect
+            }
+            let drawX = viewX + (viewW - drawW) * 0.5
+            let drawY = viewY + (viewH - drawH) * 0.5
+            renderer.drawTexture2D(texBackdrop, inRectXY: CGRect(x: CGFloat(drawX), y: CGFloat(drawY), width: CGFloat(drawW), height: CGFloat(drawH)))
+            renderer.setColor(1, 1, 1, 1)
+            renderer.restoreView3D(aspect: aspect)
+        }
+
+        renderer.pushMatrix()
+        let axis = g.normalizedSafe()
+        let parallaxAngle = 0.5 * asinf(max(-1, min(1, axis.x))) * 180.0 / Float.pi
+        renderer.rotate(degrees: parallaxAngle, axis: .axisZ)
+
+        // Draw background skybox without writing to depth buffer so it never occludes interior 3D objects
+        renderer.lightingEnabled = false
+        renderer.glassEffect = false
+        renderer.setDepthTest(false)
+        // SkyBox background tinted by day/night celestial state
+        if let skybox {
+            renderer.setBlendMode(.disabled)
+            let skyTint = celestialIsDaylight ? SIMD3<Float>(1, 1, 1) : SIMD3<Float>(0.38, 0.46, 0.72)
+            renderer.setColor(skyTint.x, skyTint.y, skyTint.z, 1)
+            renderer.pushMatrix()
+            renderer.scale(skybox.radius)
+            renderer.drawTriangles(skybox.triangleVertices, texture: skybox.texture)
+            renderer.popMatrix()
+            renderer.setColor(1, 1, 1, 1)
+        }
+
+        // Visible Sun or Moon at its real sky position using dedicated celestialMode shader
+        renderer.setBlendMode(.alpha)
+        renderer.celestialMode = celestialIsDaylight ? 1 : 2
+        renderer.moonPhase = celestialMoonPhase
+        renderer.setColor(1, 1, 1, 1)
+        renderer.pushMatrix()
+        renderer.translate(celestialSkyPos.x, celestialSkyPos.y, celestialSkyPos.z)
+        renderer.scale(celestialIsDaylight ? 0.22 : 0.18)
+        renderer.drawQuadXZ(texture: nil)
+        renderer.popMatrix()
+        renderer.celestialMode = 0
+
+        // Populate view-independent world-space shadow casters for real-time fragment raytracing
+        var casters: [SIMD4<Float>] = []
+        casters.reserveCapacity(32)
+        if let chimney {
+            casters.append(SIMD4<Float>(chimney.p.x, chimney.p.y, chimney.p.z + 0.18, 0.24))
+        }
+        casters.append(SIMD4<Float>(-0.3, 0.9, -0.45, 0.20)) // snowman
+        casters.append(SIMD4<Float>(0.35, 0.70, -0.55, 0.22)) // tree
+        for gift in Gift.gifts where gift.state != .dead && gift.state != .ejectLaterOn {
+            casters.append(SIMD4<Float>(gift.p.x, gift.p.y, gift.p.z, 0.11))
+        }
+        for puppet in puppets {
+            for (nodeID, node) in puppet.nodes {
+                let r: Float = (nodeID == .head || nodeID == .chest || nodeID == .body) ? 0.14 : 0.08
+                casters.append(SIMD4<Float>(node.p.p.x, node.p.p.y, node.p.p.z, r))
+            }
+        }
+        renderer.shadowCastersWorld = Array(casters.prefix(32))
+
+        // Raytraced soft shadows on the snowy floor
+        renderer.setBlendMode(.alpha)
+        renderer.shadowCatcher = true
+        renderer.setColor(1, 1, 1, 1)
+        renderer.pushMatrix()
+        renderer.translate(0, 0.15, -0.88)
+        renderer.scale(0.95, 0.95, 1)
+        renderer.drawTriangles(shadowDisc, texture: nil)
+        renderer.popMatrix()
+        renderer.shadowCatcher = false
+
+        // 3D lit objects (gifts & chimney) with Blinn-Phong + specular highlights
+        renderer.setDepthTest(true)
+        renderer.lightingEnabled = true
+        renderer.specularStrength = 0.55
+        renderer.shininess = 48.0
+        renderer.setBlendMode(.alpha)
+        Gift.drawNonTransparent(renderer: renderer, game: self)
+
+        renderer.specularStrength = 0.25
+        renderer.shininess = 18.0
+        renderer.setBlendMode(.premultiplied)
+        chimney?.draw(renderer: renderer)
+        renderer.lightingEnabled = false
+
+        // Snowman & Christmas tree
+        let propScale: Float = 0.6
+        renderer.pushMatrix()
+        renderer.translate(-0.3, 0.9, -0.4)
+        renderer.rotate(degrees: 8, axis: .axisY)
+        renderer.scale(propScale)
+        renderer.drawQuadXZ(texture: textureBonhomme)
+        renderer.popMatrix()
+
+        renderer.pushMatrix()
+        renderer.translate(0.35, 0.70, -0.53)
+        renderer.rotate(degrees: -7, axis: .axisY)
+        renderer.scale(propScale)
+        renderer.drawQuadXZ(texture: textureTree)
+        renderer.popMatrix()
+
+        // 2D foreground objects in 3D space
+        renderer.setDepthTest(false)
+        renderer.setBlendMode(.alpha)
+        Gift.drawTransparent(renderer: renderer, game: self)
+
+        renderer.setBlendMode(.premultiplied)
+        for puppet in puppets {
+            puppet.draw(renderer: renderer)
+        }
+
+        renderer.setDepthTest(true)
+        SnowFlake.drawAll(renderer: renderer)
+
+        renderer.setDepthTest(false)
+        Bulb.drawAll(renderer: renderer, game: self)
+
+        if debugMode {
+            drawDebugAxes(renderer: renderer)
+        }
+
+        renderer.popMatrix() // parallax
+
+        // Glass snow-globe shell overlay (spherical environment reflective mapping + Fresnel + curved window + glints)
+        if let skybox {
+            renderer.setDepthTest(false)
+            renderer.setBlendMode(.alpha)
+            renderer.glassEffect = true
+            renderer.setColor(1, 1, 1, 1)
+            renderer.pushMatrix()
+            renderer.scale(skybox.radius)
+            renderer.drawTriangles(skybox.triangleVertices, texture: textureLandscape, repeatWrap: true)
+            renderer.popMatrix()
+            renderer.glassEffect = false
+        }
+
+        // 2D HUD overlay
+        renderer.setupView2D()
+        renderer.setBlendMode(.alpha)
+
+        renderer.pushMatrix()
+        renderer.translate(160, 242, 0)
+        renderer.rotate(degrees: -90, axis: .axisX)
+        renderer.scale(180, 0.00001, 180)
+        Bulb.drawOnScreen(renderer: renderer, game: self)
+        renderer.popMatrix()
+
+        // Round timer & stats
+        screen.timeLeft -= dt
+        let timeLeftInt = Int(roundf(abs(screen.timeLeft)))
+        screen.overallElapsed += dt
+
+        if screen.timeLeft <= 0 {
+            screen.timeLeft = GameConstants.roundDuration
+            screen.rounds += 1
+            screen.overallRounds += 1
+            if screen.score > screen.overallBestScore {
+                screen.scoreBroken = screen.score - screen.overallBestScore
+                screen.overallBestScore = screen.score
+                Preferences.save(screen: screen)
+            } else {
+                screen.scoreBroken = 0
+            }
+            screen.overallMaximumScore = screen.maximumScore
+            screen.overallNumberOfParcels = screen.numberOfParcels
+            newRound()
+            Bulb.getFree()?.throwAsScore()
+        }
+
+        let hudTop = renderer.hudTopY
+        let hudBottom = renderer.hudBottomY
+
+        // Top score bar (pinned to top edge of screen, undistorted)
+        if let texScore = textureScore {
+            let barH = Float(texScore.pixelsHigh)
+            let yPos = hudTop - barH
+            renderer.pushMatrix()
+            renderer.translate(0, yPos, 0)
+            renderer.drawTexture2D(texScore, inRectXY: CGRect(x: 0, y: 0, width: CGFloat(screen.width), height: CGFloat(barH)))
+            renderer.popMatrix()
+        }
+
+        // Bottom status bar (pinned to bottom edge of screen, undistorted)
+        if let texStatus = textureStatusBar {
+            let barH = Float(texStatus.pixelsHigh)
+            renderer.pushMatrix()
+            renderer.translate(0, hudBottom, 0)
+            renderer.drawTexture2D(texStatus, inRectXY: CGRect(x: 0, y: 0, width: CGFloat(screen.width), height: CGFloat(barH)))
+            renderer.popMatrix()
+        }
+
+        // Sound on/off icon
+        if let texIcons = textureStatusBarIcons {
+            let sep: Float = 0.4
+            let s0: Float = screen.prefsMute ? sep : 0
+            let s1: Float = screen.prefsMute ? 1.0 : sep
+            let w = (s1 - s0) * Float(texIcons.pixelsWide)
+            let h = Float(texIcons.pixelsHigh)
+            renderer.pushMatrix()
+            renderer.translate(206, hudBottom, 0)
+            renderer.scale(0.5)
+            renderer.drawTexture2D(texIcons, inRectXY: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)), s0: s0, t0: 0, s1: s1, t1: 1)
+            renderer.popMatrix()
+        }
+
+        renderer.setBlendMode(.premultiplied)
+        renderer.pushMatrix()
+        renderer.translate(50, hudTop - 83, 0)
+        Characters.drawNumber(Int(screen.score), renderer: renderer)
+        renderer.popMatrix()
+
+        renderer.pushMatrix()
+        renderer.translate(280, hudTop - 83, 0)
+        Characters.drawNumber(timeLeftInt, renderer: renderer)
+        renderer.popMatrix()
+
+        renderer.pushMatrix()
+        renderer.translate(50, hudBottom + 3, 0)
+        Characters.drawNumber(Int(screen.rounds), renderer: renderer)
+        renderer.popMatrix()
+
+        renderer.pushMatrix()
+        renderer.translate(170, hudBottom + 3, 0)
+        Characters.drawNumber(Int(screen.overallBestScore), renderer: renderer)
+        renderer.popMatrix()
+
+        // Finger indicator
+        if screen.fingerTouches, let texFinger = textureFinger {
+            renderer.setBlendMode(.alpha)
+            renderer.setColor(1, 1, 1, 0.3)
+            renderer.pushMatrix()
+            renderer.translate(
+                screen.fingerX - GameConstants.fingerWidth * 0.5,
+                screen.fingerY - GameConstants.fingerHeight * 0.5,
+                0
+            )
+            let s: Float = 1.0
+            let ratio = GameConstants.fingerHeight / GameConstants.fingerWidth
+            renderer.scale(screen.upsideDown ? -s : s, s, (screen.upsideDown ? -s : s) * ratio)
+            renderer.drawTexture2D(texFinger, inRectXY: CGRect(x: 0, y: 0, width: CGFloat(GameConstants.fingerWidth), height: CGFloat(GameConstants.fingerHeight)))
+            renderer.popMatrix()
+            renderer.setColor(1, 1, 1, 1)
+        }
+
+        renderer.setupView3D(aspect: aspect)
+        renderer.setDepthTest(true)
+    }
+
+    private func drawDropShadows(renderer: MetalRenderer) {
+        let floorZ: Float = -0.88
+        func drawShadow(x: Float, y: Float, z: Float, radius: Float, maxAlpha: Float) {
+            let heightAboveFloor = max(0, z - floorZ)
+            let fade = max(0.15, 1.0 - heightAboveFloor * 0.55)
+            let r = radius * (1.0 + heightAboveFloor * 0.25)
+            renderer.setColor(0.05, 0.08, 0.16, maxAlpha * fade)
+            renderer.pushMatrix()
+            renderer.translate(x, y, floorZ)
+            renderer.rotate(degrees: 90, axis: .axisX)
+            renderer.scale(r, r * 0.35, 1)
+            renderer.drawTriangles(shadowDisc, texture: nil)
+            renderer.popMatrix()
+        }
+
+        if let chimney {
+            drawShadow(x: chimney.p.x, y: chimney.p.y, z: chimney.p.z, radius: 0.28, maxAlpha: 0.32)
+        }
+        drawShadow(x: -0.3, y: 0.9, z: -0.65, radius: 0.22, maxAlpha: 0.25)
+        drawShadow(x: 0.35, y: 0.70, z: -0.75, radius: 0.22, maxAlpha: 0.25)
+
+        for gift in Gift.gifts where gift.state != .dead && gift.state != .ejectLaterOn {
+            drawShadow(x: gift.p.x, y: gift.p.y, z: gift.p.z, radius: 0.14, maxAlpha: 0.28)
+        }
+        for puppet in puppets {
+            if let body = puppet.nodes[.body] {
+                drawShadow(x: body.p.p.x, y: body.p.p.y, z: body.p.p.z, radius: 0.26, maxAlpha: 0.28)
+            }
+        }
+        renderer.setColor(1, 1, 1, 1)
+    }
+
+    private func runPage(dt: Float, renderer: MetalRenderer, aspect: Float) {
+        if !screen.loadingTextureCompleted {
+            asynchronouslyCreateTextures(device: renderer.device)
+        }
+
+        renderer.setupView2D()
+        renderer.setDepthTest(false)
+        renderer.setBlendMode(.alpha)
+
+        let fullRect = CGRect(x: 0, y: 0, width: CGFloat(screen.width), height: CGFloat(screen.height))
+
+        switch screen.page {
+        case .score:
+            break
+        case .loading:
+            renderer.setColor(1, 1, 1, screen.fadeFactor)
+            if let splash = textureSplash {
+                renderer.drawTexture2D(splash, inRectXY: fullRect)
+            }
+        default:
+            renderer.setColor(0.7, 0.7, 0.7, screen.fadeFactor)
+            if let landscape = textureLandscape {
+                renderer.drawTexture2D(landscape, inRectXY: fullRect)
+            }
+        }
+
+        renderer.pushMatrix()
+        renderer.translate(10, 440, 0)
+        renderer.scale(0.9)
+
+        if screen.fadeFactor >= 1.0 {
+            renderer.setBlendMode(.premultiplied)
+        }
+
+        switch screen.page {
+        case .loading:
+            renderer.pushMatrix()
+            renderer.translate(135, -447, 0)
+            renderer.setColor(1, 0, 0, min(0.2, screen.fadeFactor))
+            renderer.pushMatrix()
+            renderer.scale(screen.loadingProgress * 68, 1, 1)
+            let barVerts = GeometryBuilder.quadXY(x: 0, y: 0, width: 1, height: 15)
+            renderer.drawTriangles(barVerts, texture: nil)
+            renderer.popMatrix()
+
+            if textureCharactersWhite != nil {
+                renderer.translate(-70, -4, 0)
+                renderer.pushMatrix()
+                renderer.setColor(1, 1, 1, screen.fadeFactor)
+                let ver = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+                let bld = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "136"
+                let pct = Int(roundf(screen.loadingProgress * 100))
+                Characters.drawText("                  \(pct) %\n(version \(ver), build \(bld))", renderer: renderer)
+                renderer.popMatrix()
+            }
+            renderer.popMatrix()
+
+        case .stats:
+            pageStats(renderer: renderer)
+
+        default:
+            break
+        }
+
+        renderer.popMatrix()
+        renderer.setColor(1, 1, 1, screen.fadeFactor)
+        renderer.setupView3D(aspect: aspect)
+        renderer.setDepthTest(true)
+    }
+
+    private func pageStats(renderer: MetalRenderer) {
+        var d = Int(screen.overallElapsed)
+        let secs = d % 60; d /= 60
+        let mins = d % 60; d /= 60
+        let hours = d % 24; d /= 24
+        let days = d % 7; d /= 7
+        let weeks = d
+
+        func white() { renderer.setColor(1, 1, 1, screen.fadeFactor) }
+        func yellow() { renderer.setColor(1, 1, 0, screen.fadeFactor) }
+        func brown() { renderer.setColor(1, 1, 0.5, screen.fadeFactor) }
+
+        renderer.pushMatrix()
+        yellow()
+        Characters.drawText(NSLocalizedString("stats_title", comment: ""), renderer: renderer)
+        white()
+
+        Characters.drawText(NSLocalizedString("stats_played_prefix", comment: ""), renderer: renderer)
+        brown()
+        Characters.drawText(String(format: NSLocalizedString("stats_rounds_fmt", comment: ""), Int(screen.overallRounds)), renderer: renderer)
+        white()
+        Characters.drawText(NSLocalizedString("stats_total_prefix", comment: ""), renderer: renderer)
+        brown()
+
+        var timeParts: [String] = []
+        if weeks > 0 { timeParts.append(String(format: NSLocalizedString("stats_unit_weeks", comment: ""), weeks)) }
+        if days > 0 { timeParts.append(String(format: NSLocalizedString("stats_unit_days", comment: ""), days)) }
+        if hours > 0 { timeParts.append(String(format: NSLocalizedString("stats_unit_hours", comment: ""), hours)) }
+        if mins > 0 { timeParts.append(String(format: NSLocalizedString("stats_unit_mins", comment: ""), mins)) }
+        if secs > 0 || timeParts.isEmpty { timeParts.append(String(format: NSLocalizedString("stats_unit_secs", comment: ""), secs)) }
+        Characters.drawText(timeParts.joined(separator: " ") + " ", renderer: renderer)
+
+        white()
+        Characters.drawText(NSLocalizedString("stats_sofar", comment: ""), renderer: renderer)
+        Characters.drawText(NSLocalizedString("stats_current_prefix", comment: ""), renderer: renderer)
+        brown()
+        Characters.drawText(String(format: NSLocalizedString("stats_points_fmt", comment: ""), Int(screen.score)), renderer: renderer)
+        white()
+        Characters.drawText(NSLocalizedString("stats_at_round", comment: ""), renderer: renderer)
+        brown()
+        Characters.drawText("\(screen.rounds)", renderer: renderer)
+        white()
+        Characters.drawText(NSLocalizedString("stats_best_prefix", comment: ""), renderer: renderer)
+        brown()
+        Characters.drawText(String(format: NSLocalizedString("stats_best_fmt", comment: ""), Int(screen.overallBestScore)), renderer: renderer)
+
+        yellow()
+        Characters.drawText(NSLocalizedString("stats_promote_title", comment: ""), renderer: renderer)
+        white()
+        Characters.drawText(NSLocalizedString("stats_promote_body", comment: ""), renderer: renderer)
+
+        yellow()
+        Characters.drawText(NSLocalizedString("stats_titles_title", comment: ""), renderer: renderer)
+        white()
+        Characters.drawText(NSLocalizedString("stats_titles_body", comment: ""), renderer: renderer)
+
+        yellow()
+        Characters.drawText(NSLocalizedString("stats_tap_return", comment: ""), renderer: renderer)
+        renderer.popMatrix()
+    }
+
+    func switchToGame() {
+        switchToPage(.game)
+    }
+
+    func switchToPage(_ page: GamePage) {
+        if screen.page == page && screen.state == .pageFadeIn { return }
+
+        if !screen.prefsMute && screen.prefsMusic {
+            if screen.state == .page && page == .game {
+                SoundManager.shared.playGameplayMusic(volume: 0)
+            } else if screen.state == .gameRuns {
+                SoundManager.shared.playPagesMusic(volume: 0)
+            }
+        }
+
+        screen.fingerTouches = false
+        screen.page = page
+        screen.state = (page == .game) ? .gameFadeIn : .pageFadeIn
+        screen.fadeFactor = (page == .game || page == .loading) ? 1.0 : 0.0
+
+        screen.pageScroll.stop()
+        screen.pageScroll.p = .zero
+    }
+
+    func mute() {
+        screen.prefsMute = true
+        SoundManager.shared.stopAll()
+        Preferences.save(screen: screen)
+    }
+
+    func unmute() {
+        screen.prefsMute = false
+        if screen.prefsMusic {
+            SoundManager.shared.playGameplayMusic(volume: 1.0)
+        }
+        Preferences.save(screen: screen)
+    }
+
+    func requestShare() {
+        onShareRequested?(screen.score, screen.overallBestScore)
+    }
+
+    private static let debugAxisVertices: [Vertex] = {
+        func v(_ x: Float, _ y: Float, _ z: Float) -> Vertex {
+            Vertex(position: SIMD3<Float>(x, y, z), normal: SIMD3<Float>(0, 0, 1), texCoord: .zero)
+        }
+        let w: Float = 0.018
+        let shaftEnd: Float = 0.84
+        let headW: Float = 0.055
+        var tris: [Vertex] = []
+        // Crossed XY plane + XZ plane so the axis is visible from all camera angles
+        // Shaft XY
+        tris.append(contentsOf: [v(0, -w, 0), v(shaftEnd, -w, 0), v(shaftEnd, w, 0)])
+        tris.append(contentsOf: [v(0, -w, 0), v(shaftEnd, w, 0), v(0, w, 0)])
+        // Shaft XZ
+        tris.append(contentsOf: [v(0, 0, -w), v(shaftEnd, 0, -w), v(shaftEnd, 0, w)])
+        tris.append(contentsOf: [v(0, 0, -w), v(shaftEnd, 0, w), v(0, 0, w)])
+        // Arrowhead XY & XZ
+        tris.append(contentsOf: [v(shaftEnd, -headW, 0), v(1, 0, 0), v(shaftEnd, headW, 0)])
+        tris.append(contentsOf: [v(shaftEnd, 0, -headW), v(1, 0, 0), v(shaftEnd, 0, headW)])
+        return tris
+    }()
+
+    private static func makeStrokeQuad(from a: SIMD2<Float>, to b: SIMD2<Float>, halfWidth: Float = 0.011) -> [Vertex] {
+        let dir = b - a
+        let len = simd_length(dir)
+        guard len > 0.0001 else { return [] }
+        let n = SIMD2<Float>(-dir.y, dir.x) / len * halfWidth
+        let p0 = a - n
+        let p1 = a + n
+        let p2 = b + n
+        let p3 = b - n
+        func vx(_ p: SIMD2<Float>) -> Vertex {
+            Vertex(position: SIMD3<Float>(p.x, 0, p.y), normal: SIMD3<Float>(0, -1, 0), texCoord: .zero)
+        }
+        return [vx(p0), vx(p1), vx(p2), vx(p0), vx(p2), vx(p3)]
+    }
+
+    private static let debugLetterXVertices: [Vertex] = {
+        let s: Float = 0.055
+        return makeStrokeQuad(from: SIMD2<Float>(-s, -s), to: SIMD2<Float>(s, s))
+            + makeStrokeQuad(from: SIMD2<Float>(-s, s), to: SIMD2<Float>(s, -s))
+    }()
+
+    private static let debugLetterYVertices: [Vertex] = {
+        let s: Float = 0.055
+        return makeStrokeQuad(from: SIMD2<Float>(-s, s), to: SIMD2<Float>(0, 0))
+            + makeStrokeQuad(from: SIMD2<Float>(s, s), to: SIMD2<Float>(0, 0))
+            + makeStrokeQuad(from: SIMD2<Float>(0, 0), to: SIMD2<Float>(0, -s))
+    }()
+
+    private static let debugLetterZVertices: [Vertex] = {
+        let s: Float = 0.055
+        return makeStrokeQuad(from: SIMD2<Float>(-s, s), to: SIMD2<Float>(s, s))
+            + makeStrokeQuad(from: SIMD2<Float>(s, s), to: SIMD2<Float>(-s, -s))
+            + makeStrokeQuad(from: SIMD2<Float>(-s, -s), to: SIMD2<Float>(s, -s))
+    }()
+
+    private func drawDebugAxes(renderer: MetalRenderer, length: Float = 0.62) {
+        renderer.lightingEnabled = false
+        renderer.glassEffect = false
+        renderer.setDepthTest(false)
+        renderer.setBlendMode(.alpha)
+
+        let labelOffset = length + 0.085
+
+        // X axis (Red)
+        renderer.setColor(1.0, 0.22, 0.22, 0.95)
+        renderer.pushMatrix()
+        renderer.scale(length)
+        renderer.drawTriangles(Self.debugAxisVertices, texture: nil)
+        renderer.popMatrix()
+        renderer.pushMatrix()
+        renderer.translate(labelOffset, 0, 0)
+        renderer.drawTriangles(Self.debugLetterXVertices, texture: nil)
+        renderer.popMatrix()
+
+        // Y axis (Green)
+        renderer.setColor(0.22, 1.0, 0.28, 0.95)
+        renderer.pushMatrix()
+        renderer.rotate(degrees: 90, axis: .axisZ)
+        renderer.scale(length)
+        renderer.drawTriangles(Self.debugAxisVertices, texture: nil)
+        renderer.popMatrix()
+        renderer.pushMatrix()
+        renderer.translate(0, labelOffset, 0)
+        renderer.drawTriangles(Self.debugLetterYVertices, texture: nil)
+        renderer.popMatrix()
+
+        // Z axis (Blue)
+        renderer.setColor(0.28, 0.60, 1.0, 0.95)
+        renderer.pushMatrix()
+        renderer.rotate(degrees: -90, axis: .axisY)
+        renderer.scale(length)
+        renderer.drawTriangles(Self.debugAxisVertices, texture: nil)
+        renderer.popMatrix()
+        renderer.pushMatrix()
+        renderer.translate(0, 0, labelOffset)
+        renderer.drawTriangles(Self.debugLetterZVertices, texture: nil)
+        renderer.popMatrix()
+
+        // Origin dot
+        renderer.setColor(1.0, 1.0, 0.4, 0.95)
+        renderer.pushMatrix()
+        renderer.scale(0.025)
+        renderer.drawTriangles(shadowDisc, texture: nil)
+        renderer.popMatrix()
+
+        renderer.setColor(1, 1, 1, 1)
+    }
+}

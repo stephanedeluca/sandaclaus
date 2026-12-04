@@ -1,0 +1,33 @@
+"instructions_body" = "Glisse ton doigt pour lancer\nle Père Noël vers les cadeaux\net en ouvrir un maximum !\nGagne 3 points s'il les\ntouche avec la tête et 1\navec les jambes.\nSecoue aussi ton iPhone...\nBonne chance !";
+
+"score_record" = "Bravo !\nTu as battu ton record\navec %d points.\nC'est +%d point%@ de mieux !\n\n\n\n";
+"score_round" = "Manche %d terminée !\nTu as obtenu %d points sur\n%d points possibles.\nContinue à jouer !\n\n\n\n";
+
+"stats_title" = "Vos Statistiques.\n";
+"stats_played_prefix" = "Vous avez joué ";
+"stats_rounds_fmt" = "%d manches";
+"stats_total_prefix" = " pour un\ntotal de ";
+"stats_unit_weeks" = "%d sem.";
+"stats_unit_days" = "%d j.";
+"stats_unit_hours" = "%d h";
+"stats_unit_mins" = "%d min";
+"stats_unit_secs" = "%d sec";
+"stats_sofar" = "jusqu'ici.\n";
+"stats_current_prefix" = "Pour la partie en cours, votre\nscore actuel est de ";
+"stats_points_fmt" = "%d points";
+"stats_at_round" = " à\nla manche ";
+"stats_best_prefix" = " ; votre meilleur\nscore est de ";
+"stats_best_fmt" = "%d points.\n\n";
+"stats_promote_title" = "Partagez SantaClaus.\n";
+"stats_promote_body" = "Merci d'avoir joué à SantaClaus !\nSi le jeu vous plaît, faites-le\ndécouvrir à vos amis et partagez\nvos meilleurs scores !\n\n";
+"stats_titles_title" = "Découvrez nos autres jeux !\n";
+"stats_titles_body" = "Nous créons des expériences\nludiques et visuelles.\nVisitez notre site : drPouille.com\n";
+"stats_tap_return" = "(touchez pour revenir au jeu)";
+
+"share_message" = "J'ai marqué %d points dans Santa-Claus ! Mon meilleur score est de %d points.";
+"info_title" = "Santa-Claus";
+"info_subtitle" = "Score : %d  •  Record : %d";
+"info_share" = "Partager mon score";
+"info_credits" = "Crédits";
+"info_close" = "Fermer";
+"credits_body" = "Idée originale, design, graphismes & code :\nStéphane \"Sdl\" de Luca (drPouille.com)\n\nGraphismes additionnels : Eugen Buzuk\nMusique : James L. Pierpont / Kevin MacLeod\n\nPortage Swift & Metal moderne (2026).";

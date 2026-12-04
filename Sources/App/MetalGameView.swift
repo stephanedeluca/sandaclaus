@@ -1,0 +1,258 @@
+//
+//  MetalGameView.swift
+//  Santa-Claus-Swift
+//
+//  Modern Metal + CoreMotion replacement for GLView and AppController rendering loop.
+//
+
+import CoreMotion
+import MetalKit
+import simd
+import UIKit
+
+@MainActor
+final class MetalGameView: MTKView, MTKViewDelegate {
+    private var renderer: MetalRenderer?
+    #if !targetEnvironment(simulator)
+    private nonisolated(unsafe) let motionManager = CMMotionManager()
+    #endif
+
+    private var accel = SIMD3<Float>(0, 0, -1)
+    private var parallaxYaw: Float = 0
+    private var parallaxPitch: Float = 0
+    private let filteringFactor: Float = 0.12
+    private var lastTimestamp: CFTimeInterval?
+    var onFrameDelta: ((CFTimeInterval) -> Void)?
+
+    override init(frame frameRect: CGRect, device: MTLDevice?) {
+        super.init(frame: frameRect, device: device ?? MTLCreateSystemDefaultDevice())
+        commonInit()
+    }
+
+    required init(coder: NSCoder) {
+        super.init(coder: coder)
+        commonInit()
+    }
+
+    private func commonInit() {
+        preferredFramesPerSecond = 60
+        isMultipleTouchEnabled = true
+        self.renderer = MetalRenderer(mtkView: self)
+        self.delegate = self
+
+        startAccelerometer()
+    }
+
+    private func startAccelerometer() {
+        #if !targetEnvironment(simulator)
+        if motionManager.isDeviceMotionAvailable {
+            motionManager.deviceMotionUpdateInterval = 1.0 / 60.0
+            motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
+                guard let self, let motion else { return }
+                // Gravity in game coordinates (x: right, y: into screen, z: up)
+                let gx = Float(motion.gravity.x)
+                let gy = Float(-motion.gravity.z)
+                let gz = Float(motion.gravity.y)
+
+                // User acceleration adds shake energy to vortex
+                let ux = Float(motion.userAcceleration.x)
+                let uy = Float(-motion.userAcceleration.z)
+                let uz = Float(motion.userAcceleration.y)
+
+                let ax = gx + ux
+                let ay = gy + uy
+                let az = gz + uz
+                self.accel.x = ax * self.filteringFactor + self.accel.x * (1.0 - self.filteringFactor)
+                self.accel.y = ay * self.filteringFactor + self.accel.y * (1.0 - self.filteringFactor)
+                self.accel.z = az * self.filteringFactor + self.accel.z * (1.0 - self.filteringFactor)
+
+                // Smooth 3D parallax camera orbit from phone tilt
+                let targetYaw = max(-0.55, min(0.55, gx * 0.85))
+                let targetPitch = max(-0.42, min(0.42, (gy - 0.50) * 0.85))
+                self.parallaxYaw += (targetYaw - self.parallaxYaw) * 0.16
+                self.parallaxPitch += (targetPitch - self.parallaxPitch) * 0.16
+            }
+        } else if motionManager.isAccelerometerAvailable {
+            motionManager.accelerometerUpdateInterval = 1.0 / 60.0
+            motionManager.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
+                guard let self, let data else { return }
+                let ax = Float(data.acceleration.x)
+                let ay = Float(-data.acceleration.z)
+                let az = Float(data.acceleration.y)
+                self.accel.x = ax * self.filteringFactor + self.accel.x * (1.0 - self.filteringFactor)
+                self.accel.y = ay * self.filteringFactor + self.accel.y * (1.0 - self.filteringFactor)
+                self.accel.z = az * self.filteringFactor + self.accel.z * (1.0 - self.filteringFactor)
+
+                let targetYaw = max(-0.55, min(0.55, self.accel.x * 0.85))
+                let targetPitch = max(-0.42, min(0.42, (self.accel.y - 0.50) * 0.85))
+                self.parallaxYaw += (targetYaw - self.parallaxYaw) * 0.16
+                self.parallaxPitch += (targetPitch - self.parallaxPitch) * 0.16
+            }
+        }
+        #endif
+    }
+
+    deinit {
+        #if !targetEnvironment(simulator)
+        motionManager.stopDeviceMotionUpdates()
+        motionManager.stopAccelerometerUpdates()
+        #endif
+    }
+
+    // MARK: - MTKViewDelegate
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        // Aspect is computed dynamically per frame
+    }
+
+    func draw(in view: MTKView) {
+        let game = Game.shared
+        if game.gamePaused { return }
+        guard let renderer else { return }
+
+        let now = CFAbsoluteTimeGetCurrent()
+        var dt: Float
+        if let last = lastTimestamp {
+            let rawDt = now - last
+            onFrameDelta?(rawDt)
+            dt = Float(rawDt)
+            if dt > 3.0 / 60.0 { dt = 3.0 / 60.0 }
+        } else {
+            dt = 1.0 / 60.0
+        }
+        lastTimestamp = now
+
+        #if targetEnvironment(simulator)
+        accel = SIMD3<Float>(0, 0, -1)
+        #endif
+
+        let aspect = Float(bounds.width / max(bounds.height, 1))
+        let g = accel.normalizedSafe()
+
+        // Orbit 3D camera around the snow globe center based on phone tilt for true 3D parallax
+        let camDist: Float = 1.7
+        let eyeX = sinf(parallaxYaw) * camDist
+        let eyeY = -cosf(parallaxYaw) * cosf(parallaxPitch) * camDist
+        let eyeZ = sinf(parallaxPitch) * camDist
+        let eye = SIMD3<Float>(eyeX, eyeY, eyeZ)
+
+        // Update Sun/Moon light from device's real location and local date/time (or debug slider)
+        let celestial = CelestialLightingManager.shared.currentState()
+        renderer.lightDirection = celestial.lightDirectionWorld
+        renderer.lightColor = celestial.lightColor
+        renderer.ambientTint = celestial.ambientTint
+        game.celestialIsDaylight = celestial.isDaylight
+        game.celestialLightDir = celestial.lightDirectionWorld
+        game.celestialSkyPos = celestial.skyBodyPositionWorld
+        game.celestialMoonPhase = celestial.moonPhase
+        game.celestialColor = celestial.lightColor
+
+        renderer.beginFrame(in: view) {
+            renderer.setupView3D(aspect: aspect)
+            renderer.setLookAt(
+                eye: eye,
+                target: .zero,
+                up: .axisZ
+            )
+            game.run(dt: dt, g: g, renderer: renderer, aspect: aspect)
+        }
+    }
+
+    // MARK: - Touch Mapping (device points -> 320x480 logical space)
+
+    private func logicalLocation(for touch: UITouch) -> CGPoint {
+        let loc = touch.location(in: self)
+        let w = Float(max(bounds.width, 1))
+        let h = Float(max(bounds.height, 1))
+        let viewAspect = w / h
+        let targetAspect: Float = 320.0 / 480.0
+        if viewAspect < targetAspect {
+            let effectiveH = 320.0 / viewAspect
+            let padY = (effectiveH - 480.0) * 0.5
+            return CGPoint(
+                x: CGFloat(Float(loc.x) * (320.0 / w)),
+                y: CGFloat(Float(loc.y) * (effectiveH / h) - padY)
+            )
+        } else {
+            let effectiveW = 480.0 * viewAspect
+            let padX = (effectiveW - 320.0) * 0.5
+            return CGPoint(
+                x: CGFloat(Float(loc.x) * (effectiveW / w) - padX),
+                y: CGFloat(Float(loc.y) * (480.0 / h))
+            )
+        }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        let game = Game.shared
+        if game.screen.page == .loading { return }
+
+        if game.gameWaitForTap != nil {
+            game.clearWaitForTap()
+        }
+
+        guard let touch = touches.first else { return }
+        let location = logicalLocation(for: touch)
+
+        switch game.screen.state {
+        case .gameRuns:
+            let barPtHeight = 32.0 * (bounds.width / 320.0)
+            let rawY = touch.location(in: self).y
+            if rawY >= bounds.height - barPtHeight {
+                if location.x > 320 - 32 {
+                    game.requestShare()
+                } else if location.x > 320 - 64 - 32 && location.x < 320 - 32 {
+                    game.switchToPage(.stats)
+                } else if location.x > 320 - 32 - 64 - 32 && location.x < 320 - 64 - 32 {
+                    game.screen.prefsMute.toggle()
+                    if game.screen.prefsMute {
+                        game.mute()
+                    } else {
+                        game.unmute()
+                    }
+                }
+            } else {
+                game.screen.fingerX = Float(location.x)
+                game.screen.fingerY = Float(game.screen.height) - Float(location.y)
+                game.screen.fingerTouches = true
+                game.screen.fingerPendingRelease = false
+            }
+
+        case .gameFadeIn:
+            break
+
+        case .pageFadeIn, .page:
+            if location.y <= CGFloat(game.screen.height - 80) {
+                game.switchToGame()
+            } else if location.x <= 20 {
+                game.requestShare()
+            }
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        let game = Game.shared
+        if game.screen.page == .loading { return }
+        guard let touch = touches.first else { return }
+        let location = logicalLocation(for: touch)
+
+        game.screen.fingerX = Float(location.x)
+        game.screen.fingerY = Float(game.screen.height) - Float(location.y)
+        game.screen.fingerTouches = true
+        game.screen.fingerPendingRelease = false
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        let game = Game.shared
+        if game.screen.page == .loading { return }
+        if game.screen.fingerTouches {
+            game.screen.fingerPendingRelease = true
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Game.shared.screen.fingerTouches {
+            Game.shared.screen.fingerPendingRelease = true
+        }
+    }
+}

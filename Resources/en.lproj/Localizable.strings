@@ -1,0 +1,33 @@
+"instructions_body" = "Use your finger to drag and\nthrow Santa towards the\npresents to open as many as\nyou can! Get 3 points if\nSanta hits the present with\nhis head & 1 with his legs.\nOne more thing: try & shake\nyour iPhone... Good luck!";
+
+"score_record" = "Good job!\nYou have broken your record\nat %d points.\nThat's a %d point%@ increase!\n\n\n\n";
+"score_round" = "Round %d completed!\nYou've got %d points for\n%d possible points.\nKeep on playing!\n\n\n\n";
+
+"stats_title" = "Your Statistics.\n";
+"stats_played_prefix" = "You have played ";
+"stats_rounds_fmt" = "%d rounds";
+"stats_total_prefix" = " for a\ntotal of ";
+"stats_unit_weeks" = "%d weeks";
+"stats_unit_days" = "%d days";
+"stats_unit_hours" = "%d hours";
+"stats_unit_mins" = "%d mins";
+"stats_unit_secs" = "%d secs";
+"stats_sofar" = "so far.\n";
+"stats_current_prefix" = "For the run you are playing, you\ncurrently score ";
+"stats_points_fmt" = "%d points";
+"stats_at_round" = " at\nthe round ";
+"stats_best_prefix" = "; your all time best\nscore is ";
+"stats_best_fmt" = "%d points.\n\n";
+"stats_promote_title" = "Help us to promote SantaClaus.\n";
+"stats_promote_body" = "Thank you for playing SantaClaus.\nAnd as we hope you enjoy it, you\ncan help us to create the Buzz:\ndemo it to your friends, rate it\non the AppStore and post on blogs!\n\n";
+"stats_titles_title" = "Get new titles!\n";
+"stats_titles_body" = "We like to create \"visutainment\"\ntitles, so have a look at our\nline-up on the AppStore or on our\nWeb site: drPouille.com\n";
+"stats_tap_return" = "(tap to return to the game)";
+
+"share_message" = "I scored %d points in Santa-Claus! My all-time best is %d points.";
+"info_title" = "Santa-Claus";
+"info_subtitle" = "Score: %d  •  Best: %d";
+"info_share" = "Share Score";
+"info_credits" = "Credits";
+"info_close" = "Close";
+"credits_body" = "Original idea, design, art & programming:\nStéphane \"Sdl\" de Luca (drPouille.com)\n\nAdditional art: Eugen Buzuk\nMusic: James L. Pierpont / Kevin MacLeod\n\nModern Swift & Metal port (2026).";

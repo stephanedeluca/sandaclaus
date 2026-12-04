@@ -1,0 +1,449 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		08211841826FCA676ECBE921 /* sdl.right.arm.png in Resources */ = {isa = PBXBuildFile; fileRef = 10B4352CAE3F06B9A7362D12 /* sdl.right.arm.png */; };
+		0C50948FB9603DF7C380EC25 /* sdl.right.fore.arm.png in Resources */ = {isa = PBXBuildFile; fileRef = 98D3C178496965F18915BFD9 /* sdl.right.fore.arm.png */; };
+		11F6B5C72A04A153B2CCECEA /* sdl.left.arm.png in Resources */ = {isa = PBXBuildFile; fileRef = 19FAA35648D668C1183C2F9A /* sdl.left.arm.png */; };
+		13650C1455A65161C2D1ED1E /* neilkempsell.png in Resources */ = {isa = PBXBuildFile; fileRef = 09EDCA2C44C489A63EBC7FC5 /* neilkempsell.png */; };
+		14E6AB201B33082230CD6F81 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC3180957045304164FF74AE /* SceneDelegate.swift */; };
+		1B506FC8F32836CA7D434A5D /* sdl.png in Resources */ = {isa = PBXBuildFile; fileRef = 83DFEA238656F8462D96FE32 /* sdl.png */; };
+		20C575295158D3428E9532E3 /* sdl.left.leg.png in Resources */ = {isa = PBXBuildFile; fileRef = 1586A017A8DA6F54D4385769 /* sdl.left.leg.png */; };
+		2B857BFB204791721871F470 /* sdl.left.fore.arm.png in Resources */ = {isa = PBXBuildFile; fileRef = AA4D63890BCF96C72D1F2CF9 /* sdl.left.fore.arm.png */; };
+		2B8FE11F09DDF48BDEE92216 /* sdl.right.fore.leg.png in Resources */ = {isa = PBXBuildFile; fileRef = 7361F251ECAC5D0506A11C6E /* sdl.right.fore.leg.png */; };
+		3F5B9CECD30CE8829404E94F /* pow.png in Resources */ = {isa = PBXBuildFile; fileRef = 29F8C78D7CBB3C0FE04924E4 /* pow.png */; };
+		3FFB445F8CF5296761ABA4ED /* sdl.left.fore.leg.png in Resources */ = {isa = PBXBuildFile; fileRef = 3CCF51289C7122D616E301A0 /* sdl.left.fore.leg.png */; };
+		43F117968AE1ED84B9C424C6 /* GameTexture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73C379EBA00829B37D2E5A69 /* GameTexture.swift */; };
+		4959D79CD24BC1FFBAAA9F20 /* Jingle bells.caf in Resources */ = {isa = PBXBuildFile; fileRef = F535E44E4EC796FCFB0A1163 /* Jingle bells.caf */; };
+		4DFBD19572865A9FCBF8651E /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDFEA53EE515899D41FD1F60 /* Game.swift */; };
+		5C1EA7150ACB99C601BA6BEA /* characterswhite.png in Resources */ = {isa = PBXBuildFile; fileRef = EF2F19826557658D59F3DC23 /* characterswhite.png */; };
+		5E7887D7D4764ADFA43E4E0D /* Bulb.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DA5A79F8DD0BBCA23EBDD4 /* Bulb.swift */; };
+		6047714B9668E6C158ACDE45 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D36E56DEB5422AA5A29053A /* AppDelegate.swift */; };
+		62F4BA66AE92A1DB7C1F8846 /* Gift.swift in Sources */ = {isa = PBXBuildFile; fileRef = C27A4BC573671B83CEC59C0C /* Gift.swift */; };
+		6660499A763687935D3B138F /* cloud1.png in Resources */ = {isa = PBXBuildFile; fileRef = 84E84DCD626E610B74787758 /* cloud1.png */; };
+		69A64BEC39E561E59F01378A /* MovingObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50E2FADEC274DE072FC3FF6E /* MovingObject.swift */; };
+		6A456B9E579C4E261670F930 /* MetalRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 644EE085F07C4C7DAF989D46 /* MetalRenderer.swift */; };
+		6A6F06E76B051D4ACA8F8C6F /* Math.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC4D38339CE50E62E5BEF7E /* Math.swift */; };
+		732B5275F2521E1881D13CF5 /* loading.png in Resources */ = {isa = PBXBuildFile; fileRef = B17930E206FE2FF946079891 /* loading.png */; };
+		7AE2887A33DDF6D62E87C5AE /* sapin.png in Resources */ = {isa = PBXBuildFile; fileRef = 1C0414A0870AAD94ADD5B664 /* sapin.png */; };
+		82C14AF28B914D2D9EA3CF06 /* sdl.head.png in Resources */ = {isa = PBXBuildFile; fileRef = F5FFE8FBCCBA0588104B3753 /* sdl.head.png */; };
+		870B4C10482FB017DC12A6A6 /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24D8228CCF5205B550F1BB4E /* SoundManager.swift */; };
+		8940730A9EFB0B6D983C37CC /* MetalGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86436AD9FC18964A1847F796 /* MetalGameView.swift */; };
+		8E5803E05EEFB4A5ABC46FD5 /* sdl.trunk.png in Resources */ = {isa = PBXBuildFile; fileRef = 4269C4F16435993944D25EB2 /* sdl.trunk.png */; };
+		9A224B8147BF43FB104F5FA5 /* default.png in Resources */ = {isa = PBXBuildFile; fileRef = A1FB9010C77ACA92FAB98115 /* default.png */; };
+		9BD46D542B25858CB1C02B37 /* finger.png in Resources */ = {isa = PBXBuildFile; fileRef = 9C2FDE5CEAB5C9C132F1BEB7 /* finger.png */; };
+		A5896070E53BFFB492572436 /* gift1.png in Resources */ = {isa = PBXBuildFile; fileRef = DAED49B1CE89D8F73AF2A0DA /* gift1.png */; };
+		AE6E47A2B06C035EB0A90E9B /* objects.png in Resources */ = {isa = PBXBuildFile; fileRef = FEB36E7F5E9D0A036746FA14 /* objects.png */; };
+		B35E79C9E2A792ABA91950F3 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D3CEFC30FC6C1D7808D38DC /* Preferences.swift */; };
+		B69AB71752A4FCFFB753F98B /* Characters.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADB6CF1D1ADC193023685DE5 /* Characters.swift */; };
+		C1041B1406B9F7D3AEC9550F /* Jingle bells calm.caf in Resources */ = {isa = PBXBuildFile; fileRef = 7755200AF1CD8AC962584A1C /* Jingle bells calm.caf */; };
+		C2F51FA3AE605BE080C69A77 /* landscape.png in Resources */ = {isa = PBXBuildFile; fileRef = 60A084CB5C6222124BD32D3F /* landscape.png */; };
+		C390A2D53FCB8B6C29D56703 /* icon.png in Resources */ = {isa = PBXBuildFile; fileRef = D6DD7ECED31B2116271A6845 /* icon.png */; };
+		C8E33263CEB5C9D48F6EEB71 /* SnowFlake.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07541437DE67896D800D84E /* SnowFlake.swift */; };
+		C93F30549977C9D8AA7B9308 /* GeometryMeshes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AA3F17A3087108C884F6968 /* GeometryMeshes.swift */; };
+		CE0997C88B1C6D3CD61B8BFA /* sdl.right.leg.png in Resources */ = {isa = PBXBuildFile; fileRef = D1F32DE7EC63E454353393E7 /* sdl.right.leg.png */; };
+		D2F36D922E06FC6B2526A1B6 /* score.png in Resources */ = {isa = PBXBuildFile; fileRef = 3F6B71E0D3C2FEBBD76F6BD5 /* score.png */; };
+		D4CCEDF434DF0AABF584407A /* Pop.caf in Resources */ = {isa = PBXBuildFile; fileRef = E861A6055743F3905876710B /* Pop.caf */; };
+		D4E58C2CCC9D8BA1A3434530 /* specular.png in Resources */ = {isa = PBXBuildFile; fileRef = 79413535BD77C988181C7F77 /* specular.png */; };
+		D7AF574689755B0B87DD4E7C /* catprint.png in Resources */ = {isa = PBXBuildFile; fileRef = E7DFF52C1C29E4686730C8E4 /* catprint.png */; };
+		D9B0E4313A3DE24FD622B791 /* statusbar.png in Resources */ = {isa = PBXBuildFile; fileRef = 9953772426E684B6EDC375F8 /* statusbar.png */; };
+		DAEB7C0FDB9765D377F45AA6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E097C9A5EE3D33866A29ED07 /* Localizable.strings */; };
+		E0C0012CEF0184293B5A97E1 /* plop.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6BB7492049C6AA2DA47F1BB6 /* plop.caf */; };
+		E73CBCAE5C017BBB41315798 /* snowflake.png in Resources */ = {isa = PBXBuildFile; fileRef = 3DAA3E3C76740E5E1E2904B9 /* snowflake.png */; };
+		ED04E4333FF14A2604F0F707 /* Chimney.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD00F652419EA20D0478A14B /* Chimney.swift */; };
+		F2DBDC8468A4C6686B5DEC38 /* statusbaricons.png in Resources */ = {isa = PBXBuildFile; fileRef = BE02928A7FCF678ECBF98B64 /* statusbaricons.png */; };
+		F5924EFF5EA5922916BE32FE /* Puppet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F4CBC9082770B7F2559D1EE /* Puppet.swift */; };
+		FC34B940AEAF1DAD75D26FAA /* chimney.png in Resources */ = {isa = PBXBuildFile; fileRef = 4FDDF16C73936401B954C7C3 /* chimney.png */; };
+		FE32C063EA23C2D9F23A89DC /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27150F0ECC2175FFB590218C /* GameViewController.swift */; };
+		FF6381C2DE01187E621DE56A /* bonhommedeneige.png in Resources */ = {isa = PBXBuildFile; fileRef = E5991454CEEEED2FC8A3871A /* bonhommedeneige.png */; };
+		2F494C7925A61E8240D61B91 /* FPSGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E14BA0E2DF67F1FB8FB6D0 /* Sources/App/FPSGraphView.swift */; };
+		CA35457CA3E4C1625CEC794A /* CelestialLighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = FADD530C4E180AACC1DA26AA /* Sources/App/CelestialLighting.swift */; };
+		C4A19E8271B44D398A1F0202 /* christmas_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0201 /* christmas_bg.png */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		09EDCA2C44C489A63EBC7FC5 /* neilkempsell.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = neilkempsell.png; path = Resources/neilkempsell.png; sourceTree = "<group>"; };
+		10B4352CAE3F06B9A7362D12 /* sdl.right.arm.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.right.arm.png; path = Resources/sdl.right.arm.png; sourceTree = "<group>"; };
+		1586A017A8DA6F54D4385769 /* sdl.left.leg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.left.leg.png; path = Resources/sdl.left.leg.png; sourceTree = "<group>"; };
+		19FAA35648D668C1183C2F9A /* sdl.left.arm.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.left.arm.png; path = Resources/sdl.left.arm.png; sourceTree = "<group>"; };
+		1C0414A0870AAD94ADD5B664 /* sapin.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sapin.png; path = Resources/sapin.png; sourceTree = "<group>"; };
+		24D8228CCF5205B550F1BB4E /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SoundManager.swift; path = Sources/App/SoundManager.swift; sourceTree = "<group>"; };
+		27150F0ECC2175FFB590218C /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GameViewController.swift; path = Sources/App/GameViewController.swift; sourceTree = "<group>"; };
+		29F8C78D7CBB3C0FE04924E4 /* pow.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = pow.png; path = Resources/pow.png; sourceTree = "<group>"; };
+		2AA3F17A3087108C884F6968 /* GeometryMeshes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeometryMeshes.swift; path = Sources/Engine/GeometryMeshes.swift; sourceTree = "<group>"; };
+		3CCF51289C7122D616E301A0 /* sdl.left.fore.leg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.left.fore.leg.png; path = Resources/sdl.left.fore.leg.png; sourceTree = "<group>"; };
+		3DAA3E3C76740E5E1E2904B9 /* snowflake.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = snowflake.png; path = Resources/snowflake.png; sourceTree = "<group>"; };
+		3F6B71E0D3C2FEBBD76F6BD5 /* score.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = score.png; path = Resources/score.png; sourceTree = "<group>"; };
+		4269C4F16435993944D25EB2 /* sdl.trunk.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.trunk.png; path = Resources/sdl.trunk.png; sourceTree = "<group>"; };
+		4D3CEFC30FC6C1D7808D38DC /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Preferences.swift; path = Sources/Game/Preferences.swift; sourceTree = "<group>"; };
+		4F4CBC9082770B7F2559D1EE /* Puppet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Puppet.swift; path = Sources/Game/Puppet.swift; sourceTree = "<group>"; };
+		4FDDF16C73936401B954C7C3 /* chimney.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = chimney.png; path = Resources/chimney.png; sourceTree = "<group>"; };
+		C4A19E8271B44D398A1F0201 /* christmas_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = christmas_bg.png; path = Resources/christmas_bg.png; sourceTree = "<group>"; };
+		50E2FADEC274DE072FC3FF6E /* MovingObject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MovingObject.swift; path = Sources/Engine/MovingObject.swift; sourceTree = "<group>"; };
+		5D36E56DEB5422AA5A29053A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Sources/App/AppDelegate.swift; sourceTree = "<group>"; };
+		60A084CB5C6222124BD32D3F /* landscape.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = landscape.png; path = Resources/landscape.png; sourceTree = "<group>"; };
+		644EE085F07C4C7DAF989D46 /* MetalRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MetalRenderer.swift; path = Sources/Renderer/MetalRenderer.swift; sourceTree = "<group>"; };
+		6BB7492049C6AA2DA47F1BB6 /* plop.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = plop.caf; path = Resources/plop.caf; sourceTree = "<group>"; };
+		6EC4D38339CE50E62E5BEF7E /* Math.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Math.swift; path = Sources/Engine/Math.swift; sourceTree = "<group>"; };
+		72181EC68F56D2EE3F8C8E13 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; name = Shaders.metal; path = Sources/Renderer/Shaders.metal; sourceTree = "<group>"; };
+		7361F251ECAC5D0506A11C6E /* sdl.right.fore.leg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.right.fore.leg.png; path = Resources/sdl.right.fore.leg.png; sourceTree = "<group>"; };
+		73C379EBA00829B37D2E5A69 /* GameTexture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GameTexture.swift; path = Sources/Renderer/GameTexture.swift; sourceTree = "<group>"; };
+		770C5B730A8FBE3C009C5372 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7755200AF1CD8AC962584A1C /* Jingle bells calm.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = "Jingle bells calm.caf"; path = "Resources/Jingle bells calm.caf"; sourceTree = "<group>"; };
+		79413535BD77C988181C7F77 /* specular.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = specular.png; path = Resources/specular.png; sourceTree = "<group>"; };
+		83DFEA238656F8462D96FE32 /* sdl.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.png; path = Resources/sdl.png; sourceTree = "<group>"; };
+		84E84DCD626E610B74787758 /* cloud1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = cloud1.png; path = Resources/cloud1.png; sourceTree = "<group>"; };
+		86436AD9FC18964A1847F796 /* MetalGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MetalGameView.swift; path = Sources/App/MetalGameView.swift; sourceTree = "<group>"; };
+		98D3C178496965F18915BFD9 /* sdl.right.fore.arm.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.right.fore.arm.png; path = Resources/sdl.right.fore.arm.png; sourceTree = "<group>"; };
+		9953772426E684B6EDC375F8 /* statusbar.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = statusbar.png; path = Resources/statusbar.png; sourceTree = "<group>"; };
+		9C2FDE5CEAB5C9C132F1BEB7 /* finger.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = finger.png; path = Resources/finger.png; sourceTree = "<group>"; };
+		A1FB9010C77ACA92FAB98115 /* default.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = default.png; path = Resources/default.png; sourceTree = "<group>"; };
+		AA4D63890BCF96C72D1F2CF9 /* sdl.left.fore.arm.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.left.fore.arm.png; path = Resources/sdl.left.fore.arm.png; sourceTree = "<group>"; };
+		ADB6CF1D1ADC193023685DE5 /* Characters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Characters.swift; path = Sources/Game/Characters.swift; sourceTree = "<group>"; };
+		B17930E206FE2FF946079891 /* loading.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = loading.png; path = Resources/loading.png; sourceTree = "<group>"; };
+		BE02928A7FCF678ECBF98B64 /* statusbaricons.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = statusbaricons.png; path = Resources/statusbaricons.png; sourceTree = "<group>"; };
+		C2303DBE0F6A12697A010A9B /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Resources/en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		C27A4BC573671B83CEC59C0C /* Gift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Gift.swift; path = Sources/Game/Gift.swift; sourceTree = "<group>"; };
+		D07541437DE67896D800D84E /* SnowFlake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SnowFlake.swift; path = Sources/Game/SnowFlake.swift; sourceTree = "<group>"; };
+		D1F32DE7EC63E454353393E7 /* sdl.right.leg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.right.leg.png; path = Resources/sdl.right.leg.png; sourceTree = "<group>"; };
+		D2DA5A79F8DD0BBCA23EBDD4 /* Bulb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Bulb.swift; path = Sources/Game/Bulb.swift; sourceTree = "<group>"; };
+		D6DD7ECED31B2116271A6845 /* icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = icon.png; path = Resources/icon.png; sourceTree = "<group>"; };
+		DA43EDB50DFA262AA65789DD /* Santa-Claus-Swift.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Santa-Claus-Swift.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		DAED49B1CE89D8F73AF2A0DA /* gift1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = gift1.png; path = Resources/gift1.png; sourceTree = "<group>"; };
+		DC3180957045304164FF74AE /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = Sources/App/SceneDelegate.swift; sourceTree = "<group>"; };
+		E3293A9D664CF74F1A7F49B8 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = Resources/fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E5991454CEEEED2FC8A3871A /* bonhommedeneige.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = bonhommedeneige.png; path = Resources/bonhommedeneige.png; sourceTree = "<group>"; };
+		E7DFF52C1C29E4686730C8E4 /* catprint.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = catprint.png; path = Resources/catprint.png; sourceTree = "<group>"; };
+		E861A6055743F3905876710B /* Pop.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = Pop.caf; path = Resources/Pop.caf; sourceTree = "<group>"; };
+		EDFEA53EE515899D41FD1F60 /* Game.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Game.swift; path = Sources/Game/Game.swift; sourceTree = "<group>"; };
+		EF2F19826557658D59F3DC23 /* characterswhite.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = characterswhite.png; path = Resources/characterswhite.png; sourceTree = "<group>"; };
+		F535E44E4EC796FCFB0A1163 /* Jingle bells.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = "Jingle bells.caf"; path = "Resources/Jingle bells.caf"; sourceTree = "<group>"; };
+		F5FFE8FBCCBA0588104B3753 /* sdl.head.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.head.png; path = Resources/sdl.head.png; sourceTree = "<group>"; };
+		FD00F652419EA20D0478A14B /* Chimney.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Chimney.swift; path = Sources/Game/Chimney.swift; sourceTree = "<group>"; };
+		FEB36E7F5E9D0A036746FA14 /* objects.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = objects.png; path = Resources/objects.png; sourceTree = "<group>"; };
+		F9E14BA0E2DF67F1FB8FB6D0 /* Sources/App/FPSGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FPSGraphView.swift"; path = "Sources/App/FPSGraphView.swift"; sourceTree = "<group>"; };
+		FADD530C4E180AACC1DA26AA /* Sources/App/CelestialLighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CelestialLighting.swift"; path = "Sources/App/CelestialLighting.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		804DB52E2955449D2F091C7E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4E741F8E95114727E8203CFD /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				73C379EBA00829B37D2E5A69 /* GameTexture.swift */,
+				644EE085F07C4C7DAF989D46 /* MetalRenderer.swift */,
+				5D36E56DEB5422AA5A29053A /* AppDelegate.swift */,
+				27150F0ECC2175FFB590218C /* GameViewController.swift */,
+				86436AD9FC18964A1847F796 /* MetalGameView.swift */,
+				DC3180957045304164FF74AE /* SceneDelegate.swift */,
+				24D8228CCF5205B550F1BB4E /* SoundManager.swift */,
+				D2DA5A79F8DD0BBCA23EBDD4 /* Bulb.swift */,
+				ADB6CF1D1ADC193023685DE5 /* Characters.swift */,
+				FD00F652419EA20D0478A14B /* Chimney.swift */,
+				EDFEA53EE515899D41FD1F60 /* Game.swift */,
+				C27A4BC573671B83CEC59C0C /* Gift.swift */,
+				4D3CEFC30FC6C1D7808D38DC /* Preferences.swift */,
+				4F4CBC9082770B7F2559D1EE /* Puppet.swift */,
+				D07541437DE67896D800D84E /* SnowFlake.swift */,
+				2AA3F17A3087108C884F6968 /* GeometryMeshes.swift */,
+				6EC4D38339CE50E62E5BEF7E /* Math.swift */,
+				50E2FADEC274DE072FC3FF6E /* MovingObject.swift */,
+				72181EC68F56D2EE3F8C8E13 /* Shaders.metal */,
+			);
+			name = Sources;
+			sourceTree = "<group>";
+		};
+		7EE2C29B40E79C338C723C7D /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7755200AF1CD8AC962584A1C /* Jingle bells calm.caf */,
+				F535E44E4EC796FCFB0A1163 /* Jingle bells.caf */,
+				E861A6055743F3905876710B /* Pop.caf */,
+				E5991454CEEEED2FC8A3871A /* bonhommedeneige.png */,
+				E7DFF52C1C29E4686730C8E4 /* catprint.png */,
+				EF2F19826557658D59F3DC23 /* characterswhite.png */,
+				4FDDF16C73936401B954C7C3 /* chimney.png */,
+				C4A19E8271B44D398A1F0201 /* christmas_bg.png */,
+				84E84DCD626E610B74787758 /* cloud1.png */,
+				A1FB9010C77ACA92FAB98115 /* default.png */,
+				9C2FDE5CEAB5C9C132F1BEB7 /* finger.png */,
+				DAED49B1CE89D8F73AF2A0DA /* gift1.png */,
+				D6DD7ECED31B2116271A6845 /* icon.png */,
+				60A084CB5C6222124BD32D3F /* landscape.png */,
+				B17930E206FE2FF946079891 /* loading.png */,
+				09EDCA2C44C489A63EBC7FC5 /* neilkempsell.png */,
+				FEB36E7F5E9D0A036746FA14 /* objects.png */,
+				6BB7492049C6AA2DA47F1BB6 /* plop.caf */,
+				29F8C78D7CBB3C0FE04924E4 /* pow.png */,
+				1C0414A0870AAD94ADD5B664 /* sapin.png */,
+				3F6B71E0D3C2FEBBD76F6BD5 /* score.png */,
+				F5FFE8FBCCBA0588104B3753 /* sdl.head.png */,
+				19FAA35648D668C1183C2F9A /* sdl.left.arm.png */,
+				AA4D63890BCF96C72D1F2CF9 /* sdl.left.fore.arm.png */,
+				3CCF51289C7122D616E301A0 /* sdl.left.fore.leg.png */,
+				1586A017A8DA6F54D4385769 /* sdl.left.leg.png */,
+				83DFEA238656F8462D96FE32 /* sdl.png */,
+				10B4352CAE3F06B9A7362D12 /* sdl.right.arm.png */,
+				98D3C178496965F18915BFD9 /* sdl.right.fore.arm.png */,
+				7361F251ECAC5D0506A11C6E /* sdl.right.fore.leg.png */,
+				D1F32DE7EC63E454353393E7 /* sdl.right.leg.png */,
+				4269C4F16435993944D25EB2 /* sdl.trunk.png */,
+				3DAA3E3C76740E5E1E2904B9 /* snowflake.png */,
+				79413535BD77C988181C7F77 /* specular.png */,
+				9953772426E684B6EDC375F8 /* statusbar.png */,
+				BE02928A7FCF678ECBF98B64 /* statusbaricons.png */,
+				E097C9A5EE3D33866A29ED07 /* Localizable.strings */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+		};
+		934D7E5F88C3E4D0328DC61B = {
+			isa = PBXGroup;
+			children = (
+				770C5B730A8FBE3C009C5372 /* Info.plist */,
+				4E741F8E95114727E8203CFD /* Sources */,
+				7EE2C29B40E79C338C723C7D /* Resources */,
+				F0220EF8F17ECEBD49AC2FAE /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F0220EF8F17ECEBD49AC2FAE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DA43EDB50DFA262AA65789DD /* Santa-Claus-Swift.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B855A119B4B2C6ABBE397F28 /* Santa-Claus-Swift */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 36D498E15F4312A3AAE7E998 /* Build configuration list for PBXNativeTarget "Santa-Claus-Swift" */;
+			buildPhases = (
+				D8E2B34C6803A5DAEDA2CB7E /* Sources */,
+				804DB52E2955449D2F091C7E /* Frameworks */,
+				00513FA0CE487262D0410603 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Santa-Claus-Swift";
+			productName = "Santa-Claus-Swift";
+			productReference = DA43EDB50DFA262AA65789DD /* Santa-Claus-Swift.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		8C33EE644F826AB33BAADED5 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = E0367D107ACD4D83ED767BFC /* Build configuration list for PBXProject "Santa-Claus-Swift" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				fr,
+				Base,
+			);
+			mainGroup = 934D7E5F88C3E4D0328DC61B;
+			productRefGroup = F0220EF8F17ECEBD49AC2FAE /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B855A119B4B2C6ABBE397F28 /* Santa-Claus-Swift */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		00513FA0CE487262D0410603 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1041B1406B9F7D3AEC9550F /* Jingle bells calm.caf in Resources */,
+				4959D79CD24BC1FFBAAA9F20 /* Jingle bells.caf in Resources */,
+				D4CCEDF434DF0AABF584407A /* Pop.caf in Resources */,
+				FF6381C2DE01187E621DE56A /* bonhommedeneige.png in Resources */,
+				D7AF574689755B0B87DD4E7C /* catprint.png in Resources */,
+				5C1EA7150ACB99C601BA6BEA /* characterswhite.png in Resources */,
+				FC34B940AEAF1DAD75D26FAA /* chimney.png in Resources */,
+				C4A19E8271B44D398A1F0202 /* christmas_bg.png in Resources */,
+				6660499A763687935D3B138F /* cloud1.png in Resources */,
+				9A224B8147BF43FB104F5FA5 /* default.png in Resources */,
+				9BD46D542B25858CB1C02B37 /* finger.png in Resources */,
+				A5896070E53BFFB492572436 /* gift1.png in Resources */,
+				C390A2D53FCB8B6C29D56703 /* icon.png in Resources */,
+				C2F51FA3AE605BE080C69A77 /* landscape.png in Resources */,
+				732B5275F2521E1881D13CF5 /* loading.png in Resources */,
+				13650C1455A65161C2D1ED1E /* neilkempsell.png in Resources */,
+				AE6E47A2B06C035EB0A90E9B /* objects.png in Resources */,
+				E0C0012CEF0184293B5A97E1 /* plop.caf in Resources */,
+				3F5B9CECD30CE8829404E94F /* pow.png in Resources */,
+				7AE2887A33DDF6D62E87C5AE /* sapin.png in Resources */,
+				D2F36D922E06FC6B2526A1B6 /* score.png in Resources */,
+				82C14AF28B914D2D9EA3CF06 /* sdl.head.png in Resources */,
+				11F6B5C72A04A153B2CCECEA /* sdl.left.arm.png in Resources */,
+				2B857BFB204791721871F470 /* sdl.left.fore.arm.png in Resources */,
+				3FFB445F8CF5296761ABA4ED /* sdl.left.fore.leg.png in Resources */,
+				20C575295158D3428E9532E3 /* sdl.left.leg.png in Resources */,
+				1B506FC8F32836CA7D434A5D /* sdl.png in Resources */,
+				08211841826FCA676ECBE921 /* sdl.right.arm.png in Resources */,
+				0C50948FB9603DF7C380EC25 /* sdl.right.fore.arm.png in Resources */,
+				2B8FE11F09DDF48BDEE92216 /* sdl.right.fore.leg.png in Resources */,
+				CE0997C88B1C6D3CD61B8BFA /* sdl.right.leg.png in Resources */,
+				8E5803E05EEFB4A5ABC46FD5 /* sdl.trunk.png in Resources */,
+				E73CBCAE5C017BBB41315798 /* snowflake.png in Resources */,
+				D4E58C2CCC9D8BA1A3434530 /* specular.png in Resources */,
+				D9B0E4313A3DE24FD622B791 /* statusbar.png in Resources */,
+				F2DBDC8468A4C6686B5DEC38 /* statusbaricons.png in Resources */,
+				DAEB7C0FDB9765D377F45AA6 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D8E2B34C6803A5DAEDA2CB7E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F494C7925A61E8240D61B91 /* FPSGraphView.swift in Sources */,
+				CA35457CA3E4C1625CEC794A /* CelestialLighting.swift in Sources */,
+				43F117968AE1ED84B9C424C6 /* GameTexture.swift in Sources */,
+				6A456B9E579C4E261670F930 /* MetalRenderer.swift in Sources */,
+				6047714B9668E6C158ACDE45 /* AppDelegate.swift in Sources */,
+				FE32C063EA23C2D9F23A89DC /* GameViewController.swift in Sources */,
+				8940730A9EFB0B6D983C37CC /* MetalGameView.swift in Sources */,
+				14E6AB201B33082230CD6F81 /* SceneDelegate.swift in Sources */,
+				870B4C10482FB017DC12A6A6 /* SoundManager.swift in Sources */,
+				5E7887D7D4764ADFA43E4E0D /* Bulb.swift in Sources */,
+				B69AB71752A4FCFFB753F98B /* Characters.swift in Sources */,
+				ED04E4333FF14A2604F0F707 /* Chimney.swift in Sources */,
+				4DFBD19572865A9FCBF8651E /* Game.swift in Sources */,
+				62F4BA66AE92A1DB7C1F8846 /* Gift.swift in Sources */,
+				B35E79C9E2A792ABA91950F3 /* Preferences.swift in Sources */,
+				F5924EFF5EA5922916BE32FE /* Puppet.swift in Sources */,
+				C8E33263CEB5C9D48F6EEB71 /* SnowFlake.swift in Sources */,
+				C93F30549977C9D8AA7B9308 /* GeometryMeshes.swift in Sources */,
+				6A6F06E76B051D4ACA8F8C6F /* Math.swift in Sources */,
+				69A64BEC39E561E59F01378A /* MovingObject.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		E097C9A5EE3D33866A29ED07 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C2303DBE0F6A12697A010A9B /* en */,
+				E3293A9D664CF74F1A7F49B8 /* fr */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		10B41CED62255964BBF07CD5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 136;
+				DEVELOPMENT_TEAM = 35XHMFB9E3;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.drpouille.santaclaus;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		A3201E8EF02480363C61B756 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AE07BB0633DA872098234FB3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B135ACB6384B8843CDE5FE1C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 136;
+				DEVELOPMENT_TEAM = 35XHMFB9E3;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.drpouille.santaclaus;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		36D498E15F4312A3AAE7E998 /* Build configuration list for PBXNativeTarget "Santa-Claus-Swift" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10B41CED62255964BBF07CD5 /* Debug */,
+				B135ACB6384B8843CDE5FE1C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E0367D107ACD4D83ED767BFC /* Build configuration list for PBXProject "Santa-Claus-Swift" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AE07BB0633DA872098234FB3 /* Debug */,
+				A3201E8EF02480363C61B756 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 8C33EE644F826AB33BAADED5 /* Project object */;
+}
