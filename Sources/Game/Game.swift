@@ -485,6 +485,9 @@ final class Game: MovingObjectCollision {
         renderer.popMatrix()
         renderer.shadowCatcher = false
 
+        // 3D Old Paris rooftops lining the back/lower hemisphere of the snow globe
+        ParisRooftops.draw(renderer: renderer, isDaylight: celestialIsDaylight)
+
         // 3D lit objects (gifts & chimney) with Blinn-Phong + specular highlights
         renderer.setDepthTest(true)
         renderer.lightingEnabled = true
