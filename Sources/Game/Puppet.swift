@@ -14,10 +14,10 @@ final class PuppetPhysicsSettings {
     static let shared = PuppetPhysicsSettings()
 
     private enum Keys {
-        static let damping = "puppet_damping"
-        static let gravity = "puppet_gravity"
-        static let fingerPower = "puppet_fingerPower"
-        static let maxSpeed = "puppet_maxSpeed"
+        static let damping = "puppet_damping_v2"
+        static let gravity = "puppet_gravity_v2"
+        static let fingerPower = "puppet_fingerPower_v2"
+        static let maxSpeed = "puppet_maxSpeed_v2"
         static let autonomousLife = "puppet_autonomousLife"
     }
 
@@ -39,18 +39,18 @@ final class PuppetPhysicsSettings {
 
     private init() {
         let ud = UserDefaults.standard
-        self.damping = ud.object(forKey: Keys.damping) as? Float ?? 0.988
-        self.gravityScale = ud.object(forKey: Keys.gravity) as? Float ?? 0.18
-        self.fingerPower = ud.object(forKey: Keys.fingerPower) as? Float ?? 3.2
-        self.maxSpeed = ud.object(forKey: Keys.maxSpeed) as? Float ?? 2.4
+        self.damping = ud.object(forKey: Keys.damping) as? Float ?? 0.935
+        self.gravityScale = ud.object(forKey: Keys.gravity) as? Float ?? 0.13
+        self.fingerPower = ud.object(forKey: Keys.fingerPower) as? Float ?? 4.2
+        self.maxSpeed = ud.object(forKey: Keys.maxSpeed) as? Float ?? 2.8
         self.autonomousLife = ud.object(forKey: Keys.autonomousLife) as? Float ?? 1.5
     }
 
     func resetToDefaults() {
-        damping = 0.988
-        gravityScale = 0.18
-        fingerPower = 3.2
-        maxSpeed = 2.4
+        damping = 0.935
+        gravityScale = 0.13
+        fingerPower = 4.2
+        maxSpeed = 2.8
         autonomousLife = 1.5
     }
 }
@@ -164,9 +164,13 @@ final class PuppetNode {
             }
         }
 
+        let isGrabbed = (self === puppet.grabbedNode)
+
         // Collision against chimney (once per node per step)
         if let chimney = game.chimney {
-            p.collisionAgainst(chimney)
+            if p.collisionAgainst(chimney), isGrabbed {
+                p.s *= 0.15
+            }
         }
 
         // Skip repulsion when this puppet is actively grabbed & dragged by the finger
@@ -203,7 +207,16 @@ final class PuppetNode {
             let dir = p.p / radius
             let impactSpeed = max(0, simd_dot(p.s, dir))
             p.p = dir * sphereLimit
-            p.bounceInverse(normal: dir, absorb: 0.65)
+            if isGrabbed {
+                // Slide smoothly along the glass wall when grabbed (prevents trembling)
+                let vn = simd_dot(p.s, dir)
+                if vn > 0 {
+                    p.s -= dir * vn
+                }
+            } else {
+                let absorb: Float = (puppet.grabbedNode != nil) ? 0.15 : 0.65
+                p.bounceInverse(normal: dir, absorb: absorb)
+            }
 
             if impactSpeed > 1.85 && puppet.wallHitCooldown <= 0 && game.screen.state == .gameRuns {
                 puppet.wallHitCooldown = 0.75
@@ -552,16 +565,24 @@ final class Puppet {
                 }
             }
             if let grabbed = grabbedNode {
-                let toFinger = fingerWorld - grabbed.p.p
-                grabbed.p.speedLimit = cfg.maxSpeed * 1.6
-                grabbed.p.s = toFinger * (7.0 * cfg.fingerPower)
+                var target = fingerWorld
+                let limit = screen.sphere - grabbed.p.boundingSphereRadius
+                let tr = target.norm
+                if tr > limit, tr > 0 {
+                    target = (target / tr) * limit
+                }
+                let toFinger = target - grabbed.p.p
+                grabbed.p.speedLimit = cfg.maxSpeed * 1.4
+                grabbed.p.s = toFinger * (4.5 * cfg.fingerPower)
                 grabbed.p.limitSpeed()
-                grabbed.p.p += toFinger * 0.68
+                grabbed.p.p += toFinger * 0.50
                 if grabbed.nodeID != .chest, let chest = nodes[.chest] {
-                    chest.p.p += toFinger * 0.16
+                    chest.p.p += toFinger * 0.14
+                }
+                if let chimney = game.chimney, grabbed.p.collisionAgainst(chimney) {
+                    grabbed.p.s *= 0.15
                 }
                 let r = grabbed.p.p.norm
-                let limit = screen.sphere - grabbed.p.boundingSphereRadius
                 if r > limit, r > 0 {
                     grabbed.p.p = (grabbed.p.p / r) * limit
                 }
