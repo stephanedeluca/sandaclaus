@@ -189,6 +189,20 @@ final class GameViewController: UIViewController {
                 self.present(activityVC, animated: true)
             })
 
+            menu.addAction(UIAlertAction(title: NSLocalizedString("info_settings", comment: ""), style: .default) { [weak self] _ in
+                guard let self else { return }
+                let settingsVC = AudioSettingsViewController()
+                settingsVC.onDismiss = {
+                    Game.shared.gamePaused = false
+                }
+                settingsVC.modalPresentationStyle = .formSheet
+                if let sheet = settingsVC.sheetPresentationController {
+                    sheet.detents = [.medium()]
+                    sheet.prefersGrabberVisible = true
+                }
+                self.present(settingsVC, animated: true)
+            })
+
             menu.addAction(UIAlertAction(title: NSLocalizedString("info_credits", comment: ""), style: .default) { [weak self] _ in
                 guard let self else { return }
                 let credits = UIAlertController(
@@ -212,5 +226,144 @@ final class GameViewController: UIViewController {
             }
             self.present(menu, animated: true)
         }
+    }
+}
+
+@MainActor
+private final class AudioSettingsViewController: UIViewController {
+    var onDismiss: (() -> Void)?
+
+    private let voiceSlider = UISlider()
+    private let voiceValueLabel = UILabel()
+    private let musicSlider = UISlider()
+    private let musicValueLabel = UILabel()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+
+        let titleLabel = UILabel()
+        titleLabel.text = NSLocalizedString("settings_title", comment: "")
+        titleLabel.font = .systemFont(ofSize: 20, weight: .bold)
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let closeButton = UIButton(type: .system)
+        closeButton.setTitle(NSLocalizedString("info_close", comment: ""), for: .normal)
+        closeButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+        closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+
+        let voiceTitle = makeTitleLabel(NSLocalizedString("settings_voice_volume", comment: ""))
+        voiceValueLabel.font = .monospacedDigitSystemFont(ofSize: 14, weight: .medium)
+        voiceValueLabel.textColor = .secondaryLabel
+        voiceValueLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        voiceSlider.minimumValue = 0
+        voiceSlider.maximumValue = 1
+        voiceSlider.value = SoundManager.shared.voiceVolume
+        voiceSlider.tintColor = .systemRed
+        voiceSlider.addTarget(self, action: #selector(voiceChanged), for: .valueChanged)
+        voiceSlider.addTarget(self, action: #selector(voicePreview), for: [.touchUpInside, .touchUpOutside])
+        voiceSlider.translatesAutoresizingMaskIntoConstraints = false
+
+        let musicTitle = makeTitleLabel(NSLocalizedString("settings_music_volume", comment: ""))
+        musicValueLabel.font = .monospacedDigitSystemFont(ofSize: 14, weight: .medium)
+        musicValueLabel.textColor = .secondaryLabel
+        musicValueLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        musicSlider.minimumValue = 0
+        musicSlider.maximumValue = 1
+        musicSlider.value = SoundManager.shared.musicVolume
+        musicSlider.tintColor = .systemGreen
+        musicSlider.addTarget(self, action: #selector(musicChanged), for: .valueChanged)
+        musicSlider.translatesAutoresizingMaskIntoConstraints = false
+
+        let resetButton = UIButton(type: .system)
+        resetButton.setTitle(NSLocalizedString("settings_reset", comment: ""), for: .normal)
+        resetButton.setTitleColor(.systemRed, for: .normal)
+        resetButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+        resetButton.addTarget(self, action: #selector(resetTapped), for: .touchUpInside)
+        resetButton.translatesAutoresizingMaskIntoConstraints = false
+
+        for v in [titleLabel, closeButton, voiceTitle, voiceValueLabel, voiceSlider, musicTitle, musicValueLabel, musicSlider, resetButton] {
+            view.addSubview(v)
+        }
+
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 20),
+            titleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+
+            closeButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
+            closeButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            voiceTitle.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 28),
+            voiceTitle.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            voiceValueLabel.centerYAnchor.constraint(equalTo: voiceTitle.centerYAnchor),
+            voiceValueLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            voiceSlider.topAnchor.constraint(equalTo: voiceTitle.bottomAnchor, constant: 10),
+            voiceSlider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            voiceSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            musicTitle.topAnchor.constraint(equalTo: voiceSlider.bottomAnchor, constant: 24),
+            musicTitle.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            musicValueLabel.centerYAnchor.constraint(equalTo: musicTitle.centerYAnchor),
+            musicValueLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            musicSlider.topAnchor.constraint(equalTo: musicTitle.bottomAnchor, constant: 10),
+            musicSlider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            musicSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            resetButton.topAnchor.constraint(equalTo: musicSlider.bottomAnchor, constant: 28),
+            resetButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+        ])
+
+        refreshLabels()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed {
+            onDismiss?()
+        }
+    }
+
+    private func makeTitleLabel(_ text: String) -> UILabel {
+        let lbl = UILabel()
+        lbl.text = text
+        lbl.font = .systemFont(ofSize: 16, weight: .semibold)
+        lbl.translatesAutoresizingMaskIntoConstraints = false
+        return lbl
+    }
+
+    private func refreshLabels() {
+        voiceValueLabel.text = "\(Int(roundf(voiceSlider.value * 100))) %"
+        musicValueLabel.text = "\(Int(roundf(musicSlider.value * 100))) %"
+    }
+
+    @objc private func voiceChanged() {
+        SoundManager.shared.voiceVolume = voiceSlider.value
+        refreshLabels()
+    }
+
+    @objc private func voicePreview() {
+        SoundManager.shared.playSantaClip(.catch1, minCooldown: 0, interrupt: true)
+    }
+
+    @objc private func musicChanged() {
+        SoundManager.shared.musicVolume = musicSlider.value
+        refreshLabels()
+    }
+
+    @objc private func resetTapped() {
+        voiceSlider.value = 1.0
+        musicSlider.value = 0.35
+        SoundManager.shared.voiceVolume = 1.0
+        SoundManager.shared.musicVolume = 0.35
+        refreshLabels()
+    }
+
+    @objc private func closeTapped() {
+        dismiss(animated: true)
     }
 }

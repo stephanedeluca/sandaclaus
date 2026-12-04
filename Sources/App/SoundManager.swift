@@ -63,6 +63,8 @@ final class SoundManager: @unchecked Sendable {
     static let shared = SoundManager()
 
     private static let modeKey = "musicSourceMode"
+    private static let voiceVolumeKey = "santaVoiceVolume"
+    private static let musicVolumeKey = "santaMusicVolume"
 
     private let audioQueue = DispatchQueue(label: "biz.dsei.SantaClausSwift.audio", qos: .userInitiated)
     private var songGameplay: AVAudioPlayer?
@@ -70,8 +72,36 @@ final class SoundManager: @unchecked Sendable {
     private var santaVoicePlayer: AVAudioPlayer?
     private var lastSpeechTime: CFAbsoluteTime = 0
     private var voiceRestoreWorkItem: DispatchWorkItem?
-    private let musicMixScale: Float = 0.26
-    private let musicDuckVolume: Float = 0.08
+    private var _voiceVolume: Float = 1.0
+    private var _musicVolume: Float = 0.35
+
+    var voiceVolume: Float {
+        get { _voiceVolume }
+        set {
+            let clamped = max(0, min(1, newValue))
+            _voiceVolume = clamped
+            UserDefaults.standard.set(clamped, forKey: Self.voiceVolumeKey)
+            audioQueue.async { [self] in
+                santaVoicePlayer?.volume = clamped
+            }
+        }
+    }
+
+    var musicVolume: Float {
+        get { _musicVolume }
+        set {
+            let clamped = max(0, min(1, newValue))
+            _musicVolume = clamped
+            UserDefaults.standard.set(clamped, forKey: Self.musicVolumeKey)
+            audioQueue.async { [self] in
+                if !usingAppleMusic && sourceMode != .off && !isMuted {
+                    let target = (santaVoicePlayer?.isPlaying == true) ? (clamped * 0.28) : clamped
+                    songGameplay?.volume = target
+                    songPages?.volume = target
+                }
+            }
+        }
+    }
     private var effects: [GameSound: AVAudioPlayer] = [:]
     private var usingAppleMusic: Bool = false
     private var appleMusicCheckStarted: Bool = false
@@ -81,12 +111,15 @@ final class SoundManager: @unchecked Sendable {
     @MainActor var onAppleMusicStateChanged: ((Bool) -> Void)?
 
     private init() {
-        if let raw = UserDefaults.standard.string(forKey: Self.modeKey),
+        let ud = UserDefaults.standard
+        if let raw = ud.string(forKey: Self.modeKey),
            let saved = MusicSourceMode(rawValue: raw) {
             self.sourceMode = saved
         } else {
             self.sourceMode = .appleMusic
         }
+        self._voiceVolume = ud.object(forKey: Self.voiceVolumeKey) as? Float ?? 1.0
+        self._musicVolume = ud.object(forKey: Self.musicVolumeKey) as? Float ?? 0.35
 
         audioQueue.async { [self] in
             let session = AVAudioSession.sharedInstance()
@@ -155,7 +188,8 @@ final class SoundManager: @unchecked Sendable {
 
     private func startLocalGameplay(volume: Float) {
         guard let songGameplay else { return }
-        let targetVol = (santaVoicePlayer?.isPlaying == true) ? musicDuckVolume : (volume * musicMixScale)
+        let base = volume * _musicVolume
+        let targetVol = (santaVoicePlayer?.isPlaying == true) ? (base * 0.28) : base
         songGameplay.volume = targetVol
         if !songGameplay.isPlaying {
             songGameplay.play()
@@ -176,7 +210,8 @@ final class SoundManager: @unchecked Sendable {
     func setGameplayVolume(_ volume: Float) {
         audioQueue.async { [self] in
             if usingAppleMusic || sourceMode == .off { return }
-            let targetVol = (santaVoicePlayer?.isPlaying == true) ? min(musicDuckVolume, volume * musicMixScale) : (volume * musicMixScale)
+            let base = volume * _musicVolume
+            let targetVol = (santaVoicePlayer?.isPlaying == true) ? (base * 0.28) : base
             songGameplay?.volume = targetVol
         }
     }
@@ -192,7 +227,7 @@ final class SoundManager: @unchecked Sendable {
                 return
             }
             guard let songPages else { return }
-            songPages.volume = volume * musicMixScale
+            songPages.volume = volume * _musicVolume
             if !songPages.isPlaying {
                 songPages.play()
             }
@@ -213,7 +248,7 @@ final class SoundManager: @unchecked Sendable {
     func setPagesVolume(_ volume: Float) {
         audioQueue.async { [self] in
             if usingAppleMusic || sourceMode == .off { return }
-            songPages?.volume = volume * musicMixScale
+            songPages?.volume = volume * _musicVolume
         }
     }
 
@@ -243,19 +278,20 @@ final class SoundManager: @unchecked Sendable {
             santaVoicePlayer?.stop()
             voiceRestoreWorkItem?.cancel()
             if let player = try? AVAudioPlayer(contentsOf: url) {
-                player.volume = 1.0
+                player.volume = _voiceVolume
                 player.prepareToPlay()
                 if !usingAppleMusic && sourceMode != .off {
-                    songGameplay?.setVolume(musicDuckVolume, fadeDuration: 0.15)
-                    songPages?.setVolume(musicDuckVolume, fadeDuration: 0.15)
+                    let ducked = _musicVolume * 0.28
+                    songGameplay?.setVolume(ducked, fadeDuration: 0.15)
+                    songPages?.setVolume(ducked, fadeDuration: 0.15)
                 }
                 player.play()
                 santaVoicePlayer = player
                 let item = DispatchWorkItem { [weak self] in
                     guard let self else { return }
                     if !self.usingAppleMusic && self.sourceMode != .off && !self.isMuted {
-                        self.songGameplay?.setVolume(self.musicMixScale, fadeDuration: 0.45)
-                        self.songPages?.setVolume(self.musicMixScale, fadeDuration: 0.45)
+                        self.songGameplay?.setVolume(self._musicVolume, fadeDuration: 0.45)
+                        self.songPages?.setVolume(self._musicVolume, fadeDuration: 0.45)
                     }
                 }
                 voiceRestoreWorkItem = item
@@ -270,8 +306,8 @@ final class SoundManager: @unchecked Sendable {
             santaVoicePlayer?.stop()
             santaVoicePlayer = nil
             if !usingAppleMusic && sourceMode != .off && !isMuted {
-                songGameplay?.setVolume(musicMixScale, fadeDuration: 0.3)
-                songPages?.setVolume(musicMixScale, fadeDuration: 0.3)
+                songGameplay?.setVolume(_musicVolume, fadeDuration: 0.3)
+                songPages?.setVolume(_musicVolume, fadeDuration: 0.3)
             }
         }
     }

@@ -29,6 +29,11 @@
 "info_subtitle" = "Score : %d  •  Record : %d";
 "info_share" = "Partager mon score";
 "info_credits" = "Crédits";
+"info_settings" = "Réglages";
+"settings_title" = "Réglages";
+"settings_voice_volume" = "Volume des voix";
+"settings_music_volume" = "Volume de la musique";
+"settings_reset" = "Réinitialiser";
 "info_close" = "Fermer";
 "info_next_track" = "Morceau suivant ⏭";
 "info_music_source" = "Musique : %@";
