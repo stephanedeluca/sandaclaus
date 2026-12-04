@@ -18,6 +18,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Permet de diffuser des classiques de Noël via Apple Music si vous êtes abonné.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Utilise votre position pour orienter le soleil ou la lune selon l'heure locale.</string>
 	<key>UIApplicationSceneManifest</key>
