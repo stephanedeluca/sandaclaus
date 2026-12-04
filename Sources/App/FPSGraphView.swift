@@ -34,6 +34,8 @@ final class FPSGraphView: UIView {
     private var fingerSlider = UISlider()
     private var speedLabel = UILabel()
     private var speedSlider = UISlider()
+    private let axesLabel = UILabel()
+    private let axesButton = UIButton(type: .system)
 
     private static let savedHourKey = "debugOverrideHour"
     var onHourChanged: ((Double?) -> Void)?
@@ -162,6 +164,20 @@ final class FPSGraphView: UIView {
             addSubview(v)
         }
 
+        axesLabel.text = "Axe 3D"
+        axesLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
+        axesLabel.textColor = UIColor(white: 0.9, alpha: 1)
+        axesLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(axesLabel)
+
+        axesButton.titleLabel?.font = UIFont.monospacedSystemFont(ofSize: 10, weight: .bold)
+        axesButton.layer.cornerRadius = 6
+        axesButton.layer.borderWidth = 1
+        axesButton.addTarget(self, action: #selector(axesTapped), for: .touchUpInside)
+        axesButton.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(axesButton)
+        refreshAxesButton()
+
         NSLayoutConstraint.activate([
             titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
@@ -176,48 +192,55 @@ final class FPSGraphView: UIView {
             autoButton.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
             autoButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 
-            timeSlider.topAnchor.constraint(equalTo: timeLabel.bottomAnchor, constant: 1),
+            timeSlider.topAnchor.constraint(equalTo: timeLabel.bottomAnchor, constant: 3),
             timeSlider.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -8),
             timeSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
-            timeSlider.heightAnchor.constraint(equalToConstant: 18),
+            timeSlider.heightAnchor.constraint(equalToConstant: 22),
 
-            physicsHeaderLabel.topAnchor.constraint(equalTo: timeSlider.bottomAnchor, constant: 4),
+            physicsHeaderLabel.topAnchor.constraint(equalTo: timeSlider.bottomAnchor, constant: 8),
             physicsHeaderLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
 
             razButton.centerYAnchor.constraint(equalTo: physicsHeaderLabel.centerYAnchor),
             razButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
 
-            dampLabel.topAnchor.constraint(equalTo: physicsHeaderLabel.bottomAnchor, constant: 4),
+            dampLabel.topAnchor.constraint(equalTo: physicsHeaderLabel.bottomAnchor, constant: 8),
             dampLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             dampLabel.widthAnchor.constraint(equalToConstant: 66),
             dampSlider.centerYAnchor.constraint(equalTo: dampLabel.centerYAnchor),
             dampSlider.leadingAnchor.constraint(equalTo: dampLabel.trailingAnchor, constant: -8),
             dampSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
-            dampSlider.heightAnchor.constraint(equalToConstant: 18),
+            dampSlider.heightAnchor.constraint(equalToConstant: 22),
 
-            gravLabel.topAnchor.constraint(equalTo: dampLabel.bottomAnchor, constant: 8),
+            gravLabel.topAnchor.constraint(equalTo: dampLabel.bottomAnchor, constant: 13),
             gravLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             gravLabel.widthAnchor.constraint(equalToConstant: 66),
             gravSlider.centerYAnchor.constraint(equalTo: gravLabel.centerYAnchor),
             gravSlider.leadingAnchor.constraint(equalTo: gravLabel.trailingAnchor, constant: -8),
             gravSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
-            gravSlider.heightAnchor.constraint(equalToConstant: 18),
+            gravSlider.heightAnchor.constraint(equalToConstant: 22),
 
-            fingerLabel.topAnchor.constraint(equalTo: gravLabel.bottomAnchor, constant: 8),
+            fingerLabel.topAnchor.constraint(equalTo: gravLabel.bottomAnchor, constant: 13),
             fingerLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             fingerLabel.widthAnchor.constraint(equalToConstant: 66),
             fingerSlider.centerYAnchor.constraint(equalTo: fingerLabel.centerYAnchor),
             fingerSlider.leadingAnchor.constraint(equalTo: fingerLabel.trailingAnchor, constant: -8),
             fingerSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
-            fingerSlider.heightAnchor.constraint(equalToConstant: 18),
+            fingerSlider.heightAnchor.constraint(equalToConstant: 22),
 
-            speedLabel.topAnchor.constraint(equalTo: fingerLabel.bottomAnchor, constant: 8),
+            speedLabel.topAnchor.constraint(equalTo: fingerLabel.bottomAnchor, constant: 13),
             speedLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             speedLabel.widthAnchor.constraint(equalToConstant: 66),
             speedSlider.centerYAnchor.constraint(equalTo: speedLabel.centerYAnchor),
             speedSlider.leadingAnchor.constraint(equalTo: speedLabel.trailingAnchor, constant: -8),
             speedSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
-            speedSlider.heightAnchor.constraint(equalToConstant: 18),
+            speedSlider.heightAnchor.constraint(equalToConstant: 22),
+
+            axesLabel.topAnchor.constraint(equalTo: speedLabel.bottomAnchor, constant: 14),
+            axesLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            axesButton.centerYAnchor.constraint(equalTo: axesLabel.centerYAnchor),
+            axesButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            axesButton.widthAnchor.constraint(equalToConstant: 46),
+            axesButton.heightAnchor.constraint(equalToConstant: 22),
         ])
 
         ref60Layer.strokeColor = UIColor.systemGreen.withAlphaComponent(0.35).cgColor
@@ -258,6 +281,21 @@ final class FPSGraphView: UIView {
         timeSlider.value = Float(cal.component(.hour, from: now)) + Float(cal.component(.minute, from: now)) / 60.0
         timeLabel.text = "Heure: Auto"
         onHourChanged?(nil)
+    }
+
+    @objc private func axesTapped() {
+        Game.shared.showDebugAxes.toggle()
+        refreshAxesButton()
+    }
+
+    private func refreshAxesButton() {
+        let on = Game.shared.showDebugAxes
+        axesButton.setTitle(on ? "ON" : "OFF", for: .normal)
+        axesButton.setTitleColor(on ? .systemGreen : UIColor(white: 0.72, alpha: 1), for: .normal)
+        axesButton.backgroundColor = on
+            ? UIColor.systemGreen.withAlphaComponent(0.18)
+            : UIColor(white: 1, alpha: 0.08)
+        axesButton.layer.borderColor = (on ? UIColor.systemGreen : UIColor(white: 1, alpha: 0.28)).cgColor
     }
 
     @objc private func physicsSliderChanged() {

@@ -116,6 +116,9 @@ final class Game: MovingObjectCollision {
     var chimney: Chimney?
     var gamePaused: Bool = false
     var debugMode: Bool = true
+    var showDebugAxes: Bool = UserDefaults.standard.bool(forKey: "debugShowAxes3D") {
+        didSet { UserDefaults.standard.set(showDebugAxes, forKey: "debugShowAxes3D") }
+    }
     weak var gameWaitForTap: Bulb?
 
     var celestialIsDaylight: Bool = true
@@ -541,7 +544,7 @@ final class Game: MovingObjectCollision {
         renderer.setDepthTest(false)
         Bulb.drawAll(renderer: renderer, game: self)
 
-        if debugMode {
+        if debugMode && showDebugAxes {
             drawDebugAxes(renderer: renderer)
         }
 
