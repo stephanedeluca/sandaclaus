@@ -149,9 +149,8 @@ final class PuppetNode {
                     if !gift.gavePoint, deltaP.norm > 0.012 {
                         if !screen.prefsMute && screen.prefsSounds {
                             SoundManager.shared.playEffect(.plop)
-                            let phrases = ["Ho ho ho !", "Bien joué !", "Un beau cadeau !", "Superbe !", "Joyeux Noël !"]
-                            if let line = phrases.randomElement() {
-                                SoundManager.shared.speakSanta(line, minCooldown: 2.5)
+                            if let clip = SantaVoiceClip.catches.randomElement() {
+                                SoundManager.shared.playSantaClip(clip, minCooldown: 2.5)
                             }
                         }
                         gift.switchState(.dying, game: game)
@@ -212,9 +211,8 @@ final class PuppetNode {
                     game.screen.score = max(0, game.screen.score - 1)
                 }
                 if !screen.prefsMute && screen.prefsSounds {
-                    let phrases = ["Aïe ! Attention à la vitre !", "Oups, ça glisse !", "Boum ! Doucement !"]
-                    if let line = phrases.randomElement() {
-                        SoundManager.shared.speakSanta(line, minCooldown: 3.0)
+                    if let clip = SantaVoiceClip.hits.randomElement() {
+                        SoundManager.shared.playSantaClip(clip, minCooldown: 3.0)
                     }
                 }
             }
@@ -548,9 +546,8 @@ final class Puppet {
                 }
                 grabbedNode = bestNode
                 if grabbedNode != nil && !screen.prefsMute && screen.prefsSounds {
-                    let phrases = ["Hé hé, doucement !", "Où m'emmènes-tu ?", "Attention à ma barbe !", "Ho ho, ça chatouille !"]
-                    if let line = phrases.randomElement() {
-                        SoundManager.shared.speakSanta(line, minCooldown: 4.5)
+                    if let clip = SantaVoiceClip.grabs.randomElement() {
+                        SoundManager.shared.playSantaClip(clip, minCooldown: 4.5)
                     }
                 }
             }

@@ -21,6 +21,30 @@ enum GameSound: Int, CaseIterable, Sendable {
     }
 }
 
+enum SantaVoiceClip: String, CaseIterable, Sendable {
+    case intro = "santa_intro"
+    case instructions = "santa_instructions"
+    case roundComplete = "santa_round"
+    case newRecord = "santa_record"
+    case storm = "santa_storm"
+    case catch1 = "santa_catch_1"
+    case catch2 = "santa_catch_2"
+    case catch3 = "santa_catch_3"
+    case catch4 = "santa_catch_4"
+    case catch5 = "santa_catch_5"
+    case hit1 = "santa_hit_1"
+    case hit2 = "santa_hit_2"
+    case hit3 = "santa_hit_3"
+    case grab1 = "santa_grab_1"
+    case grab2 = "santa_grab_2"
+    case grab3 = "santa_grab_3"
+    case grab4 = "santa_grab_4"
+
+    static let catches: [SantaVoiceClip] = [.catch1, .catch2, .catch3, .catch4, .catch5]
+    static let hits: [SantaVoiceClip] = [.hit1, .hit2, .hit3]
+    static let grabs: [SantaVoiceClip] = [.grab1, .grab2, .grab3, .grab4]
+}
+
 enum MusicSourceMode: String, CaseIterable, Sendable {
     case appleMusic
     case local
@@ -43,7 +67,7 @@ final class SoundManager: @unchecked Sendable {
     private let audioQueue = DispatchQueue(label: "biz.dsei.SantaClausSwift.audio", qos: .userInitiated)
     private var songGameplay: AVAudioPlayer?
     private var songPages: AVAudioPlayer?
-    private let speechSynthesizer = AVSpeechSynthesizer()
+    private var santaVoicePlayer: AVAudioPlayer?
     private var lastSpeechTime: CFAbsoluteTime = 0
     private var effects: [GameSound: AVAudioPlayer] = [:]
     private var usingAppleMusic: Bool = false
@@ -196,68 +220,43 @@ final class SoundManager: @unchecked Sendable {
         }
     }
 
-    private static func bestSantaVoice(isFrench: Bool) -> AVSpeechSynthesisVoice? {
-        let prefix = isFrench ? "fr" : "en"
-        let candidates = AVSpeechSynthesisVoice.speechVoices().filter {
-            $0.language.lowercased().hasPrefix(prefix)
-        }
-        let sorted = candidates.sorted { a, b in
-            let aMale = (a.gender == .male) ? 1 : 0
-            let bMale = (b.gender == .male) ? 1 : 0
-            if aMale != bMale { return aMale > bMale }
-            if a.quality != b.quality { return a.quality.rawValue > b.quality.rawValue }
-            return a.language == (isFrench ? "fr-FR" : "en-US")
-        }
-        return sorted.first ?? AVSpeechSynthesisVoice(language: isFrench ? "fr-FR" : "en-US")
-    }
-
-    private static func santaSSML(from phrase: String) -> String {
-        var escaped = phrase
-            .replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
-        escaped = escaped.replacingOccurrences(of: "…", with: "<break time=\"340ms\"/>")
-        escaped = escaped.replacingOccurrences(of: "...", with: "<break time=\"340ms\"/>")
-        escaped = escaped.replacingOccurrences(of: "!", with: "!<break time=\"180ms\"/>")
-        escaped = escaped.replacingOccurrences(
-            of: "oh oh oh",
-            with: "<prosody pitch=\"+6%\" rate=\"82%\"><emphasis level=\"strong\">oh! oh! oh!</emphasis></prosody><break time=\"200ms\"/>",
-            options: [.caseInsensitive]
-        )
-        escaped = escaped.replacingOccurrences(
-            of: "ho ho ho",
-            with: "<prosody pitch=\"+6%\" rate=\"82%\"><emphasis level=\"strong\">ho! ho! ho!</emphasis></prosody><break time=\"200ms\"/>",
-            options: [.caseInsensitive]
-        )
-        return "<speak><prosody pitch=\"-24%\" rate=\"88%\">\(escaped)</prosody></speak>"
-    }
-
-    func speakSanta(_ phrase: String, minCooldown: TimeInterval = 2.8) {
-        guard !phrase.isEmpty else { return }
+    func playSantaClip(_ clip: SantaVoiceClip, minCooldown: TimeInterval = 2.8, interrupt: Bool = false) {
         audioQueue.async { [self] in
             if isMuted { return }
             let now = CFAbsoluteTimeGetCurrent()
-            if now - lastSpeechTime < minCooldown { return }
+            if !interrupt {
+                if now - lastSpeechTime < minCooldown { return }
+                if santaVoicePlayer?.isPlaying == true { return }
+            }
             lastSpeechTime = now
 
             let isFrench = Locale.preferredLanguages.first?.hasPrefix("fr") ?? true
-            let ssml = Self.santaSSML(from: phrase)
-            DispatchQueue.main.async { [weak self] in
-                guard let self, !self.speechSynthesizer.isSpeaking else { return }
-                let utterance = AVSpeechUtterance(ssmlRepresentation: ssml) ?? AVSpeechUtterance(string: phrase)
-                utterance.voice = Self.bestSantaVoice(isFrench: isFrench)
-                utterance.pitchMultiplier = 0.56
-                utterance.rate = 0.44
-                utterance.volume = 1.0
-                self.speechSynthesizer.speak(utterance)
+            let suffix = isFrench ? "fr" : "en"
+            let name = "\(clip.rawValue)_\(suffix)"
+            guard let url = Bundle.main.url(forResource: name, withExtension: "m4a") else { return }
+
+            santaVoicePlayer?.stop()
+            if let player = try? AVAudioPlayer(contentsOf: url) {
+                player.volume = 1.0
+                player.prepareToPlay()
+                player.play()
+                santaVoicePlayer = player
             }
+        }
+    }
+
+    func stopSantaVoice() {
+        audioQueue.async { [self] in
+            santaVoicePlayer?.stop()
+            santaVoicePlayer = nil
         }
     }
 
     func stopAll() {
         audioQueue.async { [self] in
             isMuted = true
-            speechSynthesizer.stopSpeaking(at: .immediate)
+            santaVoicePlayer?.stop()
+            santaVoicePlayer = nil
             if usingAppleMusic {
                 Task { @MainActor in
                     ApplicationMusicPlayer.shared.pause()

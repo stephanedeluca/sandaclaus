@@ -175,6 +175,7 @@ final class Game: MovingObjectCollision {
         guard let bulb = gameWaitForTap else { return }
         bulb.switchToState(.dying)
         gameWaitForTap = nil
+        SoundManager.shared.stopSantaVoice()
         screen.timeLeft = GameConstants.roundDuration
         screen.score = 0
         screen.maximumScore = 0
@@ -285,6 +286,9 @@ final class Game: MovingObjectCollision {
             if let bulb = Bulb.getFree() {
                 bulb.throwAsDynamicPanel(NSLocalizedString("instructions_body", comment: ""))
                 bulb.texture = textureTap
+                if !screen.prefsMute && screen.prefsSounds {
+                    SoundManager.shared.playSantaClip(.instructions, minCooldown: 0, interrupt: true)
+                }
             }
         }
         onIntroCompleted?()
@@ -316,7 +320,7 @@ final class Game: MovingObjectCollision {
             if shaking {
                 screen.vortex = min(100.0, screen.vortex + 45.0 * dt)
                 if screen.vortex > 12.0 && !screen.prefsMute && screen.prefsSounds {
-                    SoundManager.shared.speakSanta("Whoa, quelle tempête de neige !", minCooldown: 5.5)
+                    SoundManager.shared.playSantaClip(.storm, minCooldown: 5.5)
                 }
             }
         }
@@ -625,6 +629,10 @@ final class Game: MovingObjectCollision {
             screen.overallNumberOfParcels = screen.numberOfParcels
             newRound()
             Bulb.getFree()?.throwAsScore()
+            if !screen.prefsMute && screen.prefsSounds {
+                let clip: SantaVoiceClip = (screen.scoreBroken > 0) ? .newRecord : .roundComplete
+                SoundManager.shared.playSantaClip(clip, minCooldown: 0, interrupt: true)
+            }
         }
 
         let hudTop = renderer.hudTopY - renderer.safeAreaTopLogical

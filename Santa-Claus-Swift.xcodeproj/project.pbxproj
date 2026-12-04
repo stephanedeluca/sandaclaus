@@ -66,6 +66,40 @@
 		A1B2C3D4E5F60123456789AB /* ParisRooftops.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AA /* ParisRooftops.swift */; };
 		B2C3D4E5F60123456789AC12 /* ChristmasProps3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60123456789AC11 /* ChristmasProps3D.swift */; };
 		C4A19E8271B44D398A1F0202 /* christmas_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0201 /* christmas_bg.png */; };
+		CDD8D4CDB15A4E5EB44DECD7 /* santa_catch_1_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BE4C13CE0495417E8E63AFA8 /* santa_catch_1_en.m4a */; };
+		B1B668E3FAC34267819A394F /* santa_catch_1_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = D0A747E84D444577AC038B10 /* santa_catch_1_fr.m4a */; };
+		2F02BB7AF81F4781B15611AC /* santa_catch_2_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 96D2C4FB45D947099BF14235 /* santa_catch_2_en.m4a */; };
+		F5E1FDA1FA044AA7B7B0C398 /* santa_catch_2_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C8D64B2F640F4086B11599C6 /* santa_catch_2_fr.m4a */; };
+		CC1A8E5200114D44A8BB6832 /* santa_catch_3_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 28AE35E1495A4CCEB5B18F1B /* santa_catch_3_en.m4a */; };
+		3239581BDC594D5AA1CCB47D /* santa_catch_3_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7B7EDFB01D39483FBA5880F2 /* santa_catch_3_fr.m4a */; };
+		DC566A12005C4524B37BDF49 /* santa_catch_4_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3CD2E39B1F3A4D928F9D468C /* santa_catch_4_en.m4a */; };
+		EF383A7AB8DC495ABA29E8ED /* santa_catch_4_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 984E9A5B98BC40FD9C1B3186 /* santa_catch_4_fr.m4a */; };
+		35F5871A50E2497586303803 /* santa_catch_5_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BB89D49ACD5B4B39B4B3D6CE /* santa_catch_5_en.m4a */; };
+		926D9385F8C34BF592CDA545 /* santa_catch_5_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BC54E481D96C429CA717D3B0 /* santa_catch_5_fr.m4a */; };
+		CFA3368EC3D14A059D54C5C2 /* santa_grab_1_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 12ED14D759054BC2BD32A133 /* santa_grab_1_en.m4a */; };
+		C2582DE6370C44CEA96AA199 /* santa_grab_1_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = D0947E560E7045ED933014C0 /* santa_grab_1_fr.m4a */; };
+		43E54785AB854292AEB32411 /* santa_grab_2_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 5155D3DD358249A98E8C540D /* santa_grab_2_en.m4a */; };
+		0711BDE9037E4E90B21DF64F /* santa_grab_2_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C0940B1360834299A17D6DD3 /* santa_grab_2_fr.m4a */; };
+		580273F82049462DB2E8D322 /* santa_grab_3_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = CEA193EE5B59467D87D937F1 /* santa_grab_3_en.m4a */; };
+		2F8C20C3B26243D8B1BABE29 /* santa_grab_3_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = DA6462ACEEC74CBBB5325093 /* santa_grab_3_fr.m4a */; };
+		4CB756B7C2B6432FB0F9BF87 /* santa_grab_4_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 8F327197E1C44F339EE64E2D /* santa_grab_4_en.m4a */; };
+		71D81252E91449B99E448CAE /* santa_grab_4_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = E6E8CAEFB9004BC084BB679A /* santa_grab_4_fr.m4a */; };
+		7C02B105F06D4219A67AB696 /* santa_hit_1_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = A410BD822EE04E198B4C19B1 /* santa_hit_1_en.m4a */; };
+		F11F1BC50E644FEA881548A2 /* santa_hit_1_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 8CC75B3BD89244C4AEF3FB93 /* santa_hit_1_fr.m4a */; };
+		A4628DFD23FA4BAF9D8BE5BD /* santa_hit_2_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 0548633D10F248F8B3699A72 /* santa_hit_2_en.m4a */; };
+		5A90EFDAA8FA4BE1B25857A4 /* santa_hit_2_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 067F3626340241A0A4CBF214 /* santa_hit_2_fr.m4a */; };
+		56EADFD9FF334C9A832410AF /* santa_hit_3_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3543B14BCB504A9D8AE0653C /* santa_hit_3_en.m4a */; };
+		0CA306BE1CA34D1D8AFAD38A /* santa_hit_3_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 9B4BD33A755D40EBA8368023 /* santa_hit_3_fr.m4a */; };
+		5C38C9B81EA24640AC0A3D87 /* santa_instructions_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = FE1723814DA64C0097948AE4 /* santa_instructions_en.m4a */; };
+		1F3ACF1279AE43CD863840F4 /* santa_instructions_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 6BC75147992644CC9544DDB3 /* santa_instructions_fr.m4a */; };
+		F9F11F5065964BF2BFCC54D4 /* santa_intro_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 013CFD62AEAD4BBAAEF2B0D3 /* santa_intro_en.m4a */; };
+		0D561E5ACC6A43D99B29ED71 /* santa_intro_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 31D2CCF2C190411D8D395701 /* santa_intro_fr.m4a */; };
+		E8BDB47AAC444B76962D6EB7 /* santa_record_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 16CD610100714560A614289B /* santa_record_en.m4a */; };
+		64EAE5CAFF9B4D1293AA0146 /* santa_record_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 31F09AB6311A4962864FEEEA /* santa_record_fr.m4a */; };
+		FE690E4E47E1455D858CB114 /* santa_round_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 71DF1811CAD74E6EBBA429BA /* santa_round_en.m4a */; };
+		535B3E5A921748C5A6A25C37 /* santa_round_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 306378454D174207B6D2E789 /* santa_round_fr.m4a */; };
+		4A388F3846274795BB7F30C9 /* santa_storm_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 899E628729434051A4716AAE /* santa_storm_en.m4a */; };
+		3235423A401744A58E18FEE1 /* santa_storm_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C378D09E4547467698246821 /* santa_storm_fr.m4a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -132,6 +166,40 @@
 		FEB36E7F5E9D0A036746FA14 /* objects.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = objects.png; path = Resources/objects.png; sourceTree = "<group>"; };
 		F9E14BA0E2DF67F1FB8FB6D0 /* Sources/App/FPSGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FPSGraphView.swift"; path = "Sources/App/FPSGraphView.swift"; sourceTree = "<group>"; };
 		FADD530C4E180AACC1DA26AA /* Sources/App/CelestialLighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CelestialLighting.swift"; path = "Sources/App/CelestialLighting.swift"; sourceTree = "<group>"; };
+		BE4C13CE0495417E8E63AFA8 /* santa_catch_1_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_1_en.m4a; path = Resources/santa_catch_1_en.m4a; sourceTree = "<group>"; };
+		D0A747E84D444577AC038B10 /* santa_catch_1_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_1_fr.m4a; path = Resources/santa_catch_1_fr.m4a; sourceTree = "<group>"; };
+		96D2C4FB45D947099BF14235 /* santa_catch_2_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_2_en.m4a; path = Resources/santa_catch_2_en.m4a; sourceTree = "<group>"; };
+		C8D64B2F640F4086B11599C6 /* santa_catch_2_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_2_fr.m4a; path = Resources/santa_catch_2_fr.m4a; sourceTree = "<group>"; };
+		28AE35E1495A4CCEB5B18F1B /* santa_catch_3_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_3_en.m4a; path = Resources/santa_catch_3_en.m4a; sourceTree = "<group>"; };
+		7B7EDFB01D39483FBA5880F2 /* santa_catch_3_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_3_fr.m4a; path = Resources/santa_catch_3_fr.m4a; sourceTree = "<group>"; };
+		3CD2E39B1F3A4D928F9D468C /* santa_catch_4_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_4_en.m4a; path = Resources/santa_catch_4_en.m4a; sourceTree = "<group>"; };
+		984E9A5B98BC40FD9C1B3186 /* santa_catch_4_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_4_fr.m4a; path = Resources/santa_catch_4_fr.m4a; sourceTree = "<group>"; };
+		BB89D49ACD5B4B39B4B3D6CE /* santa_catch_5_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_5_en.m4a; path = Resources/santa_catch_5_en.m4a; sourceTree = "<group>"; };
+		BC54E481D96C429CA717D3B0 /* santa_catch_5_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_catch_5_fr.m4a; path = Resources/santa_catch_5_fr.m4a; sourceTree = "<group>"; };
+		12ED14D759054BC2BD32A133 /* santa_grab_1_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_1_en.m4a; path = Resources/santa_grab_1_en.m4a; sourceTree = "<group>"; };
+		D0947E560E7045ED933014C0 /* santa_grab_1_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_1_fr.m4a; path = Resources/santa_grab_1_fr.m4a; sourceTree = "<group>"; };
+		5155D3DD358249A98E8C540D /* santa_grab_2_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_2_en.m4a; path = Resources/santa_grab_2_en.m4a; sourceTree = "<group>"; };
+		C0940B1360834299A17D6DD3 /* santa_grab_2_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_2_fr.m4a; path = Resources/santa_grab_2_fr.m4a; sourceTree = "<group>"; };
+		CEA193EE5B59467D87D937F1 /* santa_grab_3_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_3_en.m4a; path = Resources/santa_grab_3_en.m4a; sourceTree = "<group>"; };
+		DA6462ACEEC74CBBB5325093 /* santa_grab_3_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_3_fr.m4a; path = Resources/santa_grab_3_fr.m4a; sourceTree = "<group>"; };
+		8F327197E1C44F339EE64E2D /* santa_grab_4_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_4_en.m4a; path = Resources/santa_grab_4_en.m4a; sourceTree = "<group>"; };
+		E6E8CAEFB9004BC084BB679A /* santa_grab_4_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_grab_4_fr.m4a; path = Resources/santa_grab_4_fr.m4a; sourceTree = "<group>"; };
+		A410BD822EE04E198B4C19B1 /* santa_hit_1_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_hit_1_en.m4a; path = Resources/santa_hit_1_en.m4a; sourceTree = "<group>"; };
+		8CC75B3BD89244C4AEF3FB93 /* santa_hit_1_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_hit_1_fr.m4a; path = Resources/santa_hit_1_fr.m4a; sourceTree = "<group>"; };
+		0548633D10F248F8B3699A72 /* santa_hit_2_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_hit_2_en.m4a; path = Resources/santa_hit_2_en.m4a; sourceTree = "<group>"; };
+		067F3626340241A0A4CBF214 /* santa_hit_2_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_hit_2_fr.m4a; path = Resources/santa_hit_2_fr.m4a; sourceTree = "<group>"; };
+		3543B14BCB504A9D8AE0653C /* santa_hit_3_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_hit_3_en.m4a; path = Resources/santa_hit_3_en.m4a; sourceTree = "<group>"; };
+		9B4BD33A755D40EBA8368023 /* santa_hit_3_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_hit_3_fr.m4a; path = Resources/santa_hit_3_fr.m4a; sourceTree = "<group>"; };
+		FE1723814DA64C0097948AE4 /* santa_instructions_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_instructions_en.m4a; path = Resources/santa_instructions_en.m4a; sourceTree = "<group>"; };
+		6BC75147992644CC9544DDB3 /* santa_instructions_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_instructions_fr.m4a; path = Resources/santa_instructions_fr.m4a; sourceTree = "<group>"; };
+		013CFD62AEAD4BBAAEF2B0D3 /* santa_intro_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_intro_en.m4a; path = Resources/santa_intro_en.m4a; sourceTree = "<group>"; };
+		31D2CCF2C190411D8D395701 /* santa_intro_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_intro_fr.m4a; path = Resources/santa_intro_fr.m4a; sourceTree = "<group>"; };
+		16CD610100714560A614289B /* santa_record_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_record_en.m4a; path = Resources/santa_record_en.m4a; sourceTree = "<group>"; };
+		31F09AB6311A4962864FEEEA /* santa_record_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_record_fr.m4a; path = Resources/santa_record_fr.m4a; sourceTree = "<group>"; };
+		71DF1811CAD74E6EBBA429BA /* santa_round_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_round_en.m4a; path = Resources/santa_round_en.m4a; sourceTree = "<group>"; };
+		306378454D174207B6D2E789 /* santa_round_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_round_fr.m4a; path = Resources/santa_round_fr.m4a; sourceTree = "<group>"; };
+		899E628729434051A4716AAE /* santa_storm_en.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_storm_en.m4a; path = Resources/santa_storm_en.m4a; sourceTree = "<group>"; };
+		C378D09E4547467698246821 /* santa_storm_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_storm_fr.m4a; path = Resources/santa_storm_fr.m4a; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -194,6 +262,40 @@
 				09EDCA2C44C489A63EBC7FC5 /* neilkempsell.png */,
 				FEB36E7F5E9D0A036746FA14 /* objects.png */,
 				6BB7492049C6AA2DA47F1BB6 /* plop.caf */,
+				BE4C13CE0495417E8E63AFA8 /* santa_catch_1_en.m4a */,
+				D0A747E84D444577AC038B10 /* santa_catch_1_fr.m4a */,
+				96D2C4FB45D947099BF14235 /* santa_catch_2_en.m4a */,
+				C8D64B2F640F4086B11599C6 /* santa_catch_2_fr.m4a */,
+				28AE35E1495A4CCEB5B18F1B /* santa_catch_3_en.m4a */,
+				7B7EDFB01D39483FBA5880F2 /* santa_catch_3_fr.m4a */,
+				3CD2E39B1F3A4D928F9D468C /* santa_catch_4_en.m4a */,
+				984E9A5B98BC40FD9C1B3186 /* santa_catch_4_fr.m4a */,
+				BB89D49ACD5B4B39B4B3D6CE /* santa_catch_5_en.m4a */,
+				BC54E481D96C429CA717D3B0 /* santa_catch_5_fr.m4a */,
+				12ED14D759054BC2BD32A133 /* santa_grab_1_en.m4a */,
+				D0947E560E7045ED933014C0 /* santa_grab_1_fr.m4a */,
+				5155D3DD358249A98E8C540D /* santa_grab_2_en.m4a */,
+				C0940B1360834299A17D6DD3 /* santa_grab_2_fr.m4a */,
+				CEA193EE5B59467D87D937F1 /* santa_grab_3_en.m4a */,
+				DA6462ACEEC74CBBB5325093 /* santa_grab_3_fr.m4a */,
+				8F327197E1C44F339EE64E2D /* santa_grab_4_en.m4a */,
+				E6E8CAEFB9004BC084BB679A /* santa_grab_4_fr.m4a */,
+				A410BD822EE04E198B4C19B1 /* santa_hit_1_en.m4a */,
+				8CC75B3BD89244C4AEF3FB93 /* santa_hit_1_fr.m4a */,
+				0548633D10F248F8B3699A72 /* santa_hit_2_en.m4a */,
+				067F3626340241A0A4CBF214 /* santa_hit_2_fr.m4a */,
+				3543B14BCB504A9D8AE0653C /* santa_hit_3_en.m4a */,
+				9B4BD33A755D40EBA8368023 /* santa_hit_3_fr.m4a */,
+				FE1723814DA64C0097948AE4 /* santa_instructions_en.m4a */,
+				6BC75147992644CC9544DDB3 /* santa_instructions_fr.m4a */,
+				013CFD62AEAD4BBAAEF2B0D3 /* santa_intro_en.m4a */,
+				31D2CCF2C190411D8D395701 /* santa_intro_fr.m4a */,
+				16CD610100714560A614289B /* santa_record_en.m4a */,
+				31F09AB6311A4962864FEEEA /* santa_record_fr.m4a */,
+				71DF1811CAD74E6EBBA429BA /* santa_round_en.m4a */,
+				306378454D174207B6D2E789 /* santa_round_fr.m4a */,
+				899E628729434051A4716AAE /* santa_storm_en.m4a */,
+				C378D09E4547467698246821 /* santa_storm_fr.m4a */,
 				29F8C78D7CBB3C0FE04924E4 /* pow.png */,
 				1C0414A0870AAD94ADD5B664 /* sapin.png */,
 				3F6B71E0D3C2FEBBD76F6BD5 /* score.png */,
@@ -308,6 +410,40 @@
 				13650C1455A65161C2D1ED1E /* neilkempsell.png in Resources */,
 				AE6E47A2B06C035EB0A90E9B /* objects.png in Resources */,
 				E0C0012CEF0184293B5A97E1 /* plop.caf in Resources */,
+				CDD8D4CDB15A4E5EB44DECD7 /* santa_catch_1_en.m4a in Resources */,
+				B1B668E3FAC34267819A394F /* santa_catch_1_fr.m4a in Resources */,
+				2F02BB7AF81F4781B15611AC /* santa_catch_2_en.m4a in Resources */,
+				F5E1FDA1FA044AA7B7B0C398 /* santa_catch_2_fr.m4a in Resources */,
+				CC1A8E5200114D44A8BB6832 /* santa_catch_3_en.m4a in Resources */,
+				3239581BDC594D5AA1CCB47D /* santa_catch_3_fr.m4a in Resources */,
+				DC566A12005C4524B37BDF49 /* santa_catch_4_en.m4a in Resources */,
+				EF383A7AB8DC495ABA29E8ED /* santa_catch_4_fr.m4a in Resources */,
+				35F5871A50E2497586303803 /* santa_catch_5_en.m4a in Resources */,
+				926D9385F8C34BF592CDA545 /* santa_catch_5_fr.m4a in Resources */,
+				CFA3368EC3D14A059D54C5C2 /* santa_grab_1_en.m4a in Resources */,
+				C2582DE6370C44CEA96AA199 /* santa_grab_1_fr.m4a in Resources */,
+				43E54785AB854292AEB32411 /* santa_grab_2_en.m4a in Resources */,
+				0711BDE9037E4E90B21DF64F /* santa_grab_2_fr.m4a in Resources */,
+				580273F82049462DB2E8D322 /* santa_grab_3_en.m4a in Resources */,
+				2F8C20C3B26243D8B1BABE29 /* santa_grab_3_fr.m4a in Resources */,
+				4CB756B7C2B6432FB0F9BF87 /* santa_grab_4_en.m4a in Resources */,
+				71D81252E91449B99E448CAE /* santa_grab_4_fr.m4a in Resources */,
+				7C02B105F06D4219A67AB696 /* santa_hit_1_en.m4a in Resources */,
+				F11F1BC50E644FEA881548A2 /* santa_hit_1_fr.m4a in Resources */,
+				A4628DFD23FA4BAF9D8BE5BD /* santa_hit_2_en.m4a in Resources */,
+				5A90EFDAA8FA4BE1B25857A4 /* santa_hit_2_fr.m4a in Resources */,
+				56EADFD9FF334C9A832410AF /* santa_hit_3_en.m4a in Resources */,
+				0CA306BE1CA34D1D8AFAD38A /* santa_hit_3_fr.m4a in Resources */,
+				5C38C9B81EA24640AC0A3D87 /* santa_instructions_en.m4a in Resources */,
+				1F3ACF1279AE43CD863840F4 /* santa_instructions_fr.m4a in Resources */,
+				F9F11F5065964BF2BFCC54D4 /* santa_intro_en.m4a in Resources */,
+				0D561E5ACC6A43D99B29ED71 /* santa_intro_fr.m4a in Resources */,
+				E8BDB47AAC444B76962D6EB7 /* santa_record_en.m4a in Resources */,
+				64EAE5CAFF9B4D1293AA0146 /* santa_record_fr.m4a in Resources */,
+				FE690E4E47E1455D858CB114 /* santa_round_en.m4a in Resources */,
+				535B3E5A921748C5A6A25C37 /* santa_round_fr.m4a in Resources */,
+				4A388F3846274795BB7F30C9 /* santa_storm_en.m4a in Resources */,
+				3235423A401744A58E18FEE1 /* santa_storm_fr.m4a in Resources */,
 				3F5B9CECD30CE8829404E94F /* pow.png in Resources */,
 				7AE2887A33DDF6D62E87C5AE /* sapin.png in Resources */,
 				D2F36D922E06FC6B2526A1B6 /* score.png in Resources */,
