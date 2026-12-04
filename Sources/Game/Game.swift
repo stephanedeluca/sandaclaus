@@ -461,8 +461,8 @@ final class Game: MovingObjectCollision {
         if let chimney {
             casters.append(SIMD4<Float>(chimney.p.x, chimney.p.y, chimney.p.z + 0.18, 0.24))
         }
-        casters.append(SIMD4<Float>(-0.3, 0.9, -0.45, 0.20)) // snowman
-        casters.append(SIMD4<Float>(0.35, 0.70, -0.55, 0.22)) // tree
+        casters.append(SIMD4<Float>(-0.14, 0.24, -0.68, 0.16)) // 3D snowman
+        casters.append(SIMD4<Float>(0.42, 0.22, -0.62, 0.20))  // 3D Christmas tree
         for gift in Gift.gifts where gift.state != .dead && gift.state != .ejectLaterOn {
             casters.append(SIMD4<Float>(gift.p.x, gift.p.y, gift.p.z, 0.11))
         }
@@ -502,21 +502,9 @@ final class Game: MovingObjectCollision {
         chimney?.draw(renderer: renderer)
         renderer.lightingEnabled = false
 
-        // Snowman & Christmas tree
-        let propScale: Float = 0.6
-        renderer.pushMatrix()
-        renderer.translate(-0.3, 0.9, -0.4)
-        renderer.rotate(degrees: 8, axis: .axisY)
-        renderer.scale(propScale)
-        renderer.drawQuadXZ(texture: textureBonhomme)
-        renderer.popMatrix()
-
-        renderer.pushMatrix()
-        renderer.translate(0.35, 0.70, -0.53)
-        renderer.rotate(degrees: -7, axis: .axisY)
-        renderer.scale(propScale)
-        renderer.drawQuadXZ(texture: textureTree)
-        renderer.popMatrix()
+        // 3D Snowman & 3D Christmas Tree with blinking garlands
+        ChristmasProps3D.drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.87), scale: 0.95)
+        ChristmasProps3D.drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.87), time: screen.overallElapsed, scale: 1.0)
 
         // 2D foreground objects in 3D space
         renderer.setDepthTest(false)

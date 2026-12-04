@@ -64,6 +64,7 @@
 		2F494C7925A61E8240D61B91 /* FPSGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E14BA0E2DF67F1FB8FB6D0 /* Sources/App/FPSGraphView.swift */; };
 		CA35457CA3E4C1625CEC794A /* CelestialLighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = FADD530C4E180AACC1DA26AA /* Sources/App/CelestialLighting.swift */; };
 		A1B2C3D4E5F60123456789AB /* ParisRooftops.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AA /* ParisRooftops.swift */; };
+		B2C3D4E5F60123456789AC12 /* ChristmasProps3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60123456789AC11 /* ChristmasProps3D.swift */; };
 		C4A19E8271B44D398A1F0202 /* christmas_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0201 /* christmas_bg.png */; };
 /* End PBXBuildFile section */
 
@@ -83,6 +84,7 @@
 		4269C4F16435993944D25EB2 /* sdl.trunk.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sdl.trunk.png; path = Resources/sdl.trunk.png; sourceTree = "<group>"; };
 		4D3CEFC30FC6C1D7808D38DC /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Preferences.swift; path = Sources/Game/Preferences.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60123456789AA /* ParisRooftops.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ParisRooftops.swift; path = Sources/Game/ParisRooftops.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60123456789AC11 /* ChristmasProps3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChristmasProps3D.swift; path = Sources/Game/ChristmasProps3D.swift; sourceTree = "<group>"; };
 		4F4CBC9082770B7F2559D1EE /* Puppet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Puppet.swift; path = Sources/Game/Puppet.swift; sourceTree = "<group>"; };
 		4FDDF16C73936401B954C7C3 /* chimney.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = chimney.png; path = Resources/chimney.png; sourceTree = "<group>"; };
 		C4A19E8271B44D398A1F0201 /* christmas_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = christmas_bg.png; path = Resources/christmas_bg.png; sourceTree = "<group>"; };
@@ -159,6 +161,7 @@
 				EDFEA53EE515899D41FD1F60 /* Game.swift */,
 				C27A4BC573671B83CEC59C0C /* Gift.swift */,
 				A1B2C3D4E5F60123456789AA /* ParisRooftops.swift */,
+				B2C3D4E5F60123456789AC11 /* ChristmasProps3D.swift */,
 				4D3CEFC30FC6C1D7808D38DC /* Preferences.swift */,
 				4F4CBC9082770B7F2559D1EE /* Puppet.swift */,
 				D07541437DE67896D800D84E /* SnowFlake.swift */,
@@ -371,6 +374,7 @@
 				4DFBD19572865A9FCBF8651E /* Game.swift in Sources */,
 				62F4BA66AE92A1DB7C1F8846 /* Gift.swift in Sources */,
 				A1B2C3D4E5F60123456789AB /* ParisRooftops.swift in Sources */,
+				B2C3D4E5F60123456789AC12 /* ChristmasProps3D.swift in Sources */,
 				B35E79C9E2A792ABA91950F3 /* Preferences.swift in Sources */,
 				F5924EFF5EA5922916BE32FE /* Puppet.swift in Sources */,
 				C8E33263CEB5C9D48F6EEB71 /* SnowFlake.swift in Sources */,
