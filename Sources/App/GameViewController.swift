@@ -59,16 +59,25 @@ final class GameViewController: UIViewController {
         applyDebugModeState()
     }
 
+    private var appBuildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    }
+
+    private var appVersionSummary: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        return "v\(short) (build \(appBuildNumber))"
+    }
+
     private func applyDebugModeState() {
         fpsGraphView.isHidden = !isDebugMode
         Game.shared.debugMode = isDebugMode
         if isDebugMode {
-            debugToggleButton.setTitle("DBG ON", for: .normal)
+            debugToggleButton.setTitle("DBG ON · #\(appBuildNumber)", for: .normal)
             debugToggleButton.setTitleColor(.systemGreen, for: .normal)
             debugToggleButton.backgroundColor = UIColor(white: 0.05, alpha: 0.72)
             debugToggleButton.layer.borderColor = UIColor.systemGreen.withAlphaComponent(0.7).cgColor
         } else {
-            debugToggleButton.setTitle("DBG OFF", for: .normal)
+            debugToggleButton.setTitle("DBG OFF · #\(appBuildNumber)", for: .normal)
             debugToggleButton.setTitleColor(UIColor(white: 0.85, alpha: 0.9), for: .normal)
             debugToggleButton.backgroundColor = UIColor(white: 0.05, alpha: 0.45)
             debugToggleButton.layer.borderColor = UIColor(white: 0.5, alpha: 0.5).cgColor
@@ -82,7 +91,7 @@ final class GameViewController: UIViewController {
             let subtitle = String(format: NSLocalizedString("info_subtitle", comment: ""), Int(score), Int(bestScore))
             let menu = UIAlertController(
                 title: NSLocalizedString("info_title", comment: ""),
-                message: subtitle,
+                message: "\(subtitle)\n\(self.appVersionSummary)",
                 preferredStyle: .actionSheet
             )
 
