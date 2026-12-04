@@ -116,6 +116,8 @@ final class Game: MovingObjectCollision {
     var chimney: Chimney?
     var gamePaused: Bool = false
     var debugMode: Bool = true
+    var introCompleted: Bool = false
+    private var pendingInstructions: Bool = true
     var showDebugAxes: Bool = UserDefaults.standard.bool(forKey: "debugShowAxes3D") {
         didSet { UserDefaults.standard.set(showDebugAxes, forKey: "debugShowAxes3D") }
     }
@@ -261,10 +263,7 @@ final class Game: MovingObjectCollision {
             SnowFlake.initializePool()
             createPuppets()
 
-            if let bulb = Bulb.getFree() {
-                bulb.throwAsDynamicPanel(NSLocalizedString("instructions_body", comment: ""))
-                bulb.texture = textureTap
-            }
+            pendingInstructions = true
 
             screen.loadingTextureCompleted = true
             screen.loadingProgress = 1.0
@@ -273,6 +272,18 @@ final class Game: MovingObjectCollision {
         }
 
         screen.loadingProgress = Float(loadingStep) / 18.0
+    }
+
+    func notifyIntroCompleted() {
+        guard !introCompleted else { return }
+        introCompleted = true
+        if pendingInstructions {
+            pendingInstructions = false
+            if let bulb = Bulb.getFree() {
+                bulb.throwAsDynamicPanel(NSLocalizedString("instructions_body", comment: ""))
+                bulb.texture = textureTap
+            }
+        }
     }
 
     private func createPuppets() {

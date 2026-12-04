@@ -28,7 +28,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     private enum IntroState { case waiting, active, finished }
     private var introState: IntroState = .waiting
     private var introElapsed: Float = 0
-    private let introDuration: Float = 3.0
+    private let introDuration: Float = 5.5
     private let filteringFactor: Float = 0.12
     private var lastTimestamp: CFTimeInterval?
     var onFrameDelta: ((CFTimeInterval) -> Void)?
@@ -163,7 +163,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         renderer.safeAreaBottomLogical = Float(safeAreaInsets.bottom) * pointsToLogical
         let g = accel.normalizedSafe()
 
-        if introState == .waiting && game.screen.page != .loading && (game.screen.state == .gameFadeIn || game.screen.state == .gameRuns) {
+        if introState == .waiting && game.screen.page != .loading && game.screen.state == .gameRuns {
             introState = .active
             introElapsed = 0
         }
@@ -195,6 +195,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
                 zoomScale = 1.0
                 touchYaw = 0
                 touchPitch = 0
+                game.notifyIntroCompleted()
             }
         } else {
             if !isOrbitingGlobe {
@@ -266,13 +267,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         let game = Game.shared
         if game.screen.page == .loading { return }
 
-        if introState == .active {
-            introState = .finished
-            zoomScale = 1.0
-            touchYaw = 0
-            touchPitch = 0
-            return
-        }
+        if introState == .active { return }
 
         if game.gameWaitForTap != nil {
             game.clearWaitForTap()
