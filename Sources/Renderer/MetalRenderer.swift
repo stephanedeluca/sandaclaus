@@ -227,8 +227,10 @@ final class MetalRenderer {
                 discard_fragment();
             }
 
-            float fresnel = 0.03 + 0.97 * pow(1.0 - ndotv, 3.6);
-            float rimGlow = pow(1.0 - ndotv, 5.2) * 0.95;
+            float fresnel = 0.02 + 0.98 * pow(1.0 - ndotv, 4.2);
+            // Real glass double-rim: crisp bright outer edge + subtle dark total-internal-reflection band
+            float outerRim = pow(1.0 - ndotv, 6.5) * 1.10;
+            float tirDark = smoothstep(0.05, 0.16, ndotv) * smoothstep(0.30, 0.16, ndotv) * 0.18;
             float3 R = reflect(-V, N);
 
             float horizon = smoothstep(-0.25, 0.25, R.y);
@@ -237,7 +239,6 @@ final class MetalRenderer {
             float3 envColor = mix(lowerEnv, upperEnv, horizon);
 
             if (uniforms.useTexture != 0) {
-                // Convex spherical mirror reflection: inverted & warped so it visibly glides over the glass
                 float rLen = length(R.xy);
                 float2 reflDir = rLen > 1e-4 ? (R.xy / rLen) : float2(0.0, 0.0);
                 float theta = acos(clamp(R.z, -1.0, 1.0));
@@ -248,28 +249,30 @@ final class MetalRenderer {
                 envColor = mix(envColor, texEnv, 0.85);
             }
 
-            float winU = (R.x + 0.36) * 2.2;
-            float winV = (R.y - 0.42) * 2.2;
-            float inWin = step(-0.55, winU) * step(winU, 0.55) * step(-0.55, winV) * step(winV, 0.55);
-            float paneCross = smoothstep(0.04, 0.08, abs(winU)) * smoothstep(0.04, 0.08, abs(winV));
-            float windowMask = inWin * paneCross * smoothstep(0.15, 0.7, R.z);
+            // Smooth curved glass softbox / window reflection (anti-aliased, no hard step)
+            float winU = (R.x + 0.36) * 2.1;
+            float winV = (R.y - 0.44) * 2.1;
+            float inWin = smoothstep(0.56, 0.46, abs(winU)) * smoothstep(0.56, 0.46, abs(winV));
+            float paneCross = smoothstep(0.03, 0.09, abs(winU)) * smoothstep(0.03, 0.09, abs(winV));
+            float windowMask = inWin * paneCross * smoothstep(0.18, 0.68, R.z) * 0.55;
 
+            // Razor-sharp optical glass specular highlights (no wide plastic sheen)
             float3 L1 = normalize(uniforms.lightDir.xyz);
             float3 H1 = normalize(L1 + V);
-            float glint1 = pow(saturate(dot(N, H1)), 280.0) * 1.05;
-            float sheen1 = pow(saturate(dot(N, H1)), 36.0) * 0.20;
+            float ndoth1 = saturate(dot(N, H1));
+            float glint1 = pow(ndoth1, 900.0) * 1.6 + smoothstep(0.996, 0.9992, ndoth1) * 0.85;
 
             float3 L2 = normalize(float3(-L1.x * 0.8, -L1.y * 0.5, L1.z));
             float3 H2 = normalize(L2 + V);
-            float glint2 = pow(saturate(dot(N, H2)), 90.0) * 0.26;
+            float glint2 = pow(saturate(dot(N, H2)), 700.0) * 0.45;
 
-            float3 glassColor = envColor * (0.20 + fresnel * 0.95)
-                              + float3(0.82, 0.93, 1.0) * (rimGlow * 0.80)
-                              + float3(0.96, 0.99, 1.0) * (windowMask * (0.35 + 0.45 * fresnel))
-                              + float3(1.0, 0.99, 0.97) * (glint1 + sheen1 + glint2);
+            float3 glassColor = envColor * (0.16 + fresnel * 0.90) * (1.0 - tirDark)
+                              + float3(0.84, 0.94, 1.0) * (outerRim * 0.85)
+                              + float3(0.96, 0.99, 1.0) * (windowMask * (0.30 + 0.55 * fresnel))
+                              + uniforms.lightColor.rgb * (glint1 + glint2);
 
             float reflLum = dot(envColor, float3(0.299, 0.587, 0.114));
-            float alpha = saturate(0.02 + fresnel * 0.50 + rimGlow * 0.55 + reflLum * 0.18 + windowMask * 0.35 + glint1 + sheen1 + glint2);
+            float alpha = saturate(0.015 + fresnel * 0.44 + outerRim * 0.65 + tirDark + reflLum * 0.14 + windowMask * 0.38 + glint1 + glint2);
             return float4(glassColor, alpha * baseColor.a);
         }
 
