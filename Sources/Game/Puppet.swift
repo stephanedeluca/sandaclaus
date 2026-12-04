@@ -40,6 +40,13 @@ final class PuppetPhysicsSettings {
         self.fingerPower = ud.object(forKey: Keys.fingerPower) as? Float ?? 3.2
         self.maxSpeed = ud.object(forKey: Keys.maxSpeed) as? Float ?? 2.4
     }
+
+    func resetToDefaults() {
+        damping = 0.988
+        gravityScale = 0.18
+        fingerPower = 3.2
+        maxSpeed = 2.4
+    }
 }
 
 enum PuppetNodeID: Int, Hashable {

@@ -23,6 +23,8 @@ final class FPSGraphView: UIView {
     private let timeLabel = UILabel()
     private let timeSlider = UISlider()
     private let autoButton = UIButton(type: .system)
+    private let physicsHeaderLabel = UILabel()
+    private let razButton = UIButton(type: .system)
 
     private var dampLabel = UILabel()
     private var dampSlider = UISlider()
@@ -127,6 +129,19 @@ final class FPSGraphView: UIView {
         addSubview(timeSlider)
 
         let cfg = PuppetPhysicsSettings.shared
+        physicsHeaderLabel.font = UIFont.systemFont(ofSize: 9, weight: .semibold)
+        physicsHeaderLabel.textColor = UIColor(white: 0.72, alpha: 1)
+        physicsHeaderLabel.text = "Physique Puppet"
+        physicsHeaderLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(physicsHeaderLabel)
+
+        razButton.setTitle("RAZ", for: .normal)
+        razButton.titleLabel?.font = UIFont.systemFont(ofSize: 9.5, weight: .bold)
+        razButton.setTitleColor(.systemRed, for: .normal)
+        razButton.addTarget(self, action: #selector(razTapped), for: .touchUpInside)
+        razButton.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(razButton)
+
         dampLabel = makeMiniLabel()
         dampLabel.text = String(format: "Damp %.3f", cfg.damping)
         dampSlider = makeMiniSlider(min: 0.90, max: 0.999, value: cfg.damping, tint: .systemTeal, action: #selector(physicsSliderChanged))
@@ -166,7 +181,13 @@ final class FPSGraphView: UIView {
             timeSlider.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
             timeSlider.heightAnchor.constraint(equalToConstant: 18),
 
-            dampLabel.topAnchor.constraint(equalTo: timeSlider.bottomAnchor, constant: 3),
+            physicsHeaderLabel.topAnchor.constraint(equalTo: timeSlider.bottomAnchor, constant: 4),
+            physicsHeaderLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+
+            razButton.centerYAnchor.constraint(equalTo: physicsHeaderLabel.centerYAnchor),
+            razButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+
+            dampLabel.topAnchor.constraint(equalTo: physicsHeaderLabel.bottomAnchor, constant: 4),
             dampLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             dampLabel.widthAnchor.constraint(equalToConstant: 66),
             dampSlider.centerYAnchor.constraint(equalTo: dampLabel.centerYAnchor),
@@ -246,6 +267,19 @@ final class FPSGraphView: UIView {
         cfg.fingerPower = fingerSlider.value
         cfg.maxSpeed = speedSlider.value
 
+        dampLabel.text = String(format: "Damp %.3f", cfg.damping)
+        gravLabel.text = String(format: "Grav %.2f", cfg.gravityScale)
+        fingerLabel.text = String(format: "Doigt %.1f", cfg.fingerPower)
+        speedLabel.text = String(format: "Vmax %.1f", cfg.maxSpeed)
+    }
+
+    @objc private func razTapped() {
+        let cfg = PuppetPhysicsSettings.shared
+        cfg.resetToDefaults()
+        dampSlider.value = cfg.damping
+        gravSlider.value = cfg.gravityScale
+        fingerSlider.value = cfg.fingerPower
+        speedSlider.value = cfg.maxSpeed
         dampLabel.text = String(format: "Damp %.3f", cfg.damping)
         gravLabel.text = String(format: "Grav %.2f", cfg.gravityScale)
         fingerLabel.text = String(format: "Doigt %.1f", cfg.fingerPower)
