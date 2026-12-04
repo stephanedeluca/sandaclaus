@@ -436,22 +436,12 @@ final class Game: MovingObjectCollision {
         let axis = g.normalizedSafe()
         let parallaxAngle = 0.5 * asinf(max(-1, min(1, axis.x))) * 180.0 / Float.pi
         renderer.rotate(degrees: parallaxAngle, axis: .axisZ)
+        renderer.globeClipRadius = (skybox?.radius ?? (screen.sphere * 1.04)) * 0.995
 
-        // Draw background skybox without writing to depth buffer so it never occludes interior 3D objects
+        // Keep lighting/glass/depth off for Sun/Moon sky pass; background is already rendered by christmas_bg
         renderer.lightingEnabled = false
         renderer.glassEffect = false
         renderer.setDepthTest(false)
-        // SkyBox background tinted by day/night celestial state
-        if let skybox {
-            renderer.setBlendMode(.disabled)
-            let skyTint = celestialIsDaylight ? SIMD3<Float>(1, 1, 1) : SIMD3<Float>(0.38, 0.46, 0.72)
-            renderer.setColor(skyTint.x, skyTint.y, skyTint.z, 1)
-            renderer.pushMatrix()
-            renderer.scale(skybox.radius)
-            renderer.drawTriangles(skybox.triangleVertices, texture: skybox.texture)
-            renderer.popMatrix()
-            renderer.setColor(1, 1, 1, 1)
-        }
 
         // Visible Sun or Moon at its real sky position using dedicated celestialMode shader
         renderer.setBlendMode(.alpha)
@@ -546,6 +536,7 @@ final class Game: MovingObjectCollision {
         }
 
         renderer.popMatrix() // parallax
+        renderer.globeClipRadius = 0
 
         // Glass snow-globe shell overlay (spherical environment reflective mapping + Fresnel + curved window + glints)
         if let skybox {
@@ -555,7 +546,7 @@ final class Game: MovingObjectCollision {
             renderer.setColor(1, 1, 1, 1)
             renderer.pushMatrix()
             renderer.scale(skybox.radius)
-            renderer.drawTriangles(skybox.triangleVertices, texture: textureLandscape, repeatWrap: true)
+            renderer.drawTriangles(skybox.triangleVertices, texture: textureBackdrop ?? textureLandscape, repeatWrap: true)
             renderer.popMatrix()
             renderer.glassEffect = false
         }

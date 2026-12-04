@@ -28,6 +28,8 @@ struct Uniforms {
     int shadowCatcher;
     int celestialMode;      // 0 = off, 1 = Sun, 2 = Moon
     float moonPhase;        // 0..1
+    float4 globeCenter;     // view-space center of the snow globe
+    float globeClipRadius;  // > 0 to clip 3D fragments outside the sphere
 };
 
 struct ShadowUniforms {
@@ -87,6 +89,12 @@ fragment float4 fragment_main(
     texture2d<float> tex [[texture(0)]],
     sampler samp [[sampler(0)]]
 ) {
+    if (uniforms.globeClipRadius > 0.0 && uniforms.glassEffect == 0 && uniforms.celestialMode == 0) {
+        if (length(in.worldPos - uniforms.globeCenter.xyz) > uniforms.globeClipRadius) {
+            discard_fragment();
+        }
+    }
+
     float4 baseColor = in.color;
     if (uniforms.useTexture != 0) {
         baseColor *= tex.sample(samp, in.texCoord, bias(-0.5));
@@ -121,7 +129,7 @@ fragment float4 fragment_main(
                 acos(clamp(R.y, -1.0, 1.0)) / 3.14159265
             );
             float3 texEnv = tex.sample(samp, envUV).rgb;
-            envColor = mix(envColor, texEnv, 0.35);
+            envColor = mix(envColor, texEnv, 0.65);
         }
 
         // 2) Curved 4-pane studio window reflection in upper-left of R

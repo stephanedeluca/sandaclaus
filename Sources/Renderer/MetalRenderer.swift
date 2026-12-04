@@ -32,6 +32,8 @@ private struct ShaderUniforms {
     var shadowCatcher: Int32
     var celestialMode: Int32 = 0
     var moonPhase: Float = 0.5
+    var globeCenter: SIMD4<Float> = .zero
+    var globeClipRadius: Float = 0
 }
 
 private struct ShadowUniforms {
@@ -86,6 +88,7 @@ final class MetalRenderer {
     var shadowCatcher: Bool = false
     var celestialMode: Int32 = 0
     var moonPhase: Float = 0.5
+    var globeClipRadius: Float = 0
     var shadowCastersWorld: [SIMD4<Float>] = []
     var cameraWorldPos: SIMD3<Float> = SIMD3<Float>(0, -1.7, 0)
     var lightDirection: SIMD3<Float> = SIMD3<Float>(0.45, -0.75, 0.85).normalizedSafe()
@@ -142,6 +145,8 @@ final class MetalRenderer {
         int shadowCatcher;
         int celestialMode;
         float moonPhase;
+        float4 globeCenter;
+        float globeClipRadius;
     };
 
     struct ShadowUniforms {
@@ -200,6 +205,12 @@ final class MetalRenderer {
         texture2d<float> tex [[texture(0)]],
         sampler samp [[sampler(0)]]
     ) {
+        if (uniforms.globeClipRadius > 0.0 && uniforms.glassEffect == 0 && uniforms.celestialMode == 0) {
+            if (length(in.worldPos - uniforms.globeCenter.xyz) > uniforms.globeClipRadius) {
+                discard_fragment();
+            }
+        }
+
         float4 baseColor = in.color;
         if (uniforms.useTexture != 0) {
             baseColor *= tex.sample(samp, in.texCoord, bias(-0.5));
@@ -228,7 +239,7 @@ final class MetalRenderer {
                     acos(clamp(R.y, -1.0, 1.0)) / 3.14159265
                 );
                 float3 texEnv = tex.sample(samp, envUV).rgb;
-                envColor = mix(envColor, texEnv, 0.35);
+                envColor = mix(envColor, texEnv, 0.65);
             }
 
             float winU = (R.x + 0.38) * 2.2;
@@ -569,6 +580,7 @@ final class MetalRenderer {
         guard let encoder, !vertices.isEmpty else { return }
 
         let viewLight = viewMatrix * SIMD4<Float>(lightDirection.x, lightDirection.y, lightDirection.z, 0)
+        let viewGlobeCenter = viewMatrix * SIMD4<Float>(0, 0, 0, 1)
         var uniforms = ShaderUniforms(
             mvpMatrix: projectionMatrix * modelViewMatrix,
             modelMatrix: modelViewMatrix,
@@ -584,7 +596,9 @@ final class MetalRenderer {
             glassEffect: glassEffect ? 1 : 0,
             shadowCatcher: shadowCatcher ? 1 : 0,
             celestialMode: celestialMode,
-            moonPhase: moonPhase
+            moonPhase: moonPhase,
+            globeCenter: viewGlobeCenter,
+            globeClipRadius: globeClipRadius
         )
 
         var shadowUniforms = ShadowUniforms()
