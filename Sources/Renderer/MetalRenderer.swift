@@ -370,21 +370,52 @@ final class MetalRenderer {
         }
 
         if (uniforms.lightingEnabled != 0) {
+            // Tangent-space normal mapping: height-derived bump for textured meshes (Chimney bricks, Gifts),
+            // and procedural micro-relief normal map for untextured 3D geometry (tiles, stone, snow).
+            float3 Nm = N;
+            if (uniforms.useTexture != 0) {
+                float3 dp1 = dfdx(in.worldPos);
+                float3 dp2 = dfdy(in.worldPos);
+                float2 duv1 = dfdx(in.texCoord);
+                float2 duv2 = dfdy(in.texCoord);
+                float3 dp2perp = cross(dp2, N);
+                float3 dp1perp = cross(N, dp1);
+                float3 T = dp2perp * duv1.x + dp1perp * duv2.x;
+                float3 B = dp2perp * duv1.y + dp1perp * duv2.y;
+                float invmax = rsqrt(max(dot(T, T), dot(B, B)) + 1e-8);
+                float eps = 0.004;
+                float hC = dot(tex.sample(samp, in.texCoord).rgb, float3(0.299, 0.587, 0.114));
+                float hU = dot(tex.sample(samp, in.texCoord + float2(eps, 0.0)).rgb, float3(0.299, 0.587, 0.114));
+                float hV = dot(tex.sample(samp, in.texCoord + float2(0.0, eps)).rgb, float3(0.299, 0.587, 0.114));
+                float bumpStrength = 2.8;
+                float dHdU = (hU - hC) * bumpStrength;
+                float dHdV = (hV - hC) * bumpStrength;
+                Nm = normalize(N - (T * dHdU + B * dHdV) * invmax);
+            } else {
+                float3 wp = (uniforms.invViewMatrix * float4(in.worldPos, 1.0)).xyz * 38.0;
+                float3 grad = float3(
+                    cos(wp.x) * sin(wp.y) * 0.12,
+                    cos(wp.y) * sin(wp.z) * 0.12,
+                    cos(wp.z) * sin(wp.x) * 0.12
+                );
+                Nm = normalize(N + grad - N * dot(grad, N));
+            }
+
             float3 L = normalize(uniforms.lightDir.xyz);
             float3 H = normalize(L + V);
 
             float sh = rayTraceSoftShadow(in.worldPos + N * 0.03, L, shadows);
-            float diff = saturate(dot(N, L)) * sh;
-            float hemi = N.z * 0.5 + 0.5;
+            float diff = saturate(dot(Nm, L)) * sh;
+            float hemi = Nm.z * 0.5 + 0.5;
             float3 ambient = mix(float3(0.42, 0.46, 0.55), float3(0.68, 0.74, 0.84), hemi) * uniforms.ambientTint.rgb * (0.42 + 0.58 * sh);
             float3 diffuse = uniforms.lightColor.rgb * (diff * 0.92);
 
-            float spec = pow(saturate(dot(N, H)), uniforms.shininess) * uniforms.specularStrength * sh;
+            float spec = pow(saturate(dot(Nm, H)), uniforms.shininess) * uniforms.specularStrength * sh;
             // Secondary studio specular so glossy gifts always sparkle even when Sun/Moon is low
             float3 studioDir = normalize((float4(normalize(float3(-0.4, -0.75, 0.7)), 0.0) * uniforms.invViewMatrix).xyz);
             float3 studioHalf = normalize(studioDir + V);
-            float studioSpec = pow(saturate(dot(N, studioHalf)), uniforms.shininess * 0.85) * (uniforms.specularStrength * 0.65);
-            float rim = pow(1.0 - saturate(abs(dot(N, V))), 2.5) * 0.25;
+            float studioSpec = pow(saturate(dot(Nm, studioHalf)), uniforms.shininess * 0.85) * (uniforms.specularStrength * 0.65);
+            float rim = pow(1.0 - saturate(abs(dot(Nm, V))), 2.5) * 0.25;
 
             float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec;
             return float4(lit, baseColor.a);
