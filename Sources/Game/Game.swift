@@ -547,9 +547,16 @@ final class Game: MovingObjectCollision {
         Gift.drawTransparent(renderer: renderer, game: self)
 
         renderer.setBlendMode(.premultiplied)
+        let cam = renderer.cameraWorldPos
+        let camYawDeg = atan2f(cam.x, -cam.y) * 180.0 / Float.pi
+        let camPitchDeg = atan2f(cam.z, hypotf(cam.x, cam.y)) * 180.0 / Float.pi
+        renderer.pushMatrix()
+        renderer.rotate(degrees: camYawDeg - parallaxAngle, axis: .axisZ)
+        renderer.rotate(degrees: -camPitchDeg, axis: .axisX)
         for puppet in puppets {
             puppet.draw(renderer: renderer)
         }
+        renderer.popMatrix()
 
         renderer.setDepthTest(false)
         SnowFlake.drawAll(renderer: renderer)
