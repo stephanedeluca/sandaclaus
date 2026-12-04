@@ -620,10 +620,10 @@ final class Puppet {
 
         if let chest = nodes[.chest] {
             let toTarget = wanderTarget - chest.p.p
-            chest.p.s += (toTarget * 1.9 + SIMD3<Float>(0, 0, 0.55)) * life * dt
+            chest.p.s += (toTarget * 1.9 + SIMD3<Float>(0, 0, 0.18)) * life * dt
         }
         if let head = nodes[.head] {
-            head.p.s += SIMD3<Float>(sinf(lifeTime * 1.8) * 0.65, 0, cosf(lifeTime * 2.2) * 0.55 + 0.42) * life * dt
+            head.p.s += SIMD3<Float>(sinf(lifeTime * 1.8) * 0.65, 0, cosf(lifeTime * 2.2) * 0.55 + 0.12) * life * dt
         }
         if let leftHand = nodes[.lforearm] {
             leftHand.p.s += SIMD3<Float>(cosf(lifeTime * 2.6) * 1.35, 0, sinf(lifeTime * 3.2) * 1.55) * life * dt

@@ -148,23 +148,23 @@ final class FPSGraphView: UIView {
 
         dampLabel = makeMiniLabel()
         dampLabel.text = String(format: "Damp %.3f", cfg.damping)
-        dampSlider = makeMiniSlider(min: 0.90, max: 0.999, value: cfg.damping, tint: .systemTeal, action: #selector(physicsSliderChanged))
+        dampSlider = makeMiniSlider(min: 0.75, max: 0.995, value: cfg.damping, tint: .systemTeal, action: #selector(physicsSliderChanged))
 
         gravLabel = makeMiniLabel()
         gravLabel.text = String(format: "Grav %.2f", cfg.gravityScale)
-        gravSlider = makeMiniSlider(min: 0.0, max: 0.80, value: cfg.gravityScale, tint: .systemMint, action: #selector(physicsSliderChanged))
+        gravSlider = makeMiniSlider(min: 0.0, max: 2.50, value: cfg.gravityScale, tint: .systemMint, action: #selector(physicsSliderChanged))
 
         fingerLabel = makeMiniLabel()
         fingerLabel.text = String(format: "Doigt %.1f", cfg.fingerPower)
-        fingerSlider = makeMiniSlider(min: 0.5, max: 8.0, value: cfg.fingerPower, tint: .systemPink, action: #selector(physicsSliderChanged))
+        fingerSlider = makeMiniSlider(min: 0.5, max: 10.0, value: cfg.fingerPower, tint: .systemPink, action: #selector(physicsSliderChanged))
 
         speedLabel = makeMiniLabel()
         speedLabel.text = String(format: "Vmax %.1f", cfg.maxSpeed)
-        speedSlider = makeMiniSlider(min: 0.6, max: 5.0, value: cfg.maxSpeed, tint: .systemYellow, action: #selector(physicsSliderChanged))
+        speedSlider = makeMiniSlider(min: 0.5, max: 6.0, value: cfg.maxSpeed, tint: .systemYellow, action: #selector(physicsSliderChanged))
 
         lifeLabel = makeMiniLabel()
         lifeLabel.text = String(format: "Vie %.1f", cfg.autonomousLife)
-        lifeSlider = makeMiniSlider(min: 0.0, max: 3.0, value: cfg.autonomousLife, tint: .systemOrange, action: #selector(physicsSliderChanged))
+        lifeSlider = makeMiniSlider(min: 0.0, max: 5.0, value: cfg.autonomousLife, tint: .systemOrange, action: #selector(physicsSliderChanged))
 
         for v in [dampLabel, dampSlider, gravLabel, gravSlider, fingerLabel, fingerSlider, speedLabel, speedSlider, lifeLabel, lifeSlider] {
             addSubview(v)
