@@ -441,7 +441,8 @@ final class MetalRenderer {
                 float3 envCol = envSky * 0.55 + float3(1.0, 0.97, 0.90) * (winRefl * 0.85);
                 float fresnel = 0.10 + 0.52 * pow(1.0 - saturate(dot(Nm, V)), 2.5);
                 float3 foilTint = mix(float3(1.0), baseColor.rgb * 1.25, 0.48);
-                envGloss = envCol * foilTint * fresnel + float3(1.0, 0.98, 0.94) * (broadSpec + broadStudio);
+                float3 emission = baseColor.rgb * 0.28;
+                envGloss = envCol * foilTint * fresnel + float3(1.0, 0.98, 0.94) * (broadSpec + broadStudio) + emission;
             }
 
             float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec + envGloss;
