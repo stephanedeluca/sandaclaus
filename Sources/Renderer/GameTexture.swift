@@ -41,4 +41,22 @@ final class GameTexture {
             return nil
         }
     }
+
+    init?(cgImage: CGImage, device: MTLDevice) {
+        let loader = MTKTextureLoader(device: device)
+        let options: [MTKTextureLoader.Option: Any] = [
+            .SRGB: false,
+            .origin: MTKTextureLoader.Origin.topLeft,
+            .generateMipmaps: true,
+        ]
+        do {
+            let texture = try loader.newTexture(cgImage: cgImage, options: options)
+            self.mtlTexture = texture
+            self.pixelsWide = texture.width
+            self.pixelsHigh = texture.height
+        } catch {
+            print("GameTexture: failed to create texture from CGImage: \(error)")
+            return nil
+        }
+    }
 }

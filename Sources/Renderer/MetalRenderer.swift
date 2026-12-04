@@ -428,7 +428,23 @@ final class MetalRenderer {
             float studioSpec = pow(saturate(dot(Nm, studioHalf)), uniforms.shininess * 0.85) * (uniforms.specularStrength * 0.65);
             float rim = pow(1.0 - saturate(abs(dot(Nm, V))), 2.5) * 0.25;
 
-            float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec;
+            float3 envGloss = float3(0.0);
+            if (uniforms.specularStrength > 0.8) {
+                // Broad satin sheen + crisp metallic foil environment reflection (for gifts & ribbons)
+                float broadSpec = pow(saturate(dot(Nm, H)), 14.0) * 0.36 * sh;
+                float broadStudio = pow(saturate(dot(Nm, studioHalf)), 12.0) * 0.28;
+                float3 R = reflect(-V, Nm);
+                float3 Rw = normalize((uniforms.invViewMatrix * float4(R, 0.0)).xyz);
+                float skyT = smoothstep(-0.25, 0.45, Rw.z);
+                float3 envSky = mix(float3(0.55, 0.65, 0.78), float3(0.18, 0.30, 0.56), skyT);
+                float winRefl = smoothstep(0.55, 0.32, abs(Rw.x + 0.32)) * smoothstep(0.55, 0.32, abs(Rw.z - 0.48)) * smoothstep(0.0, 0.5, -Rw.y);
+                float3 envCol = envSky * 0.55 + float3(1.0, 0.97, 0.90) * (winRefl * 0.85);
+                float fresnel = 0.10 + 0.52 * pow(1.0 - saturate(dot(Nm, V)), 2.5);
+                float3 foilTint = mix(float3(1.0), baseColor.rgb * 1.25, 0.48);
+                envGloss = envCol * foilTint * fresnel + float3(1.0, 0.98, 0.94) * (broadSpec + broadStudio);
+            }
+
+            float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec + envGloss;
             return float4(lit, baseColor.a);
         }
 

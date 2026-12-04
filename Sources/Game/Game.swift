@@ -251,6 +251,7 @@ final class Game: MovingObjectCollision {
         default:
             skybox?.texture = textureLandscape
             Gift.texture = textureGift1
+            Gift.createTextures(device: device)
             Bulb.classTexture = texturePow
             SnowFlake.texture = textureSnowflake
             Chimney.texture = textureChimney
