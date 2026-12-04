@@ -33,6 +33,7 @@
 "settings_title" = "Settings";
 "settings_voice_volume" = "Voice Volume";
 "settings_music_volume" = "Music Volume";
+"settings_music_apple_note" = "Apple Music uses the iOS system volume. Switch to Game Music in the menu to adjust music volume separately.";
 "settings_reset" = "Reset";
 "info_close" = "Close";
 "info_next_track" = "Next Track ⏭";

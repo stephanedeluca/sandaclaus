@@ -271,12 +271,23 @@ private final class AudioSettingsViewController: UIViewController {
         musicValueLabel.textColor = .secondaryLabel
         musicValueLabel.translatesAutoresizingMaskIntoConstraints = false
 
+        let isAppleMusic = SoundManager.shared.isAppleMusicActive
         musicSlider.minimumValue = 0
         musicSlider.maximumValue = 1
         musicSlider.value = SoundManager.shared.musicVolume
         musicSlider.tintColor = .systemGreen
+        musicSlider.isEnabled = !isAppleMusic
+        musicSlider.alpha = isAppleMusic ? 0.45 : 1.0
         musicSlider.addTarget(self, action: #selector(musicChanged), for: .valueChanged)
         musicSlider.translatesAutoresizingMaskIntoConstraints = false
+
+        let appleMusicNote = UILabel()
+        appleMusicNote.text = NSLocalizedString("settings_music_apple_note", comment: "")
+        appleMusicNote.font = .systemFont(ofSize: 12, weight: .regular)
+        appleMusicNote.textColor = .secondaryLabel
+        appleMusicNote.numberOfLines = 0
+        appleMusicNote.isHidden = !isAppleMusic
+        appleMusicNote.translatesAutoresizingMaskIntoConstraints = false
 
         let resetButton = UIButton(type: .system)
         resetButton.setTitle(NSLocalizedString("settings_reset", comment: ""), for: .normal)
@@ -285,7 +296,7 @@ private final class AudioSettingsViewController: UIViewController {
         resetButton.addTarget(self, action: #selector(resetTapped), for: .touchUpInside)
         resetButton.translatesAutoresizingMaskIntoConstraints = false
 
-        for v in [titleLabel, closeButton, voiceTitle, voiceValueLabel, voiceSlider, musicTitle, musicValueLabel, musicSlider, resetButton] {
+        for v in [titleLabel, closeButton, voiceTitle, voiceValueLabel, voiceSlider, musicTitle, musicValueLabel, musicSlider, appleMusicNote, resetButton] {
             view.addSubview(v)
         }
 
@@ -314,7 +325,11 @@ private final class AudioSettingsViewController: UIViewController {
             musicSlider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
             musicSlider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
 
-            resetButton.topAnchor.constraint(equalTo: musicSlider.bottomAnchor, constant: 28),
+            appleMusicNote.topAnchor.constraint(equalTo: musicSlider.bottomAnchor, constant: 8),
+            appleMusicNote.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            appleMusicNote.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            resetButton.topAnchor.constraint(equalTo: isAppleMusic ? appleMusicNote.bottomAnchor : musicSlider.bottomAnchor, constant: 24),
             resetButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
         ])
 

@@ -96,8 +96,8 @@ final class SoundManager: @unchecked Sendable {
             audioQueue.async { [self] in
                 if !usingAppleMusic && sourceMode != .off && !isMuted {
                     let target = (santaVoicePlayer?.isPlaying == true) ? (clamped * 0.28) : clamped
-                    songGameplay?.volume = target
-                    songPages?.volume = target
+                    songGameplay?.setVolume(target, fadeDuration: 0.05)
+                    songPages?.setVolume(target, fadeDuration: 0.05)
                 }
             }
         }
@@ -331,6 +331,10 @@ final class SoundManager: @unchecked Sendable {
     }
 
     // MARK: - User Music Controls
+
+    var isAppleMusicActive: Bool {
+        sourceMode == .appleMusic && usingAppleMusic
+    }
 
     @MainActor
     var isAppleMusicPlaying: Bool {
