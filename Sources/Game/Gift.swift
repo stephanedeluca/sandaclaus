@@ -85,6 +85,8 @@ final class Gift: MovingObject {
     var type: Float = 0
     var styleIndex: Int = 0
     var collidePuppet: Float = 0
+    private var stillTimer: Float = 0
+    private var lastCheckPos: SIMD3<Float> = .zero
 
     static func initializePool() {
         guard gifts.isEmpty else { return }
@@ -125,6 +127,21 @@ final class Gift: MovingObject {
         stateLifetime -= dt
         collidePuppet = max(0, collidePuppet - dt)
 
+        if state == .ejection || state == .free {
+            if simd_length(p - lastCheckPos) < 0.035 {
+                stillTimer += dt
+                if stillTimer >= 0.5 {
+                    switchState(.dying, game: game)
+                    stateLifetime = 0.35
+                    stateLifetimeOriginal = 0.35
+                    return
+                }
+            } else {
+                stillTimer = 0
+                lastCheckPos = p
+            }
+        }
+
         if stateLifetime <= 0 {
             stateLifetime = 0
             switch state {
@@ -156,6 +173,8 @@ final class Gift: MovingObject {
 
         p = origin
         s = SIMD3<Float>(Float.random(in: 0..<1) * 0.6, 0, 3.2)
+        stillTimer = 0
+        lastCheckPos = origin
 
         rf = 0
         rs = 12.0 * (-0.5 + Float.random(in: 0..<1))
