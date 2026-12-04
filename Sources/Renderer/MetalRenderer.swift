@@ -229,20 +229,16 @@ final class MetalRenderer {
                 discard_fragment();
             }
 
-            float fresnel = 0.08 + 0.92 * pow(1.0 - ndotv, 2.8);
-            float outerRim = pow(1.0 - ndotv, 5.5) * 1.15;
-            float tirDark = smoothstep(0.04, 0.14, ndotv) * smoothstep(0.26, 0.14, ndotv) * 0.22;
+            float fresnel = pow(1.0 - ndotv, 3.8);
+            float outerRim = pow(1.0 - ndotv, 6.0) * 1.10;
+            float tirDark = smoothstep(0.04, 0.14, ndotv) * smoothstep(0.24, 0.14, ndotv) * 0.16;
             float3 R = reflect(-V, N);
-            // Transform reflection vector into 3D world space so reflections move with phone tilt
             float3 Rw = normalize((uniforms.invViewMatrix * float4(R, 0.0)).xyz);
 
-            float horizon = smoothstep(-0.25, 0.25, Rw.z);
-            float3 lowerEnv = float3(0.45, 0.68, 0.90);
-            float3 upperEnv = float3(0.14, 0.28, 0.52);
-            float3 envColor = mix(lowerEnv, upperEnv, horizon);
-
+            // Project ONLY the brightest highlights (snow & warm bokeh lights) onto the glass -> zero center veil
+            float3 brightRefl = float3(0.0);
+            float reflHighlight = 0.0;
             if (uniforms.useTexture != 0) {
-                // Spherical convex mirror reflection in world space (X right, Z up, -Y toward viewer)
                 float2 rwXZ = float2(Rw.x, Rw.z);
                 float rLen = length(rwXZ);
                 float2 reflDir = rLen > 1e-4 ? (rwXZ / rLen) : float2(0.0, 0.0);
@@ -250,23 +246,27 @@ final class MetalRenderer {
                 float rWarp = sin(theta * 0.55);
                 float2 envUV = clamp(float2(0.5, 0.5) + reflDir * float2(-0.62, 0.52) * rWarp + float2(0.06, -0.04), 0.02, 0.98);
                 float3 rawTex = tex.sample(samp, envUV).rgb;
-                float3 texEnv = pow(max(rawTex, float3(0.0)), float3(0.70)) * 1.85;
-                envColor = mix(envColor, texEnv, 0.88);
+                float luma = dot(rawTex, float3(0.299, 0.587, 0.114));
+                reflHighlight = smoothstep(0.42, 0.90, luma);
+                brightRefl = rawTex * (reflHighlight * 1.65);
             }
+
+            // Subtle icy sky sheen strictly near the rim (never in the center)
+            float horizon = smoothstep(-0.25, 0.25, Rw.z);
+            float3 rimTint = mix(float3(0.65, 0.82, 0.98), float3(0.30, 0.50, 0.82), horizon);
 
             // Curved glass softbox / window reflection anchored in 3D world space
             float winU = (Rw.x + 0.34) * 2.0;
             float winV = (Rw.z - 0.42) * 2.0;
             float inWin = smoothstep(0.58, 0.44, abs(winU)) * smoothstep(0.58, 0.44, abs(winV));
             float paneCross = smoothstep(0.03, 0.09, abs(winU)) * smoothstep(0.03, 0.09, abs(winV));
-            float windowMask = inWin * paneCross * smoothstep(0.10, 0.65, -Rw.y) * 0.72;
+            float windowMask = inWin * paneCross * smoothstep(0.10, 0.65, -Rw.y) * 0.65;
 
-            // Studio key light + rim light anchored in world space (transformed via cameraPos/lightDir or invView)
+            // Specular sparkles anchored in 3D world space
             float3 L1 = normalize(uniforms.lightDir.xyz);
             float3 H1 = normalize(L1 + V);
-            float sunGlint = pow(saturate(dot(N, H1)), 600.0) * 1.1;
+            float sunGlint = pow(saturate(dot(N, H1)), 650.0) * 1.2;
 
-            // World-space studio light (-0.48, -0.78, 0.62) -> view space via transpose(invViewMatrix) = viewMatrix
             float3 studioWorld = normalize(float3(-0.48, -0.78, 0.62));
             float3 studioL = normalize((float4(studioWorld, 0.0) * uniforms.invViewMatrix).xyz);
             float3 studioH = normalize(studioL + V);
@@ -278,14 +278,14 @@ final class MetalRenderer {
             float3 H2 = normalize(L2 + V);
             float rimSpark = pow(saturate(dot(N, H2)), 480.0) * 0.55;
 
-            float3 glassColor = envColor * (0.24 + fresnel * 0.95) * (1.0 - tirDark)
-                              + float3(0.86, 0.95, 1.0) * (outerRim * 0.90)
-                              + float3(0.98, 0.99, 1.0) * (windowMask * (0.45 + 0.45 * fresnel))
+            float3 glassColor = brightRefl * (0.35 + fresnel * 0.65)
+                              + rimTint * (fresnel * 0.48)
+                              + float3(0.88, 0.96, 1.0) * (outerRim * 0.85)
+                              + float3(0.98, 0.99, 1.0) * (windowMask * (0.40 + 0.45 * fresnel))
                               + float3(1.0, 0.99, 0.97) * (studioGlint + rimSpark)
                               + uniforms.lightColor.rgb * sunGlint;
 
-            float reflLum = dot(envColor, float3(0.299, 0.587, 0.114));
-            float alpha = saturate(0.06 + fresnel * 0.48 + outerRim * 0.68 + tirDark + reflLum * 0.22 + windowMask * 0.45 + studioGlint + sunGlint + rimSpark);
+            float alpha = saturate(reflHighlight * (0.28 + fresnel * 0.45) + fresnel * 0.36 + outerRim * 0.65 + tirDark + windowMask * 0.42 + studioGlint + sunGlint + rimSpark);
             return float4(glassColor, alpha * baseColor.a);
         }
 
