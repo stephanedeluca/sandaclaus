@@ -331,9 +331,11 @@ final class MetalRenderer {
             float sh = rayTraceSoftShadow(in.worldPos + N * 0.02, L, shadows);
             float distFromCenter = length(in.worldPos - uniforms.globeCenter.xyz);
             float edgeFade = smoothstep(uniforms.globeClipRadius, uniforms.globeClipRadius * 0.72, distFromCenter);
-            float3 snowBase = float3(0.86, 0.92, 0.99) * uniforms.ambientTint.rgb;
-            float3 snowLit = snowBase * (0.48 + 0.52 * sh) + uniforms.lightColor.rgb * (0.12 * sh);
-            return float4(snowLit, 0.62 * edgeFade * baseColor.a);
+            float3 shadowCol = float3(0.08, 0.12, 0.28) * uniforms.ambientTint.rgb;
+            float3 litCol = float3(0.92, 0.96, 1.0) * uniforms.ambientTint.rgb;
+            float3 snowLit = mix(shadowCol, litCol, sh);
+            float shadowAlpha = mix(0.78, 0.28, sh);
+            return float4(snowLit, shadowAlpha * edgeFade * baseColor.a);
         }
 
         if (uniforms.lightingEnabled != 0) {
@@ -343,7 +345,7 @@ final class MetalRenderer {
             float sh = rayTraceSoftShadow(in.worldPos + N * 0.03, L, shadows);
             float diff = saturate(dot(N, L)) * sh;
             float hemi = N.z * 0.5 + 0.5;
-            float3 ambient = mix(float3(0.42, 0.46, 0.55), float3(0.68, 0.74, 0.84), hemi) * uniforms.ambientTint.rgb;
+            float3 ambient = mix(float3(0.42, 0.46, 0.55), float3(0.68, 0.74, 0.84), hemi) * uniforms.ambientTint.rgb * (0.42 + 0.58 * sh);
             float3 diffuse = uniforms.lightColor.rgb * (diff * 0.92);
 
             float spec = pow(saturate(dot(N, H)), uniforms.shininess) * uniforms.specularStrength * sh;
