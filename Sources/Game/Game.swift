@@ -472,23 +472,24 @@ final class Game: MovingObjectCollision {
         renderer.celestialMode = 0
 
         // Populate view-independent world-space shadow casters for real-time fragment raytracing
-        var casters: [SIMD4<Float>] = []
-        casters.reserveCapacity(32)
-        if let chimney {
-            casters.append(SIMD4<Float>(chimney.p.x, chimney.p.y, chimney.p.z + 0.18, 0.24))
-        }
-        casters.append(SIMD4<Float>(-0.14, 0.24, -0.68, 0.16)) // 3D snowman
-        casters.append(SIMD4<Float>(0.42, 0.22, -0.62, 0.20))  // 3D Christmas tree
+        var baseCasters: [SIMD4<Float>] = []
+        baseCasters.reserveCapacity(32)
+        baseCasters.append(SIMD4<Float>(-0.14, 0.24, -0.68, 0.16)) // 3D snowman
+        baseCasters.append(SIMD4<Float>(0.42, 0.22, -0.62, 0.20))  // 3D Christmas tree
         for gift in Gift.gifts where gift.state != .dead && gift.state != .ejectLaterOn {
-            casters.append(SIMD4<Float>(gift.p.x, gift.p.y, gift.p.z, 0.11))
+            baseCasters.append(SIMD4<Float>(gift.p.x, gift.p.y, gift.p.z, 0.11))
         }
         for puppet in puppets {
             for (nodeID, node) in puppet.nodes {
                 let r: Float = (nodeID == .head || nodeID == .chest || nodeID == .body) ? 0.14 : 0.08
-                casters.append(SIMD4<Float>(node.p.p.x, node.p.p.y, node.p.p.z, r))
+                baseCasters.append(SIMD4<Float>(node.p.p.x, node.p.p.y, node.p.p.z, r))
             }
         }
-        renderer.shadowCastersWorld = Array(casters.prefix(32))
+        var castersWithChimney = baseCasters
+        if let chimney {
+            castersWithChimney.insert(SIMD4<Float>(chimney.p.x, chimney.p.y, chimney.p.z + 0.18, 0.24), at: 0)
+        }
+        renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
 
         // Raytraced soft shadows on the snowy floor
         renderer.setBlendMode(.alpha)
@@ -512,10 +513,13 @@ final class Game: MovingObjectCollision {
         renderer.setBlendMode(.alpha)
         Gift.drawNonTransparent(renderer: renderer, game: self)
 
+        // Exclude chimney's own bounding sphere while drawing chimney so it never self-shadows
+        renderer.shadowCastersWorld = Array(baseCasters.prefix(32))
         renderer.specularStrength = 0.25
         renderer.shininess = 18.0
         renderer.setBlendMode(.premultiplied)
         chimney?.draw(renderer: renderer)
+        renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
         renderer.lightingEnabled = false
 
         // 3D Snowman & 3D Christmas Tree with blinking garlands

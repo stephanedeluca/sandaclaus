@@ -387,7 +387,7 @@ final class MetalRenderer {
                 float hC = dot(tex.sample(samp, in.texCoord).rgb, float3(0.299, 0.587, 0.114));
                 float hU = dot(tex.sample(samp, in.texCoord + float2(eps, 0.0)).rgb, float3(0.299, 0.587, 0.114));
                 float hV = dot(tex.sample(samp, in.texCoord + float2(0.0, eps)).rgb, float3(0.299, 0.587, 0.114));
-                float bumpStrength = 2.8;
+                float bumpStrength = 1.4;
                 float dHdU = (hU - hC) * bumpStrength;
                 float dHdV = (hV - hC) * bumpStrength;
                 Nm = normalize(N - (T * dHdU + B * dHdV) * invmax);
