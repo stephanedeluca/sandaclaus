@@ -151,8 +151,8 @@ final class PuppetNode {
             p.collisionAgainst(chimney)
         }
 
-        // Finger touch collision (0.006134 matches frustum half-width 1.7*tan(30°)/160 at y=0)
-        if screen.fingerTouches {
+        // Skip repulsion when this puppet is actively grabbed & dragged by the finger
+        if screen.fingerTouches && puppet.grabbedNode == nil {
             let ratio: Float = 0.006134
             let fx = (screen.fingerX - Float(screen.xm)) * ratio
             let fz = (screen.fingerY - Float(screen.ym)) * ratio
@@ -400,6 +400,7 @@ final class Puppet {
     var size: Float
     var smile: Float = 0
     var holdAnim: Float = 0
+    weak var grabbedNode: PuppetNode?
     var insideChimney: Bool = false
     var state: PuppetState = .free
 
@@ -482,6 +483,46 @@ final class Puppet {
     }
 
     func anim(dt: Float, g: SIMD3<Float>, game: Game) {
+        let screen = game.screen
+        let cfg = PuppetPhysicsSettings.shared
+
+        // Intuitive grab-and-drag: latch onto nearest node within 0.55 and pull smoothly to finger
+        if screen.fingerTouches {
+            let ratio: Float = 0.006134
+            let fingerWorld = SIMD3<Float>(
+                (screen.fingerX - Float(screen.xm)) * ratio,
+                0,
+                (screen.fingerY - Float(screen.ym)) * ratio
+            )
+            if grabbedNode == nil {
+                var bestNode: PuppetNode?
+                var bestDist: Float = 0.55
+                for node in nodes.values {
+                    let d = simd_length(SIMD2<Float>(node.p.p.x - fingerWorld.x, node.p.p.z - fingerWorld.z))
+                    if d < bestDist {
+                        bestDist = d
+                        bestNode = node
+                    }
+                }
+                grabbedNode = bestNode
+            }
+            if let grabbed = grabbedNode {
+                let toFinger = fingerWorld - grabbed.p.p
+                grabbed.p.speedLimit = cfg.maxSpeed * 1.4
+                grabbed.p.s = toFinger * (5.5 * cfg.fingerPower)
+                grabbed.p.limitSpeed()
+                grabbed.p.p += toFinger * 0.38
+                let r = grabbed.p.p.norm
+                let limit = screen.sphere - grabbed.p.boundingSphereRadius
+                if r > limit, r > 0 {
+                    grabbed.p.p = (grabbed.p.p / r) * limit
+                }
+                game.screen.fingerCollides = true
+            }
+        } else {
+            grabbedNode = nil
+        }
+
         for node in nodes.values {
             node.p.resetContacts()
         }
