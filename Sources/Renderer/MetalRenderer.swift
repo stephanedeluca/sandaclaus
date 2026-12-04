@@ -286,28 +286,28 @@ final class MetalRenderer {
             float horizon = smoothstep(-0.25, 0.25, Rw.z);
             float3 rimTint = mix(float3(0.65, 0.82, 0.98), float3(0.30, 0.50, 0.82), horizon);
 
-            // Curved glass softbox / window reflection anchored in 3D world space
-            float winU = (Rw.x + 0.34) * 2.0;
-            float winV = (Rw.z - 0.42) * 2.0;
+            // Curved glass softbox / window reflection anchored on the side rim of the globe
+            float winU = (Rw.x + 0.72) * 2.2;
+            float winV = (Rw.z - 0.46) * 2.2;
             float inWin = smoothstep(0.58, 0.44, abs(winU)) * smoothstep(0.58, 0.44, abs(winV));
             float paneCross = smoothstep(0.03, 0.09, abs(winU)) * smoothstep(0.03, 0.09, abs(winV));
-            float windowMask = inWin * paneCross * smoothstep(0.10, 0.65, -Rw.y) * 0.65;
+            float windowMask = inWin * paneCross * smoothstep(-0.15, 0.45, -Rw.y) * 0.55;
 
-            // Specular sparkles anchored in 3D world space
+            // Specular sparkles anchored on the side curvature so the center stays clear
             float3 L1 = normalize(uniforms.lightDir.xyz);
             float3 H1 = normalize(L1 + V);
-            float sunGlint = pow(saturate(dot(N, H1)), 650.0) * 1.2;
+            float sunGlint = pow(saturate(dot(N, H1)), 820.0) * 0.85;
 
-            float3 studioWorld = normalize(float3(-0.48, -0.78, 0.62));
+            float3 studioWorld = normalize(float3(-0.92, -0.18, 0.42));
             float3 studioL = normalize((float4(studioWorld, 0.0) * uniforms.invViewMatrix).xyz);
             float3 studioH = normalize(studioL + V);
             float studioNdoth = saturate(dot(N, studioH));
-            float studioGlint = pow(studioNdoth, 750.0) * 1.6 + smoothstep(0.995, 0.999, studioNdoth) * 0.95;
+            float studioGlint = pow(studioNdoth, 880.0) * 1.15;
 
-            float3 rimWorld = normalize(float3(0.55, -0.65, -0.45));
+            float3 rimWorld = normalize(float3(0.88, -0.22, -0.42));
             float3 L2 = normalize((float4(rimWorld, 0.0) * uniforms.invViewMatrix).xyz);
             float3 H2 = normalize(L2 + V);
-            float rimSpark = pow(saturate(dot(N, H2)), 480.0) * 0.55;
+            float rimSpark = pow(saturate(dot(N, H2)), 520.0) * 0.50;
 
             float3 glassColor = brightRefl * (0.35 + fresnel * 0.65)
                               + rimTint * (fresnel * 0.48)
