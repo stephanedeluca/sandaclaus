@@ -253,7 +253,10 @@ final class MetalRenderer {
             }
             float2 refrOffset = float2(-N.x, N.y) * (0.14 + 0.24 * (1.0 - ndotv));
             float3 refrCol = tex.sample(samp, clamp(bgUV + refrOffset, 0.01, 0.99)).rgb;
-            return float4(refrCol * in.color.rgb, 1.0);
+            // Dynamic crystal lens brightening behind the snow globe (scales with 3D globe/zoom)
+            float lensGlow = pow(ndotv, 0.75);
+            float3 litRefr = refrCol * mix(1.06, 1.52, lensGlow) + float3(0.05, 0.07, 0.10) * lensGlow;
+            return float4(litRefr * in.color.rgb, 1.0);
         }
 
         if (uniforms.glassEffect != 0) {
