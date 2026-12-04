@@ -197,19 +197,23 @@ final class SoundManager: @unchecked Sendable {
     }
 
     func speakSanta(_ phrase: String, minCooldown: TimeInterval = 2.8) {
+        guard !phrase.isEmpty else { return }
         audioQueue.async { [self] in
             if isMuted { return }
             let now = CFAbsoluteTimeGetCurrent()
-            if now - lastSpeechTime < minCooldown || speechSynthesizer.isSpeaking { return }
+            if now - lastSpeechTime < minCooldown { return }
             lastSpeechTime = now
 
-            let utterance = AVSpeechUtterance(string: phrase)
             let isFrench = Locale.preferredLanguages.first?.hasPrefix("fr") ?? true
-            utterance.voice = AVSpeechSynthesisVoice(language: isFrench ? "fr-FR" : "en-US")
-            utterance.pitchMultiplier = 0.72
-            utterance.rate = 0.48
-            utterance.volume = 0.92
-            speechSynthesizer.speak(utterance)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !self.speechSynthesizer.isSpeaking else { return }
+                let utterance = AVSpeechUtterance(string: phrase)
+                utterance.voice = AVSpeechSynthesisVoice(language: isFrench ? "fr-FR" : "en-US")
+                utterance.pitchMultiplier = 0.72
+                utterance.rate = 0.48
+                utterance.volume = 0.92
+                self.speechSynthesizer.speak(utterance)
+            }
         }
     }
 
@@ -234,12 +238,12 @@ final class SoundManager: @unchecked Sendable {
 
     @MainActor
     var isAppleMusicPlaying: Bool {
-        sourceMode == .appleMusic && ApplicationMusicPlayer.shared.state.playbackStatus == .playing
+        sourceMode == .appleMusic && usingAppleMusic && ApplicationMusicPlayer.shared.state.playbackStatus == .playing
     }
 
     @MainActor
     var currentAppleMusicTitle: String? {
-        guard sourceMode == .appleMusic,
+        guard sourceMode == .appleMusic && usingAppleMusic,
               let entry = ApplicationMusicPlayer.shared.queue.currentEntry else {
             return nil
         }
@@ -309,41 +313,41 @@ final class SoundManager: @unchecked Sendable {
                     ? ["Classiques de Noël", "Christmas Classics", "Christmas Hits"]
                     : ["Christmas Classics", "Christmas Hits"]
 
-                var loadedTracks: MusicItemCollection<Track>?
+                var loadedSongs: [Song] = []
                 for term in playlistTerms {
                     var plReq = MusicCatalogSearchRequest(term: term, types: [Playlist.self])
                     plReq.limit = 5
                     let plResp = try await plReq.response()
                     for playlist in plResp.playlists {
                         if let detailed = try? await playlist.with([.tracks]),
-                           let tracks = detailed.tracks,
-                           tracks.count >= 8 {
-                            loadedTracks = tracks
-                            break
+                           let tracks = detailed.tracks {
+                            let valid = tracks.compactMap { track -> Song? in
+                                guard case .song(let song) = track,
+                                      !song.id.rawValue.isEmpty else { return nil }
+                                return song
+                            }
+                            if valid.count >= 8 {
+                                loadedSongs = Array(valid.prefix(25))
+                                break
+                            }
                         }
                     }
-                    if loadedTracks != nil { break }
+                    if !loadedSongs.isEmpty { break }
                 }
 
-                var fallbackSongs: MusicItemCollection<Song>?
-                if loadedTracks == nil {
+                if loadedSongs.isEmpty {
                     var songReq = MusicCatalogSearchRequest(term: "Christmas Classics", types: [Song.self])
                     songReq.limit = 25
                     let songResp = try await songReq.response()
-                    if !songResp.songs.isEmpty {
-                        fallbackSongs = songResp.songs
-                    }
+                    loadedSongs = songResp.songs.filter { !$0.id.rawValue.isEmpty }
                 }
 
-                guard loadedTracks != nil || fallbackSongs != nil else { return }
+                guard !loadedSongs.isEmpty else { return }
 
+                let queueSongs = MusicItemCollection(loadedSongs)
                 await MainActor.run {
                     let player = ApplicationMusicPlayer.shared
-                    if let loadedTracks {
-                        player.queue = ApplicationMusicPlayer.Queue(for: loadedTracks)
-                    } else if let fallbackSongs {
-                        player.queue = ApplicationMusicPlayer.Queue(for: fallbackSongs)
-                    }
+                    player.queue = ApplicationMusicPlayer.Queue(for: queueSongs)
                     player.state.repeatMode = .all
                     player.state.shuffleMode = .songs
                 }
@@ -380,6 +384,13 @@ final class SoundManager: @unchecked Sendable {
                 }
             } catch {
                 // Keep local .caf music fallback on any MusicKit error
+                guard let self else { return }
+                self.audioQueue.async {
+                    self.usingAppleMusic = false
+                    if !self.isMuted && self.sourceMode == .appleMusic {
+                        self.startLocalGameplay(volume: 1.0)
+                    }
+                }
             }
         }
         #endif
