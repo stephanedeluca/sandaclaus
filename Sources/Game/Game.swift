@@ -613,12 +613,12 @@ final class Game: MovingObjectCollision {
 
         renderer.setBlendMode(.premultiplied)
         renderer.pushMatrix()
-        renderer.translate(50, hudTop - 83, 0)
+        renderer.translate(50, hudTop - 38, 0)
         Characters.drawNumber(Int(screen.score), renderer: renderer)
         renderer.popMatrix()
 
         renderer.pushMatrix()
-        renderer.translate(280, hudTop - 83, 0)
+        renderer.translate(280, hudTop - 38, 0)
         Characters.drawNumber(timeLeftInt, renderer: renderer)
         renderer.popMatrix()
 

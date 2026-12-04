@@ -59,10 +59,10 @@ final class GameViewController: UIViewController {
         view.addSubview(skipTrackButton)
 
         NSLayoutConstraint.activate([
-            debugToggleButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 108),
+            debugToggleButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58),
             debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
 
-            fpsGraphView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 108),
+            fpsGraphView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58),
             fpsGraphView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
             fpsGraphView.widthAnchor.constraint(equalToConstant: 178),
             fpsGraphView.heightAnchor.constraint(equalToConstant: 102),
