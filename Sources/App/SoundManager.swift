@@ -196,6 +196,42 @@ final class SoundManager: @unchecked Sendable {
         }
     }
 
+    private static func bestSantaVoice(isFrench: Bool) -> AVSpeechSynthesisVoice? {
+        let prefix = isFrench ? "fr" : "en"
+        let candidates = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.language.lowercased().hasPrefix(prefix)
+        }
+        let sorted = candidates.sorted { a, b in
+            let aMale = (a.gender == .male) ? 1 : 0
+            let bMale = (b.gender == .male) ? 1 : 0
+            if aMale != bMale { return aMale > bMale }
+            if a.quality != b.quality { return a.quality.rawValue > b.quality.rawValue }
+            return a.language == (isFrench ? "fr-FR" : "en-US")
+        }
+        return sorted.first ?? AVSpeechSynthesisVoice(language: isFrench ? "fr-FR" : "en-US")
+    }
+
+    private static func santaSSML(from phrase: String) -> String {
+        var escaped = phrase
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+        escaped = escaped.replacingOccurrences(of: "…", with: "<break time=\"340ms\"/>")
+        escaped = escaped.replacingOccurrences(of: "...", with: "<break time=\"340ms\"/>")
+        escaped = escaped.replacingOccurrences(of: "!", with: "!<break time=\"180ms\"/>")
+        escaped = escaped.replacingOccurrences(
+            of: "oh oh oh",
+            with: "<prosody pitch=\"+6%\" rate=\"82%\"><emphasis level=\"strong\">oh! oh! oh!</emphasis></prosody><break time=\"200ms\"/>",
+            options: [.caseInsensitive]
+        )
+        escaped = escaped.replacingOccurrences(
+            of: "ho ho ho",
+            with: "<prosody pitch=\"+6%\" rate=\"82%\"><emphasis level=\"strong\">ho! ho! ho!</emphasis></prosody><break time=\"200ms\"/>",
+            options: [.caseInsensitive]
+        )
+        return "<speak><prosody pitch=\"-24%\" rate=\"88%\">\(escaped)</prosody></speak>"
+    }
+
     func speakSanta(_ phrase: String, minCooldown: TimeInterval = 2.8) {
         guard !phrase.isEmpty else { return }
         audioQueue.async { [self] in
@@ -205,13 +241,14 @@ final class SoundManager: @unchecked Sendable {
             lastSpeechTime = now
 
             let isFrench = Locale.preferredLanguages.first?.hasPrefix("fr") ?? true
+            let ssml = Self.santaSSML(from: phrase)
             DispatchQueue.main.async { [weak self] in
                 guard let self, !self.speechSynthesizer.isSpeaking else { return }
-                let utterance = AVSpeechUtterance(string: phrase)
-                utterance.voice = AVSpeechSynthesisVoice(language: isFrench ? "fr-FR" : "en-US")
-                utterance.pitchMultiplier = 0.72
-                utterance.rate = 0.48
-                utterance.volume = 0.92
+                let utterance = AVSpeechUtterance(ssmlRepresentation: ssml) ?? AVSpeechUtterance(string: phrase)
+                utterance.voice = Self.bestSantaVoice(isFrench: isFrench)
+                utterance.pitchMultiplier = 0.56
+                utterance.rate = 0.44
+                utterance.volume = 1.0
                 self.speechSynthesizer.speak(utterance)
             }
         }
