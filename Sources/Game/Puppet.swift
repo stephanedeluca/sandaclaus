@@ -194,8 +194,16 @@ final class PuppetNode {
         let sphereLimit = screen.sphere - p.boundingSphereRadius
         if radius > sphereLimit, radius > 0 {
             let dir = p.p / radius
+            let impactSpeed = max(0, simd_dot(p.s, dir))
             p.p = dir * sphereLimit
             p.bounceInverse(normal: dir, absorb: 0.65)
+
+            if impactSpeed > 1.85 && puppet.wallHitCooldown <= 0 && game.screen.state == .gameRuns {
+                puppet.wallHitCooldown = 0.75
+                if game.screen.score > 0 {
+                    game.screen.score = max(0, game.screen.score - 1)
+                }
+            }
         }
     }
 }
@@ -415,6 +423,7 @@ final class Puppet {
     var size: Float
     var smile: Float = 0
     var holdAnim: Float = 0
+    var wallHitCooldown: Float = 0
     weak var grabbedNode: PuppetNode?
     var insideChimney: Bool = false
     var state: PuppetState = .free
@@ -503,6 +512,7 @@ final class Puppet {
     func anim(dt: Float, g: SIMD3<Float>, game: Game) {
         let screen = game.screen
         let cfg = PuppetPhysicsSettings.shared
+        wallHitCooldown = max(0, wallHitCooldown - dt)
 
         // Intuitive grab-and-drag: latch onto nearest node within 0.65 and pull smoothly to finger
         if screen.fingerTouches {

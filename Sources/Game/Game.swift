@@ -674,8 +674,69 @@ final class Game: MovingObjectCollision {
         Characters.drawNumber(Int(screen.overallBestScore), renderer: renderer)
         renderer.popMatrix()
 
+        // Horizontal points bar (left) & life/time bar (right) below top HUD
+        let lifeRatio = max(0, min(1, screen.timeLeft / GameConstants.roundDuration))
+        let targetScore = max(20, max(screen.overallBestScore, screen.maximumScore))
+        let pointsRatio = max(0, min(1, Float(screen.score) / Float(targetScore)))
+        let barY = hudTop - 48
+        let barW: Float = 136
+        let barH: Float = 7
+
+        drawHUDBar(
+            renderer: renderer,
+            x: 10,
+            y: barY,
+            width: barW,
+            height: barH,
+            fillRatio: pointsRatio,
+            fillColor: SIMD4<Float>(1.0, 0.80, 0.16, 0.95)
+        )
+
+        let lifeColor: SIMD4<Float>
+        if lifeRatio > 0.5 {
+            lifeColor = SIMD4<Float>(0.22, 0.86, 0.42, 0.95)
+        } else if lifeRatio > 0.2 {
+            lifeColor = SIMD4<Float>(0.98, 0.64, 0.14, 0.95)
+        } else {
+            lifeColor = SIMD4<Float>(0.95, 0.22, 0.20, 0.95)
+        }
+        drawHUDBar(
+            renderer: renderer,
+            x: Float(screen.width) - 10 - barW,
+            y: barY,
+            width: barW,
+            height: barH,
+            fillRatio: lifeRatio,
+            fillColor: lifeColor
+        )
+
         renderer.setupView3D(aspect: aspect)
         renderer.setDepthTest(true)
+    }
+
+    private func drawHUDBar(
+        renderer: MetalRenderer,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
+        fillRatio: Float,
+        fillColor: SIMD4<Float>
+    ) {
+        renderer.setBlendMode(.alpha)
+        renderer.setColor(0, 0, 0, 0.48)
+        renderer.drawTriangles(GeometryBuilder.quadXY(x: x, y: y, width: width, height: height), texture: nil)
+
+        if fillRatio > 0.005 {
+            let pad: Float = 1.0
+            let innerW = max(0, (width - pad * 2) * fillRatio)
+            renderer.setColor(fillColor.x, fillColor.y, fillColor.z, fillColor.w)
+            renderer.drawTriangles(
+                GeometryBuilder.quadXY(x: x + pad, y: y + pad, width: innerW, height: height - pad * 2),
+                texture: nil
+            )
+        }
+        renderer.setColor(1, 1, 1, 1)
     }
 
     private func drawDropShadows(renderer: MetalRenderer) {
