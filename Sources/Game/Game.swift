@@ -430,6 +430,22 @@ final class Game: MovingObjectCollision {
             renderer.drawTexture2D(texBackdrop, inRectXY: CGRect(x: CGFloat(drawX), y: CGFloat(drawY), width: CGFloat(drawW), height: CGFloat(drawH)))
             renderer.setColor(1, 1, 1, 1)
             renderer.restoreView3D(aspect: aspect)
+
+            // Spherical lens refraction of the background image directly behind the snow globe
+            if let skybox {
+                renderer.lightingEnabled = false
+                renderer.glassEffect = false
+                renderer.globeRefract = true
+                renderer.setDepthTest(false)
+                renderer.setBlendMode(.disabled)
+                renderer.setColor(dayBoost * 0.96, dayBoost * 0.98, celestialIsDaylight ? 1.0 : 0.92, 1.0)
+                renderer.pushMatrix()
+                renderer.scale(skybox.radius)
+                renderer.drawTriangles(skybox.triangleVertices, texture: texBackdrop)
+                renderer.popMatrix()
+                renderer.globeRefract = false
+                renderer.setColor(1, 1, 1, 1)
+            }
         }
 
         renderer.pushMatrix()

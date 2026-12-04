@@ -35,6 +35,10 @@ private struct ShaderUniforms {
     var moonPhase: Float = 0.5
     var globeCenter: SIMD4<Float> = .zero
     var globeClipRadius: Float = 0
+    var globeRefract: Int32 = 0
+    var padA: Int32 = 0
+    var padB: Int32 = 0
+    var viewportSize: SIMD4<Float> = .zero
 }
 
 private struct ShadowUniforms {
@@ -90,6 +94,8 @@ final class MetalRenderer {
     var celestialMode: Int32 = 0
     var moonPhase: Float = 0.5
     var globeClipRadius: Float = 0
+    var globeRefract: Bool = false
+    private var drawablePixelSize: SIMD2<Float> = SIMD2<Float>(1, 1)
     var shadowCastersWorld: [SIMD4<Float>] = []
     var cameraWorldPos: SIMD3<Float> = SIMD3<Float>(0, -1.7, 0)
     var lightDirection: SIMD3<Float> = SIMD3<Float>(0.45, -0.75, 0.85).normalizedSafe()
@@ -151,6 +157,10 @@ final class MetalRenderer {
         float moonPhase;
         float4 globeCenter;
         float globeClipRadius;
+        int globeRefract;
+        int padA;
+        int padB;
+        float4 viewportSize;
     };
 
     struct ShadowUniforms {
@@ -209,10 +219,31 @@ final class MetalRenderer {
         texture2d<float> tex [[texture(0)]],
         sampler samp [[sampler(0)]]
     ) {
-        if (uniforms.globeClipRadius > 0.0 && uniforms.glassEffect == 0 && uniforms.celestialMode == 0) {
+        if (uniforms.globeClipRadius > 0.0 && uniforms.glassEffect == 0 && uniforms.celestialMode == 0 && uniforms.globeRefract == 0) {
             if (length(in.worldPos - uniforms.globeCenter.xyz) > uniforms.globeClipRadius) {
                 discard_fragment();
             }
+        }
+
+        if (uniforms.globeRefract != 0) {
+            float ndotv = dot(N, V);
+            if (ndotv <= 0.0) {
+                discard_fragment();
+            }
+            float2 screenUV = in.position.xy / max(uniforms.viewportSize.xy, float2(1.0));
+            float viewAspect = uniforms.viewportSize.z;
+            float texAspect = uniforms.viewportSize.w;
+            float2 bgUV = screenUV;
+            if (viewAspect > texAspect) {
+                float scaleY = texAspect / viewAspect;
+                bgUV.y = (screenUV.y - 0.5) * scaleY + 0.5;
+            } else {
+                float scaleX = viewAspect / texAspect;
+                bgUV.x = (screenUV.x - 0.5) * scaleX + 0.5;
+            }
+            float2 refrOffset = float2(-N.x, N.y) * (0.14 + 0.24 * (1.0 - ndotv));
+            float3 refrCol = tex.sample(samp, clamp(bgUV + refrOffset, 0.01, 0.99)).rgb;
+            return float4(refrCol * in.color.rgb, 1.0);
         }
 
         float4 baseColor = in.color;
@@ -476,6 +507,7 @@ final class MetalRenderer {
         else { return }
 
         self.encoder = enc
+        self.drawablePixelSize = SIMD2<Float>(Float(max(view.drawableSize.width, 1)), Float(max(view.drawableSize.height, 1)))
         self.matrixStack.removeAll(keepingCapacity: true)
         self.modelViewMatrix = .identity
         self.currentColor = SIMD4<Float>(1, 1, 1, 1)
@@ -614,6 +646,7 @@ final class MetalRenderer {
 
         let viewLight = viewMatrix * SIMD4<Float>(lightDirection.x, lightDirection.y, lightDirection.z, 0)
         let viewGlobeCenter = viewMatrix * SIMD4<Float>(0, 0, 0, 1)
+        let texAspect = texture.map { Float($0.pixelsWide) / max(Float($0.pixelsHigh), 1) } ?? 1.0
         var uniforms = ShaderUniforms(
             mvpMatrix: projectionMatrix * modelViewMatrix,
             modelMatrix: modelViewMatrix,
@@ -632,7 +665,9 @@ final class MetalRenderer {
             celestialMode: celestialMode,
             moonPhase: moonPhase,
             globeCenter: viewGlobeCenter,
-            globeClipRadius: globeClipRadius
+            globeClipRadius: globeClipRadius,
+            globeRefract: globeRefract ? 1 : 0,
+            viewportSize: SIMD4<Float>(drawablePixelSize.x, drawablePixelSize.y, currentAspect, texAspect)
         )
 
         var shadowUniforms = ShadowUniforms()
