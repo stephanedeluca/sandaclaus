@@ -163,7 +163,8 @@ final class SnowFlake: MovingObject {
             flake.handleStateTransition(dt: dt, g: g, sphereRadius: game.screen.sphere)
         }
         for flake in snowflakes where flake.state != .dead {
-            let activeVortex = max(0, game.screen.vortex - 0.5) * 0.35 * flake.mass
+            let activeVortex = max(0, game.screen.vortex - 0.3) * 1.6 * flake.mass
+            flake.speedLimit = activeVortex > 0 ? 2.5 : 0.95
             let force = activeVortex > 0
                 ? Game.getVortexForceField(for: flake, sphereRadius: game.screen.sphere, vortex: activeVortex)
                 : .zero

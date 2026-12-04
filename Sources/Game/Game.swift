@@ -135,6 +135,7 @@ final class Game: MovingObjectCollision {
 
     private var loadingStep: Int = 0
     private var lastSinAlpha: Float = 2.0
+    private var lastGravityVec: SIMD3<Float> = SIMD3<Float>(0, 0, -1)
     private var fadeInPos: Float = 1.0
     private var fadeInSpeed: Float = 0
     private var pageFadePos: Float = 0
@@ -300,22 +301,23 @@ final class Game: MovingObjectCollision {
     func handleVortex(dt: Float, g G: SIMD3<Float>) {
         let sinAlpha = simd_dot(G, .axisZ)
         var shaking = false
-        if lastSinAlpha != 2.0, abs(lastSinAlpha - sinAlpha) > 0.14 {
+        if lastSinAlpha != 2.0, (abs(lastSinAlpha - sinAlpha) > 0.12 || simd_length(G - lastGravityVec) > 0.12) {
             shaking = true
         }
         lastSinAlpha = sinAlpha
+        lastGravityVec = G
 
         let threshold = sinf(MathConstants.degreesToRadians(90 - 45))
         screen.upsideDown = sinAlpha > threshold
 
         if screen.upsideDown != screen.lastStateUpsideDown || shaking {
             if shaking {
-                screen.vortex = min(100.0, screen.vortex + 35.0 * dt)
+                screen.vortex = min(100.0, screen.vortex + 45.0 * dt)
             }
         }
         screen.lastStateUpsideDown = screen.upsideDown
 
-        let slowdown: Float = -0.85
+        let slowdown: Float = -0.75
         screen.vortex = max(0, screen.vortex + screen.vortex * slowdown * dt)
     }
 

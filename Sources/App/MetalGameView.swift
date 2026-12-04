@@ -87,6 +87,10 @@ final class MetalGameView: MTKView, MTKViewDelegate {
                 let ux = Float(motion.userAcceleration.x)
                 let uy = Float(-motion.userAcceleration.z)
                 let uz = Float(motion.userAcceleration.y)
+                let shake = sqrtf(ux * ux + uy * uy + uz * uz)
+                if shake > 0.65 {
+                    Game.shared.screen.vortex = min(100.0, Game.shared.screen.vortex + shake * 1.4)
+                }
 
                 let ax = gx + ux
                 let ay = gy + uy

@@ -168,7 +168,7 @@ final class PuppetNode {
 
         // Skip repulsion when this puppet is actively grabbed & dragged by the finger
         if screen.fingerTouches && puppet.grabbedNode == nil {
-            let ratio: Float = 0.006134
+            let ratio = screen.fingerRatio
             let fx = (screen.fingerX - Float(screen.xm)) * ratio
             let fz = (screen.fingerY - Float(screen.ym)) * ratio
             var d = SIMD3<Float>(p.p.x - fx, 0, p.p.z - fz)
@@ -184,9 +184,13 @@ final class PuppetNode {
             }
         }
 
-        // Apply calm snow-globe liquid physics: tunable submerged gravity + vortex swirl
-        var force = Game.getVortexForceField(for: p, sphereRadius: screen.sphere, vortex: screen.vortex)
-        force *= 2.5
+        // Apply snow-globe liquid physics: tunable submerged gravity + XZ vortex swirl
+        var force: SIMD3<Float> = .zero
+        if screen.vortex > 0.3 {
+            let swirlDir = SIMD3<Float>(-p.p.z, 0, p.p.x).normalizedSafe()
+            let lift = SIMD3<Float>(0, 0, 0.35)
+            force = (swirlDir + lift) * (screen.vortex * 1.8)
+        }
         p.integrate(dt: dt, g: g * cfg.gravityScale, force: force)
 
         // Collision against enclosing sphere
