@@ -51,6 +51,8 @@ final class Bulb: MovingObject {
     override init() {
         super.init()
         self.state = .dead
+        self.speedLimit = 0.45
+        self.underwater = true
         self.type = roundf(Float.random(in: 0..<1) * 3) * 0.25
         self.texture = Bulb.classTexture
     }
@@ -146,7 +148,7 @@ final class Bulb: MovingObject {
         for bulb in bulbs where bulb.state != .dead {
             bulb.handleStateTransition(dt: dt)
         }
-        let force = SIMD3<Float>(0, 0, 50)
+        let force = SIMD3<Float>(0, 0, 2.2)
         for bulb in bulbs where bulb.state != .dead {
             if bulb.behaviour == .bulb {
                 bulb.move(dt: dt, g: nil, force: force)
