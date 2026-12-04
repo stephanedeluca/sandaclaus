@@ -300,7 +300,7 @@ final class Game: MovingObjectCollision {
     func handleVortex(dt: Float, g G: SIMD3<Float>) {
         let sinAlpha = simd_dot(G, .axisZ)
         var shaking = false
-        if lastSinAlpha != 2.0, abs(lastSinAlpha - sinAlpha) > 0.1 {
+        if lastSinAlpha != 2.0, abs(lastSinAlpha - sinAlpha) > 0.14 {
             shaking = true
         }
         lastSinAlpha = sinAlpha
@@ -310,12 +310,12 @@ final class Game: MovingObjectCollision {
 
         if screen.upsideDown != screen.lastStateUpsideDown || shaking {
             if shaking {
-                screen.vortex = min(100.0, screen.vortex + 20.0 * dt)
+                screen.vortex = min(100.0, screen.vortex + 35.0 * dt)
             }
         }
         screen.lastStateUpsideDown = screen.upsideDown
 
-        let slowdown: Float = -0.1
+        let slowdown: Float = -0.85
         screen.vortex = max(0, screen.vortex + screen.vortex * slowdown * dt)
     }
 

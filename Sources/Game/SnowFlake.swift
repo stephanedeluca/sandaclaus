@@ -89,13 +89,13 @@ final class SnowFlake: MovingObject {
         let tierRoll = Float.random(in: 0..<1)
         if tierRoll < 0.45 {
             opacityTier = 0
-            scale = Float.random(in: 0.014...0.024) // fine sparkling snow dust
+            scale = Float.random(in: 0.028...0.044) // fine visible snow flakes
         } else if tierRoll < 0.82 {
             opacityTier = 1
-            scale = Float.random(in: 0.024...0.036) // mid flakes
+            scale = Float.random(in: 0.044...0.066) // mid fluffy flakes
         } else {
             opacityTier = 2
-            scale = Float.random(in: 0.034...0.048) // soft larger foreground flakes
+            scale = Float.random(in: 0.066...0.092) // larger foreground flakes
         }
         swayPhase = Float.random(in: 0..<(Float.pi * 2))
         swayFreq = Float.random(in: 1.2...2.8)
@@ -163,7 +163,10 @@ final class SnowFlake: MovingObject {
             flake.handleStateTransition(dt: dt, g: g, sphereRadius: game.screen.sphere)
         }
         for flake in snowflakes where flake.state != .dead {
-            let force = Game.getVortexForceField(for: flake, sphereRadius: game.screen.sphere, vortex: game.screen.vortex)
+            let activeVortex = max(0, game.screen.vortex - 0.5) * 0.22
+            let force = activeVortex > 0
+                ? Game.getVortexForceField(for: flake, sphereRadius: game.screen.sphere, vortex: activeVortex)
+                : .zero
             flake.moveFlake(dt: dt, g: g, force: force, sphereRadius: game.screen.sphere)
         }
     }
