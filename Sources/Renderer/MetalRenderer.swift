@@ -77,6 +77,7 @@ final class MetalRenderer {
     private let samplerClamp: MTLSamplerState
     private let samplerRepeat: MTLSamplerState
     private let fallbackTexture: MTLTexture
+    private var staticBufferCache: [Int: MTLBuffer] = [:]
 
     private var encoder: MTLRenderCommandEncoder?
 
@@ -762,10 +763,27 @@ final class MetalRenderer {
         let byteLength = MemoryLayout<Vertex>.stride * vertices.count
         if byteLength <= 4096 {
             encoder.setVertexBytes(vertices, length: byteLength, index: 0)
-        } else if let buffer = device.makeBuffer(bytes: vertices, length: byteLength, options: .storageModeShared) {
-            encoder.setVertexBuffer(buffer, offset: 0, index: 0)
         } else {
-            return
+            // Cache static large meshes by (count, first, mid, last) to avoid per-frame MTLBuffer allocations
+            var hasher = Hasher()
+            hasher.combine(vertices.count)
+            hasher.combine(vertices[0].position.x)
+            hasher.combine(vertices[0].position.z)
+            hasher.combine(vertices[vertices.count / 2].position.x)
+            hasher.combine(vertices[vertices.count - 1].position.z)
+            let key = hasher.finalize()
+            let buffer: MTLBuffer
+            if let cached = staticBufferCache[key], cached.length >= byteLength {
+                buffer = cached
+            } else if let created = device.makeBuffer(bytes: vertices, length: byteLength, options: .storageModeShared) {
+                if staticBufferCache.count < 64 {
+                    staticBufferCache[key] = created
+                }
+                buffer = created
+            } else {
+                return
+            }
+            encoder.setVertexBuffer(buffer, offset: 0, index: 0)
         }
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 1)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.stride, index: 1)

@@ -249,6 +249,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         }
 
         // Orbit 3D camera around the snow globe center from intro spiral or phone tilt + finger drag
+        game.currentZoomScale = zoomScale
         let camDist: Float = 1.7 / zoomScale
         game.screen.fingerRatio = (1.7 * tanf(Float.pi / 6.0) / 240.0) / zoomScale
         let eyeX = sinf(totalYaw) * cosf(totalPitch) * camDist

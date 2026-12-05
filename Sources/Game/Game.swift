@@ -123,6 +123,7 @@ final class Game: MovingObjectCollision {
     var debugMode: Bool = false
     var introCompleted: Bool = false
     var onIntroCompleted: (() -> Void)?
+    var currentZoomScale: Float = 0.53
     private var pendingInstructions: Bool = true
     var showDebugAxes: Bool = UserDefaults.standard.bool(forKey: "debugShowAxes3D") {
         didSet { UserDefaults.standard.set(showDebugAxes, forKey: "debugShowAxes3D") }
@@ -552,7 +553,7 @@ final class Game: MovingObjectCollision {
         if let chimney {
             castersWithChimney.insert(SIMD4<Float>(chimney.p.x, chimney.p.y, chimney.p.z + 0.18, 0.24), at: 0)
         }
-        renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
+        renderer.shadowCastersWorld = Array(castersWithChimney.prefix(8))
 
         // Raytraced soft shadows on the snowy floor (raised to sit flush with the Miami pedestal rim)
         renderer.setBlendMode(.alpha)
@@ -587,7 +588,7 @@ final class Game: MovingObjectCollision {
         Gift.drawNonTransparent(renderer: renderer, game: self)
 
         // Exclude chimney's own bounding sphere while drawing chimney so it never self-shadows
-        renderer.shadowCastersWorld = Array(baseCasters.prefix(32))
+        renderer.shadowCastersWorld = Array(baseCasters.prefix(8))
         renderer.specularStrength = 0.25
         renderer.shininess = 18.0
         renderer.setBlendMode(.premultiplied)
@@ -602,7 +603,7 @@ final class Game: MovingObjectCollision {
             chimney?.draw(renderer: renderer)
             renderer.popMatrix()
         }
-        renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
+        renderer.shadowCastersWorld = Array(castersWithChimney.prefix(8))
         renderer.lightingEnabled = false
 
         // 3D Props per SnowGlobeTheme
@@ -651,21 +652,24 @@ final class Game: MovingObjectCollision {
         renderer.popMatrix() // parallax
         renderer.globeClipRadius = 0
 
-        // Glass snow-globe shell overlay (spherical environment reflective mapping + Fresnel + curved window + glints)
-        if let skybox {
-            renderer.setDepthTest(false)
-            renderer.setBlendMode(.alpha)
-            renderer.glassEffect = true
-            renderer.setColor(1, 1, 1, 1)
-            renderer.pushMatrix()
-            renderer.scale(skybox.radius)
-            renderer.drawTriangles(skybox.triangleVertices, texture: textureBackdrop ?? textureLandscape, repeatWrap: true)
-            renderer.popMatrix()
-            renderer.glassEffect = false
-        }
+        // When zoomed inside the globe during active play, skip outer glass shell & pedestal for 60 fps immersion
+        let showOuterGlobe = (currentZoomScale <= 1.25)
+        if showOuterGlobe {
+            if let skybox {
+                renderer.setDepthTest(false)
+                renderer.setBlendMode(.alpha)
+                renderer.glassEffect = true
+                renderer.setColor(1, 1, 1, 1)
+                renderer.pushMatrix()
+                renderer.scale(skybox.radius)
+                renderer.drawTriangles(skybox.triangleVertices, texture: textureBackdrop ?? textureLandscape, repeatWrap: true)
+                renderer.popMatrix()
+                renderer.glassEffect = false
+            }
 
-        // Miami-style souvenir pedestal drawn AFTER the glass shell so the bottom of the glass never shows in front of it
-        ChristmasProps3D.drawGlobePedestal(renderer: renderer, theme: SnowGlobeTheme.current)
+            // Miami-style souvenir pedestal drawn AFTER the glass shell so the bottom of the glass never shows in front of it
+            ChristmasProps3D.drawGlobePedestal(renderer: renderer, theme: SnowGlobeTheme.current)
+        }
 
         // 2D HUD overlay
         renderer.setupView2D()
