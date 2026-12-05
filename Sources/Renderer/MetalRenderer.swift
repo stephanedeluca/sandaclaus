@@ -463,10 +463,15 @@ final class MetalRenderer {
                 caustics = float3(0.45, 0.90, 0.98) * (web * 0.55 * upward * sh);
             }
 
+            // Fade 3D objects smoothly when they obstruct / approach the camera (puppet uses lightingEnabled == 0 so it stays opaque)
+            float nearFade = smoothstep(0.32, 0.88, length(in.worldPos));
+            if (nearFade < 0.03) discard_fragment();
+
             float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec + envGloss + caustics;
-            return float4(lit, baseColor.a);
+            return float4(lit, baseColor.a * nearFade);
         }
 
+        if (baseColor.a < 0.08) discard_fragment();
         return baseColor;
     }
     """

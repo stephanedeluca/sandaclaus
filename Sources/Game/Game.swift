@@ -621,12 +621,9 @@ final class Game: MovingObjectCollision {
             ChristmasProps3D.drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.61), time: screen.overallElapsed, scale: 1.0)
         }
 
-        // 2D foreground objects in 3D space
-        renderer.setDepthTest(false)
+        // Puppet participates in real 3D Z-depth (transparent sprite pixels discarded in shader)
         renderer.causticsTime = 0
-        renderer.setBlendMode(.alpha)
-        Gift.drawTransparent(renderer: renderer, game: self)
-
+        renderer.setDepthTest(true)
         renderer.setBlendMode(.premultiplied)
         for puppet in puppets {
             let center = puppet.nodes[.chest]?.p.p ?? .zero
@@ -638,6 +635,11 @@ final class Game: MovingObjectCollision {
             puppet.draw(renderer: renderer)
             renderer.popMatrix()
         }
+
+        // 2D foreground objects in 3D space
+        renderer.setDepthTest(false)
+        renderer.setBlendMode(.alpha)
+        Gift.drawTransparent(renderer: renderer, game: self)
 
         renderer.setDepthTest(false)
         SnowFlake.drawAll(renderer: renderer)
