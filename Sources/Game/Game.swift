@@ -565,9 +565,11 @@ final class Game: MovingObjectCollision {
         renderer.popMatrix()
         renderer.shadowCatcher = false
 
-        // 3D Old Paris rooftops lining the back/lower hemisphere, fitted neatly inside the pedestal rim
+        // Snow floor for winter globes, and Old Paris rooftops ONLY for Paris Christmas
         if SnowGlobeTheme.current != .tropicalAquarium {
             ChristmasProps3D.drawWinterSnowFloor(renderer: renderer)
+        }
+        if SnowGlobeTheme.current == .parisChristmas {
             renderer.pushMatrix()
             renderer.translate(0, 0, 0.25)
             renderer.scale(0.84, 0.84, 0.90)

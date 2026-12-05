@@ -1140,6 +1140,10 @@ enum ChristmasProps3D {
         return v
     }()
 
+    nonisolated private static func winterFloorZ(y: Float) -> Float {
+        -0.595 + max(-0.02, y * 0.12)
+    }
+
     private static let winterSnowFloorVerts: [Vertex] = {
         var v: [Vertex] = []
         let rings = 8, segs = 32, maxR: Float = 0.84
@@ -1148,7 +1152,7 @@ enum ChristmasProps3D {
             let r = rf * maxR
             let a = Float(si) / Float(segs) * Float.pi * 2
             let x = cosf(a) * r, y = sinf(a) * r
-            let z: Float = -0.615 + (1.0 - rf * rf) * 0.025 + max(-0.04, y * 0.12)
+            let z: Float = winterFloorZ(y: y) + (1.0 - rf * rf) * 0.020
             return (SIMD3<Float>(x, y, z), SIMD3<Float>(0, -0.12, 1).normalizedSafe())
         }
         for ri in 0..<rings {
@@ -1239,7 +1243,7 @@ enum ChristmasProps3D {
             var mtn: [Vertex] = []
             appendCone(&mtn, baseCenter: .zero, rBottom: rad, rTop: 0.01, height: h, segments: 9, tiltX: 0)
             renderer.pushMatrix()
-            renderer.translate(px, py, -0.62)
+            renderer.translate(px, py, winterFloorZ(y: py) - 0.02)
             renderer.setColor(0.62, 0.80, 0.96, 1)
             renderer.drawTriangles(mtn, texture: AquariumTextures.rock, repeatWrap: true)
             renderer.translate(0, 0, h * 0.48)
@@ -1251,7 +1255,7 @@ enum ChristmasProps3D {
 
         // Sculpted Igloo with arched entrance tunnel + icy blue blocks
         renderer.pushMatrix()
-        renderer.translate(0.28, 0.22, -0.60)
+        renderer.translate(0.28, 0.22, winterFloorZ(y: 0.22))
         renderer.setColor(0.90, 0.97, 1.0, 1)
         renderer.drawTriangles(iglooDomeVerts, texture: nil)
         renderer.pushMatrix()
@@ -1267,7 +1271,7 @@ enum ChristmasProps3D {
         renderer.shininess = 84.0
         for (ix, iy, sc) in [(-0.26 as Float, 0.26 as Float, 1.35 as Float), (0.04, 0.36, 1.05), (0.54, 0.14, 0.95), (-0.48, 0.14, 0.85)] {
             renderer.pushMatrix()
-            renderer.translate(ix, iy, -0.59)
+            renderer.translate(ix, iy, winterFloorZ(y: iy) + 0.02)
             renderer.scale(sc * 1.35)
             renderer.setColor(0.48, 0.92, 1.0, 0.88)
             renderer.drawTriangles(gemVerts, texture: nil)
@@ -1275,9 +1279,9 @@ enum ChristmasProps3D {
         }
 
         // Frosted polar pine grove & snowman
-        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, winterFloorZ(y: 0.24)), scale: 0.95)
         for (tx, ty, ts) in [(0.52 as Float, 0.24 as Float, 0.82 as Float), (-0.46, 0.26, 0.72), (0.08, 0.42, 0.78)] {
-            drawChristmasTree(renderer: renderer, at: SIMD3<Float>(tx, ty, -0.61), time: time, scale: ts)
+            drawChristmasTree(renderer: renderer, at: SIMD3<Float>(tx, ty, winterFloorZ(y: ty)), time: time, scale: ts)
         }
 
         // Multi-layered dancing 3D aurora borealis ribbons across the upper hemisphere
@@ -1307,7 +1311,7 @@ enum ChristmasProps3D {
 
         // Illuminated golden Eiffel Tower silhouette & Art-Deco skyline in the snow
         renderer.pushMatrix()
-        renderer.translate(0.16, 0.34, -0.60)
+        renderer.translate(0.16, 0.34, winterFloorZ(y: 0.34))
         var towerVerts: [Vertex] = []
         appendCone(&towerVerts, baseCenter: .zero, rBottom: 0.14, rTop: 0.055, height: 0.24, segments: 4, tiltX: 0)
         appendCone(&towerVerts, baseCenter: SIMD3(0, 0, 0.24), rBottom: 0.055, rTop: 0.018, height: 0.26, segments: 4, tiltX: 0)
@@ -1321,7 +1325,7 @@ enum ChristmasProps3D {
             var bldg: [Vertex] = []
             appendBox(&bldg, x0: -bw, x1: bw, y0: -bw * 0.8, y1: bw * 0.8, z0: 0, z1: bh)
             renderer.pushMatrix()
-            renderer.translate(bx, by, -0.61)
+            renderer.translate(bx, by, winterFloorZ(y: by))
             renderer.setColor(0.22, 0.18, 0.28, 1)
             renderer.drawTriangles(bldg, texture: nil)
             renderer.translate(0, -bw * 0.82, bh * 0.45)
@@ -1348,8 +1352,8 @@ enum ChristmasProps3D {
             renderer.popMatrix()
         }
 
-        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.46, 0.20, -0.61), time: time, scale: 1.0)
-        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.22, 0.22, -0.61), scale: 0.92)
+        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.46, 0.20, winterFloorZ(y: 0.20)), time: time, scale: 1.0)
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.22, 0.22, winterFloorZ(y: 0.22)), scale: 0.92)
         renderer.setColor(1, 1, 1, 1)
         renderer.lightingEnabled = false
     }
@@ -1365,7 +1369,7 @@ enum ChristmasProps3D {
             var mtn: [Vertex] = []
             appendCone(&mtn, baseCenter: .zero, rBottom: rad, rTop: 0.01, height: h, segments: 9, tiltX: 0)
             renderer.pushMatrix()
-            renderer.translate(px, py, -0.62)
+            renderer.translate(px, py, winterFloorZ(y: py) - 0.02)
             renderer.setColor(0.68, 0.52, 0.68, 1)
             renderer.drawTriangles(mtn, texture: AquariumTextures.rock, repeatWrap: true)
             renderer.translate(0, 0, h * 0.46)
@@ -1377,7 +1381,7 @@ enum ChristmasProps3D {
 
         // Two-story wooden Savoyard alpine chalet with gabled snow roof, balcony & warm windows
         renderer.pushMatrix()
-        renderer.translate(0.14, 0.22, -0.60)
+        renderer.translate(0.14, 0.22, winterFloorZ(y: 0.22))
         var chaletBody: [Vertex] = []
         appendBox(&chaletBody, x0: -0.17, x1: 0.17, y0: -0.12, y1: 0.12, z0: 0.0, z1: 0.18)
         renderer.setColor(0.95, 0.88, 0.80, 1)
@@ -1424,9 +1428,9 @@ enum ChristmasProps3D {
         renderer.popMatrix()
 
         // Snowman & alpine pine forest
-        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.18, 0.24, -0.61), scale: 0.95)
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.18, 0.24, winterFloorZ(y: 0.24)), scale: 0.95)
         for (tx, ty, ts) in [(0.48 as Float, 0.18 as Float, 1.05 as Float), (-0.42, 0.22, 0.90), (0.36, 0.34, 0.78)] {
-            drawChristmasTree(renderer: renderer, at: SIMD3<Float>(tx, ty, -0.61), time: time, scale: ts)
+            drawChristmasTree(renderer: renderer, at: SIMD3<Float>(tx, ty, winterFloorZ(y: ty)), time: time, scale: ts)
         }
         renderer.setColor(1, 1, 1, 1)
         renderer.lightingEnabled = false
