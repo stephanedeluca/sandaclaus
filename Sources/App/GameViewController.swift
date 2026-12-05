@@ -87,6 +87,11 @@ final class GameViewController: UIViewController {
         gameView.onFrameDelta = { [weak self] rawDt in
             guard let self else { return }
             self.fpsGraphView.record(dt: rawDt)
+            // Instruction dialogs must sit above every layer: fade out UIKit overlays meanwhile
+            let overlayAlpha: CGFloat = Bulb.isDialogVisible ? 0 : 1
+            for v in [self.fpsGraphView, self.debugToggleButton, self.skipTrackButton] as [UIView] where v.alpha != overlayAlpha {
+                UIView.animate(withDuration: 0.2) { v.alpha = overlayAlpha }
+            }
             if !self.splashOverlayView.isHidden && Game.shared.textureSplash != nil {
                 UIView.animate(withDuration: 0.15, animations: {
                     self.splashOverlayView.alpha = 0

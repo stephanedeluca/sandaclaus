@@ -28,6 +28,11 @@ final class Bulb: MovingObject {
     static var classTexture: GameTexture?
     static private(set) var bulbs: [Bulb] = []
 
+    /// True while an instruction / score dialog panel is on screen
+    static var isDialogVisible: Bool {
+        bulbs.contains { $0.displayOnScreen && $0.state != .dead && $0.state != .ejectLaterOn && ($0.behaviour == .dynamicPanel || $0.behaviour == .score) }
+    }
+
     var scale: Float = 0
     var points: UInt = 0
     var type: Float = 0

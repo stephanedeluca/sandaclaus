@@ -610,13 +610,6 @@ final class Game: MovingObjectCollision {
         renderer.setupView2D()
         renderer.setBlendMode(.alpha)
 
-        renderer.pushMatrix()
-        renderer.translate(160, 242, 0)
-        renderer.rotate(degrees: -90, axis: .axisX)
-        renderer.scale(180, 0.00001, 180)
-        Bulb.drawOnScreen(renderer: renderer, game: self)
-        renderer.popMatrix()
-
         // Round timer & stats
         screen.timeLeft -= dt
         let timeLeftInt = Int(roundf(abs(screen.timeLeft)))
@@ -735,6 +728,16 @@ final class Game: MovingObjectCollision {
             fillRatio: lifeRatio,
             fillColor: lifeColor
         )
+
+        // Instruction / score dialog panels: drawn LAST so they sit above every other layer
+        renderer.setDepthTest(false)
+        renderer.setBlendMode(.alpha)
+        renderer.pushMatrix()
+        renderer.translate(160, 242, 0)
+        renderer.rotate(degrees: -90, axis: .axisX)
+        renderer.scale(180, 0.00001, 180)
+        Bulb.drawOnScreen(renderer: renderer, game: self)
+        renderer.popMatrix()
 
         renderer.setupView3D(aspect: aspect)
         renderer.setDepthTest(true)
