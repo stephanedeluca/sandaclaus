@@ -1001,9 +1001,11 @@ enum ChristmasProps3D {
 
     private static let globePedestalVerts: [Vertex] = {
         var v: [Vertex] = []
-        // Profile (r, z) from top rim (masking bottom ~20% of sphere at z = -0.60) down to the floor (z = -1.32)
+        // Profile (r, z) closed at the top (0 -> 0.83) so no gap is ever visible,
+        // masking the bottom ~20% of the sphere down to z = -1.32.
         let profile: [(r: Float, z: Float)] = [
-            (0.76, -0.57),
+            (0.00, -0.61),
+            (0.76, -0.60),
             (0.83, -0.58),
             (0.85, -0.63),
             (0.81, -0.68),
@@ -1051,6 +1053,45 @@ enum ChristmasProps3D {
         }
         return v
     }()
+
+    private static let winterSnowFloorVerts: [Vertex] = {
+        var v: [Vertex] = []
+        let rings = 8, segs = 32, maxR: Float = 0.84
+        func pt(_ ri: Int, _ si: Int) -> (SIMD3<Float>, SIMD3<Float>) {
+            let rf = Float(ri) / Float(rings)
+            let r = rf * maxR
+            let a = Float(si) / Float(segs) * Float.pi * 2
+            let x = cosf(a) * r, y = sinf(a) * r
+            let z: Float = -0.615 + (1.0 - rf * rf) * 0.025 + max(-0.04, y * 0.12)
+            return (SIMD3<Float>(x, y, z), SIMD3<Float>(0, -0.12, 1).normalizedSafe())
+        }
+        for ri in 0..<rings {
+            for si in 0..<segs {
+                let (p00, n00) = pt(ri, si);     let (p10, n10) = pt(ri + 1, si)
+                let (p11, n11) = pt(ri + 1, si + 1); let (p01, n01) = pt(ri, si + 1)
+                v += [
+                    Vertex(position: p00, normal: n00, texCoord: .zero),
+                    Vertex(position: p10, normal: n10, texCoord: .zero),
+                    Vertex(position: p11, normal: n11, texCoord: .zero),
+                    Vertex(position: p00, normal: n00, texCoord: .zero),
+                    Vertex(position: p11, normal: n11, texCoord: .zero),
+                    Vertex(position: p01, normal: n01, texCoord: .zero),
+                ]
+            }
+        }
+        return v
+    }()
+
+    static func drawWinterSnowFloor(renderer: MetalRenderer) {
+        renderer.lightingEnabled = true
+        renderer.setDepthTest(true)
+        renderer.setBlendMode(.alpha)
+        renderer.specularStrength = 0.15
+        renderer.shininess = 12.0
+        renderer.setColor(0.95, 0.97, 1.0, 1)
+        renderer.drawTriangles(winterSnowFloorVerts, texture: nil)
+        renderer.lightingEnabled = false
+    }
 
     static func drawGlobePedestal(renderer: MetalRenderer, theme: SnowGlobeTheme) {
         let tex = AquariumTextures.pedestalTexture(for: theme, device: renderer.device)

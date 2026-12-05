@@ -541,10 +541,12 @@ final class Game: MovingObjectCollision {
         renderer.popMatrix()
         renderer.shadowCatcher = false
 
-        // 3D Old Paris rooftops lining the back/lower hemisphere, raised to sit flush on the pedestal
+        // 3D Old Paris rooftops lining the back/lower hemisphere, fitted neatly inside the pedestal rim
         if SnowGlobeTheme.current != .tropicalAquarium {
+            ChristmasProps3D.drawWinterSnowFloor(renderer: renderer)
             renderer.pushMatrix()
-            renderer.translate(0, 0, 0.26)
+            renderer.translate(0, 0, 0.25)
+            renderer.scale(0.84, 0.84, 0.90)
             ParisRooftops.draw(renderer: renderer, isDaylight: celestialIsDaylight)
             renderer.popMatrix()
         }
@@ -565,11 +567,14 @@ final class Game: MovingObjectCollision {
         renderer.setBlendMode(.premultiplied)
         if SnowGlobeTheme.current != .tropicalAquarium {
             renderer.pushMatrix()
-            renderer.translate(0, 0, 0.25)
+            renderer.translate(0.08, 0, 0.25)
             chimney?.draw(renderer: renderer)
             renderer.popMatrix()
         } else {
+            renderer.pushMatrix()
+            renderer.translate(0.08, 0, 0)
             chimney?.draw(renderer: renderer)
+            renderer.popMatrix()
         }
         renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
         renderer.lightingEnabled = false
