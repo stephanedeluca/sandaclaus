@@ -530,20 +530,23 @@ final class Game: MovingObjectCollision {
         }
         renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
 
-        // Raytraced soft shadows on the snowy floor
+        // Raytraced soft shadows on the snowy floor (raised to sit flush with the Miami pedestal rim)
         renderer.setBlendMode(.alpha)
         renderer.shadowCatcher = true
         renderer.setColor(1, 1, 1, 1)
         renderer.pushMatrix()
-        renderer.translate(0, 0.15, -0.88)
-        renderer.scale(0.95, 0.95, 1)
+        renderer.translate(0, 0.15, -0.60)
+        renderer.scale(0.84, 0.84, 1)
         renderer.drawTriangles(shadowDisc, texture: nil)
         renderer.popMatrix()
         renderer.shadowCatcher = false
 
-        // 3D Old Paris rooftops lining the back/lower hemisphere of the snow globe (hidden underwater)
+        // 3D Old Paris rooftops lining the back/lower hemisphere, raised to sit flush on the pedestal
         if SnowGlobeTheme.current != .tropicalAquarium {
+            renderer.pushMatrix()
+            renderer.translate(0, 0, 0.26)
             ParisRooftops.draw(renderer: renderer, isDaylight: celestialIsDaylight)
+            renderer.popMatrix()
         }
 
         // 3D lit objects (gifts & chimney) with Blinn-Phong + specular highlights
@@ -560,7 +563,14 @@ final class Game: MovingObjectCollision {
         renderer.specularStrength = 0.25
         renderer.shininess = 18.0
         renderer.setBlendMode(.premultiplied)
-        chimney?.draw(renderer: renderer)
+        if SnowGlobeTheme.current != .tropicalAquarium {
+            renderer.pushMatrix()
+            renderer.translate(0, 0, 0.25)
+            chimney?.draw(renderer: renderer)
+            renderer.popMatrix()
+        } else {
+            chimney?.draw(renderer: renderer)
+        }
         renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
         renderer.lightingEnabled = false
 
@@ -568,8 +578,8 @@ final class Game: MovingObjectCollision {
         if SnowGlobeTheme.current == .tropicalAquarium {
             ChristmasProps3D.drawTropicalAquarium(renderer: renderer, time: screen.overallElapsed)
         } else {
-            ChristmasProps3D.drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.87), scale: 0.95)
-            ChristmasProps3D.drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.87), time: screen.overallElapsed, scale: 1.0)
+            ChristmasProps3D.drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
+            ChristmasProps3D.drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.61), time: screen.overallElapsed, scale: 1.0)
         }
 
         // 2D foreground objects in 3D space

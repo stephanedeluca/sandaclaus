@@ -315,7 +315,10 @@ enum AquariumTextures {
         ctx.strokePath()
         ctx.restoreGState()
 
-        // Draw theme title & subtitle centered on the front plaque using UIKit
+        // Draw theme title & subtitle centered on the front plaque using UIKit (flip Y for CGContext)
+        ctx.saveGState()
+        ctx.translateBy(x: 0, y: fh)
+        ctx.scaleBy(x: 1, y: -1)
         UIGraphicsPushContext(ctx)
         let para = NSMutableParagraphStyle()
         para.alignment = .center
@@ -334,6 +337,7 @@ enum AquariumTextures {
         titleStr.draw(in: CGRect(x: plaqueRect.minX + 10, y: plaqueRect.minY + 22, width: plaqueRect.width - 20, height: 34), withAttributes: titleAttrs)
         subStr.draw(in: CGRect(x: plaqueRect.minX + 12, y: plaqueRect.minY + 62, width: plaqueRect.width - 24, height: 36), withAttributes: subAttrs)
         UIGraphicsPopContext()
+        ctx.restoreGState()
 
         guard let cg = ctx.makeImage() else { return nil }
         return GameTexture(cgImage: cg, device: device)
