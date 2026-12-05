@@ -285,43 +285,25 @@ final class PuppetBone {
     }
 
     func linkToParent(_ parentBone: PuppetBone, angleMin: Float, angleMax: Float) {
-        if angleMin < 0 { inv = true }
-        angleMini = abs(angleMin)
-        angleMaxi = abs(angleMax)
+        angleMini = min(angleMin, angleMax)
+        angleMaxi = max(angleMin, angleMax)
         parent = parentBone
     }
 
     func applyAngleConstraintWithParentBone() {
         guard let parent else { return }
-        let parentAngle = parent.angle
-        angle = Game.angleAlignQuadrant(angle, with: parentAngle)
+        // Head points upward (+pi) relative to the downward body bone
+        let refAngle = (boneID == .head) ? (parent.angle + Float.pi) : parent.angle
+        angle = Game.angleAlignQuadrant(angle, with: refAngle)
         angleBlocked = 600
 
-        let a = angle - parentAngle
-        if a > 0 {
-            if inv {
-                if a < angleMaxi {
-                    angle = parentAngle + angleMaxi
-                    angleBlocked = a
-                }
-            } else {
-                if a > angleMaxi {
-                    angle = parentAngle + angleMaxi
-                    angleBlocked = a
-                }
-            }
-        } else {
-            if inv {
-                if a > -angleMini {
-                    angle = parentAngle - angleMini
-                    angleBlocked = a
-                }
-            } else {
-                if a < -angleMini {
-                    angle = parentAngle - angleMini
-                    angleBlocked = a
-                }
-            }
+        let a = Game.angleAlignQuadrant(angle - refAngle, with: 0)
+        if a < angleMini {
+            angle = refAngle + angleMini
+            angleBlocked = a
+        } else if a > angleMaxi {
+            angle = refAngle + angleMaxi
+            angleBlocked = a
         }
 
         // Update nodeStart position according to constrained angle (keep nodeEnd in place
@@ -433,14 +415,20 @@ final class Puppet {
         PuppetBoneDescription(boneID: .head,     nodeEnd: .chest, nodeStart: .head,     length: boneSize(12), textureIndex: 6, displayIndex: 5),
     ]
 
+    private static let boneOrder: [PuppetNodeID] = [
+        .body, .head, .larm, .rarm, .lleg, .rleg, .lforearm, .rforearm, .lforeleg, .rforeleg
+    ]
+
     private static let constraints: [PuppetBoneConstraint] = [
-        PuppetBoneConstraint(node: .lforeleg, parentNode: .lleg, angleMin: MathConstants.degreesToRadians(17),   angleMax: MathConstants.degreesToRadians(143)),
-        PuppetBoneConstraint(node: .rforeleg, parentNode: .rleg, angleMin: MathConstants.degreesToRadians(17),   angleMax: MathConstants.degreesToRadians(143)),
-        PuppetBoneConstraint(node: .lforearm, parentNode: .larm, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
-        PuppetBoneConstraint(node: .rforearm, parentNode: .rarm, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
-        PuppetBoneConstraint(node: .head,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-114), angleMax: MathConstants.degreesToRadians(175)),
-        PuppetBoneConstraint(node: .lleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
-        PuppetBoneConstraint(node: .rleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(143),  angleMax: MathConstants.degreesToRadians(6)),
+        PuppetBoneConstraint(node: .head,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-35),  angleMax: MathConstants.degreesToRadians(35)),
+        PuppetBoneConstraint(node: .larm,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-135), angleMax: MathConstants.degreesToRadians(135)),
+        PuppetBoneConstraint(node: .rarm,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-135), angleMax: MathConstants.degreesToRadians(135)),
+        PuppetBoneConstraint(node: .lforearm, parentNode: .larm, angleMin: MathConstants.degreesToRadians(-15),  angleMax: MathConstants.degreesToRadians(125)),
+        PuppetBoneConstraint(node: .rforearm, parentNode: .rarm, angleMin: MathConstants.degreesToRadians(-125), angleMax: MathConstants.degreesToRadians(15)),
+        PuppetBoneConstraint(node: .lleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-45),  angleMax: MathConstants.degreesToRadians(75)),
+        PuppetBoneConstraint(node: .rleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-75),  angleMax: MathConstants.degreesToRadians(45)),
+        PuppetBoneConstraint(node: .lforeleg, parentNode: .lleg, angleMin: MathConstants.degreesToRadians(-110), angleMax: MathConstants.degreesToRadians(15)),
+        PuppetBoneConstraint(node: .rforeleg, parentNode: .rleg, angleMin: MathConstants.degreesToRadians(-15),  angleMax: MathConstants.degreesToRadians(110)),
     ]
 
     var x: Float
@@ -528,7 +516,8 @@ final class Puppet {
     }
 
     func computeInverseKinematics(withJitter: Bool = false) {
-        for bone in bones.values {
+        for id in Puppet.boneOrder {
+            guard let bone = bones[id] else { continue }
             bone.computeInverseKinematics(withJitter: withJitter)
             bone.ikDone = true
         }
@@ -598,9 +587,14 @@ final class Puppet {
         if grabbedNode == nil {
             applyAutonomousLife(dt: dt, sphereRadius: screen.sphere)
         }
-        computeInverseKinematics()
+        for _ in 0..<8 {
+            computeInverseKinematics()
+        }
         for node in nodes.values {
             node.anim(dt: dt, g: g, game: game)
+        }
+        for _ in 0..<6 {
+            computeInverseKinematics()
         }
     }
 
