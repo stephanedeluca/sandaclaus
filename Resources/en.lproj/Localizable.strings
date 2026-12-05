@@ -50,7 +50,7 @@
 "info_close" = "Close";
 "info_next_track" = "Next Track ⏭";
 "info_music_source" = "Music: %@";
-"music_mode_apple" = "Apple Music (Christmas)";
+"music_mode_apple" = "Apple Music (%@)";
 "music_mode_local" = "Game Music (Jingle Bells)";
 "music_mode_off" = "Music Off (SFX Only)";
 "credits_body" = "Original idea, design, art & programming:\nStéphane \"Sdl\" de Luca (drPouille.com)\n\nAdditional art: Eugen Buzuk\nMusic: James L. Pierpont / Kevin MacLeod\n\nModern Swift & Metal port (2026).";

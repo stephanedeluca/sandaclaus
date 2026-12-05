@@ -69,6 +69,16 @@ enum SnowGlobeTheme: String, CaseIterable, Sendable {
         }
     }
 
+    func playlistDisplayName(isFrench: Bool) -> String {
+        switch self {
+        case .parisChristmas:   return isFrench ? "Noël" : "Christmas"
+        case .tropicalAquarium: return isFrench ? "Lagon Tropical" : "Tropical Chill"
+        case .auroraArctic:     return isFrench ? "Aurore Boréale" : "Arctic Ambient"
+        case .goldenNewYear:    return isFrench ? "Nouvel An" : "New Year Party"
+        case .alpineSunset:     return isFrench ? "Chalet Alpin" : "Alpine Acoustic"
+        }
+    }
+
     var title: String {
         switch self {
         case .parisChristmas:   return NSLocalizedString("globe_paris_title", comment: "")

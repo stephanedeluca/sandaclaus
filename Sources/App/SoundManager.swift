@@ -50,9 +50,14 @@ enum MusicSourceMode: String, CaseIterable, Sendable {
     case local
     case off
 
+    @MainActor
     var localizedTitle: String {
         switch self {
-        case .appleMusic: return NSLocalizedString("music_mode_apple", comment: "")
+        case .appleMusic:
+            let isFrench = Locale.current.language.languageCode?.identifier == "fr"
+            let name = SoundManager.shared.currentAppleMusicPlaylistName
+                ?? SnowGlobeTheme.current.playlistDisplayName(isFrench: isFrench)
+            return String(format: NSLocalizedString("music_mode_apple", comment: ""), name)
         case .local: return NSLocalizedString("music_mode_local", comment: "")
         case .off: return NSLocalizedString("music_mode_off", comment: "")
         }
@@ -106,6 +111,7 @@ final class SoundManager: @unchecked Sendable {
     private var usingAppleMusic: Bool = false
     private var appleMusicCheckStarted: Bool = false
     private var loadedMusicTheme: SnowGlobeTheme?
+    @MainActor var currentAppleMusicPlaylistName: String?
     private var isMuted: Bool = false
     private(set) var sourceMode: MusicSourceMode
 
@@ -394,6 +400,7 @@ final class SoundManager: @unchecked Sendable {
     /// Reload Apple Music playlist when the user switches snow globes
     @MainActor
     func refreshThemeMusic() {
+        currentAppleMusicPlaylistName = nil
         guard sourceMode == .appleMusic, !isMuted else { return }
         guard loadedMusicTheme != SnowGlobeTheme.current else { return }
         appleMusicCheckStarted = false
@@ -424,6 +431,7 @@ final class SoundManager: @unchecked Sendable {
                 let fallbackTerm = theme.musicFallbackSongTerm
 
                 var loadedSongs: [Song] = []
+                var loadedPlaylistTitle: String?
                 for term in playlistTerms {
                     var plReq = MusicCatalogSearchRequest(term: term, types: [Playlist.self])
                     plReq.limit = 5
@@ -438,6 +446,7 @@ final class SoundManager: @unchecked Sendable {
                             }
                             if valid.count >= 8 {
                                 loadedSongs = Array(valid.prefix(25))
+                                loadedPlaylistTitle = playlist.name
                                 break
                             }
                         }
@@ -457,6 +466,7 @@ final class SoundManager: @unchecked Sendable {
                 let queueSongs = MusicItemCollection(loadedSongs)
                 await MainActor.run {
                     self?.loadedMusicTheme = theme
+                    self?.currentAppleMusicPlaylistName = loadedPlaylistTitle ?? theme.playlistDisplayName(isFrench: isFrench)
                     let player = ApplicationMusicPlayer.shared
                     player.queue = ApplicationMusicPlayer.Queue(for: queueSongs)
                     player.state.repeatMode = .all
