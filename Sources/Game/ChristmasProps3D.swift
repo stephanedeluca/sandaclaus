@@ -634,10 +634,10 @@ enum ChristmasProps3D {
     }()
 
     nonisolated private static func sandZ(x: Float, y: Float) -> Float {
-        // ~20% up the globe in front (z ≈ -0.60), sloping much higher toward the back (z ≈ -0.34)
-        let backSlope = max(-0.08, y * 0.28)
-        let ripple = sinf(x * 10.0 + y * 5.0) * 0.012
-        return min(-0.28, -0.60 + backSlope + ripple)
+        // Always sits above the pedestal's blue top cap (z ≈ -0.60 .. -0.58) in front, sloping higher in back
+        let backSlope = max(0.0, y * 0.28)
+        let ripple = sinf(x * 10.0 + y * 5.0) * 0.010
+        return min(-0.28, -0.565 + backSlope + ripple)
     }
 
     private static let sandFloorVerts: [Vertex] = {

@@ -206,7 +206,7 @@ final class Chimney: MovingObject {
     private func drawTreasureChest(renderer: MetalRenderer) {
         AquariumTextures.ensureLoaded(device: renderer.device)
         renderer.pushMatrix()
-        renderer.translate(0, 0, 0.65)
+        renderer.translate(0, 0, 0.74)
         renderer.scale(0.95, 0.80, 0.58)
         let white = SIMD4<Float>(1, 1, 1, 1)
         drawReceptacle(
