@@ -66,6 +66,10 @@
 		A1B2C3D4E5F60123456789AB /* ParisRooftops.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AA /* ParisRooftops.swift */; };
 		B2C3D4E5F60123456789AC12 /* ChristmasProps3D.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60123456789AC11 /* ChristmasProps3D.swift */; };
 		C4A19E8271B44D398A1F0202 /* christmas_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0201 /* christmas_bg.png */; };
+		C4A19E8271B44D398A1F0308 /* alpine_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0307 /* alpine_bg.png */; };
+		C4A19E8271B44D398A1F0306 /* goldnewyear_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0305 /* goldnewyear_bg.png */; };
+		C4A19E8271B44D398A1F0304 /* aurora_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0303 /* aurora_bg.png */; };
+		C4A19E8271B44D398A1F0302 /* aquarium_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = C4A19E8271B44D398A1F0301 /* aquarium_bg.png */; };
 		CDD8D4CDB15A4E5EB44DECD7 /* santa_catch_1_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BE4C13CE0495417E8E63AFA8 /* santa_catch_1_en.m4a */; };
 		B1B668E3FAC34267819A394F /* santa_catch_1_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = D0A747E84D444577AC038B10 /* santa_catch_1_fr.m4a */; };
 		2F02BB7AF81F4781B15611AC /* santa_catch_2_en.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 96D2C4FB45D947099BF14235 /* santa_catch_2_en.m4a */; };
@@ -123,6 +127,10 @@
 		4F4CBC9082770B7F2559D1EE /* Puppet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Puppet.swift; path = Sources/Game/Puppet.swift; sourceTree = "<group>"; };
 		4FDDF16C73936401B954C7C3 /* chimney.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = chimney.png; path = Resources/chimney.png; sourceTree = "<group>"; };
 		C4A19E8271B44D398A1F0201 /* christmas_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = christmas_bg.png; path = Resources/christmas_bg.png; sourceTree = "<group>"; };
+		C4A19E8271B44D398A1F0307 /* alpine_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = alpine_bg.png; path = Resources/alpine_bg.png; sourceTree = "<group>"; };
+		C4A19E8271B44D398A1F0305 /* goldnewyear_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = goldnewyear_bg.png; path = Resources/goldnewyear_bg.png; sourceTree = "<group>"; };
+		C4A19E8271B44D398A1F0303 /* aurora_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = aurora_bg.png; path = Resources/aurora_bg.png; sourceTree = "<group>"; };
+		C4A19E8271B44D398A1F0301 /* aquarium_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = aquarium_bg.png; path = Resources/aquarium_bg.png; sourceTree = "<group>"; };
 		50E2FADEC274DE072FC3FF6E /* MovingObject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MovingObject.swift; path = Sources/Engine/MovingObject.swift; sourceTree = "<group>"; };
 		5D36E56DEB5422AA5A29053A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Sources/App/AppDelegate.swift; sourceTree = "<group>"; };
 		60A084CB5C6222124BD32D3F /* landscape.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = landscape.png; path = Resources/landscape.png; sourceTree = "<group>"; };
@@ -255,6 +263,10 @@
 				EF2F19826557658D59F3DC23 /* characterswhite.png */,
 				4FDDF16C73936401B954C7C3 /* chimney.png */,
 				C4A19E8271B44D398A1F0201 /* christmas_bg.png */,
+				C4A19E8271B44D398A1F0307 /* alpine_bg.png */,
+				C4A19E8271B44D398A1F0305 /* goldnewyear_bg.png */,
+				C4A19E8271B44D398A1F0303 /* aurora_bg.png */,
+				C4A19E8271B44D398A1F0301 /* aquarium_bg.png */,
 				84E84DCD626E610B74787758 /* cloud1.png */,
 				A1FB9010C77ACA92FAB98115 /* default.png */,
 				9C2FDE5CEAB5C9C132F1BEB7 /* finger.png */,
@@ -403,6 +415,10 @@
 				5C1EA7150ACB99C601BA6BEA /* characterswhite.png in Resources */,
 				FC34B940AEAF1DAD75D26FAA /* chimney.png in Resources */,
 				C4A19E8271B44D398A1F0202 /* christmas_bg.png in Resources */,
+				C4A19E8271B44D398A1F0308 /* alpine_bg.png in Resources */,
+				C4A19E8271B44D398A1F0306 /* goldnewyear_bg.png in Resources */,
+				C4A19E8271B44D398A1F0304 /* aurora_bg.png in Resources */,
+				C4A19E8271B44D398A1F0302 /* aquarium_bg.png in Resources */,
 				6660499A763687935D3B138F /* cloud1.png in Resources */,
 				9A224B8147BF43FB104F5FA5 /* default.png in Resources */,
 				9BD46D542B25858CB1C02B37 /* finger.png in Resources */,

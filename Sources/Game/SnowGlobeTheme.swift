@@ -62,7 +62,22 @@ enum SnowGlobeTheme: String, CaseIterable, Sendable {
         }
     }
 
+    /// Background image (Resources/<name>.png) drawn behind & refracted through this globe
+    var backdropImageName: String {
+        switch self {
+        case .parisChristmas:   return "christmas_bg"
+        case .tropicalAquarium: return "aquarium_bg"
+        case .auroraArctic:     return "aurora_bg"
+        case .goldenNewYear:    return "goldnewyear_bg"
+        case .alpineSunset:     return "alpine_bg"
+        }
+    }
+
+    /// Dedicated backdrops already carry their own mood; only Paris (shared image) relies on the tint
+    var usesDedicatedBackdrop: Bool { self != .parisChristmas }
+
     var backdropTint: SIMD3<Float> {
+        if usesDedicatedBackdrop { return SIMD3<Float>(1, 1, 1) }
         switch self {
         case .parisChristmas:   return SIMD3<Float>(1.00, 1.00, 1.00)
         case .tropicalAquarium: return SIMD3<Float>(0.36, 0.92, 1.04)

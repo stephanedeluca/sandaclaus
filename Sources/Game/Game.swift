@@ -111,7 +111,11 @@ final class Game: MovingObjectCollision {
     var textureStatusBarIcons: GameTexture?
     var textureScore: GameTexture?
     var textureSpecular: GameTexture?
-    var textureBackdrop: GameTexture?
+    /// One background image per snow-globe theme (falls back to the Paris Christmas backdrop)
+    var themeBackdrops: [SnowGlobeTheme: GameTexture] = [:]
+    var textureBackdrop: GameTexture? {
+        themeBackdrops[SnowGlobeTheme.current] ?? themeBackdrops[.parisChristmas]
+    }
 
     var skybox: SkyBox?
     var chimney: Chimney?
@@ -223,7 +227,11 @@ final class Game: MovingObjectCollision {
             textureCharactersWhite = GameTexture(named: "characterswhite", device: device)
             Characters.setTexture(textureCharactersWhite)
         case 2:
-            textureBackdrop = GameTexture(named: "christmas_bg", device: device)
+            for theme in SnowGlobeTheme.allCases {
+                if let tex = GameTexture(named: theme.backdropImageName, device: device) {
+                    themeBackdrops[theme] = tex
+                }
+            }
         case 3:
             textureLandscape = GameTexture(named: "landscape", device: device)
         case 4:

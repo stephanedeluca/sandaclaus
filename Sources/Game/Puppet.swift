@@ -370,34 +370,38 @@ final class PuppetBone {
         }
 
         let isDiver = (SnowGlobeTheme.current == .tropicalAquarium)
+        let alpha: Float = (nodeEnd.visible || nodeStart.visible) ? 1 : 0.5
 
         renderer.pushMatrix()
         renderer.translate(p.x, p.y, p.z)
         renderer.rotate(degrees: -MathConstants.radiansToDegrees(angle), axis: .axisY)
 
-        if isDiver && boneID == .body {
-            Puppet.drawScubaTanks(renderer: renderer, bodyLength: d)
-        }
-
+        // Work in the bone texture's own (u, v) frame so gear lines up with the drawing
         renderer.pushMatrix()
         renderer.translate(sx, 0, sz)
         renderer.scale(w, 1.0, w * hwRatio)
+
+        if isDiver && boneID == .body {
+            Puppet.drawScubaTanks(renderer: renderer, alpha: alpha)   // behind the trunk
+            renderer.setColor(1, 1, 1, alpha)
+        }
+
         renderer.drawTriangles(PuppetBone.boneQuadVertices, texture: tex)
-        renderer.popMatrix()
 
         if isDiver {
             switch boneID {
             case .body:
-                Puppet.drawScubaHarness(renderer: renderer, bodyLength: d)
+                Puppet.drawScubaHarness(renderer: renderer, alpha: alpha)
             case .lforeleg, .rforeleg:
-                Puppet.drawDiverFlipper(renderer: renderer)
+                Puppet.drawDiverFlipper(renderer: renderer, alpha: alpha, aspect: hwRatio)
             case .head:
-                Puppet.drawDiverMask(renderer: renderer, headLength: d)
+                Puppet.drawDiverMask(renderer: renderer, alpha: alpha)
             default:
                 break
             }
         }
 
+        renderer.popMatrix()
         renderer.popMatrix()
     }
 }
@@ -728,124 +732,107 @@ final class Puppet {
     }
 
     // MARK: - Diver Equipment (Tropical Aquarium Theme)
+    //
+    // All gear is drawn inside the bone's texture frame: X = u (0...1 along the image width),
+    // Z = 1 - v (image top = 1). Positions are therefore picked directly on the drawings
+    // (sdl.trunk / sdl.head / sdl.*.fore.leg) so the gear sits exactly on the character.
 
-    private static let quad2DVerts: [Vertex] = {
-        let n = SIMD3<Float>(0, -1, 0)
-        return [
-            Vertex(position: SIMD3(0, 0, 0), normal: n, texCoord: .zero),
-            Vertex(position: SIMD3(1, 0, 0), normal: n, texCoord: .zero),
-            Vertex(position: SIMD3(1, 0, 1), normal: n, texCoord: .zero),
-            Vertex(position: SIMD3(0, 0, 0), normal: n, texCoord: .zero),
-            Vertex(position: SIMD3(1, 0, 1), normal: n, texCoord: .zero),
-            Vertex(position: SIMD3(0, 0, 1), normal: n, texCoord: .zero),
-        ]
-    }()
+    private static func uvVertex(_ uv: SIMD2<Float>) -> Vertex {
+        Vertex(position: SIMD3<Float>(uv.x, 0, 1 - uv.y), normal: SIMD3<Float>(0, -1, 0), texCoord: .zero)
+    }
 
-    private static let flipperBladeVerts: [Vertex] = {
-        let n = SIMD3<Float>(0, -1, 0)
-        // Extends from foot (x = 0.02) outward to x = -0.18, flaring in z
-        let p0 = SIMD3<Float>(0.02, 0, -0.024)
-        let p1 = SIMD3<Float>(0.02, 0,  0.024)
-        let p2 = SIMD3<Float>(-0.18, 0,  0.060)
-        let p3 = SIMD3<Float>(-0.18, 0, -0.060)
-        return [
-            Vertex(position: p0, normal: n, texCoord: .zero),
-            Vertex(position: p1, normal: n, texCoord: .zero),
-            Vertex(position: p2, normal: n, texCoord: .zero),
-            Vertex(position: p0, normal: n, texCoord: .zero),
-            Vertex(position: p2, normal: n, texCoord: .zero),
-            Vertex(position: p3, normal: n, texCoord: .zero),
-        ]
-    }()
-
-    static func drawScubaTanks(renderer: MetalRenderer, bodyLength d: Float) {
-        // Twin yellow scuba cylinders behind the torso, peeking past shoulders & sides
-        let tankW = d * 0.72
-        let tankH = d * 0.22
-        let offsets: [Float] = [-d * 0.26, d * 0.04]
-
-        for zOff in offsets {
-            // Tank body (bright diving yellow)
-            renderer.pushMatrix()
-            renderer.translate(d * 0.36, 0.03, zOff)
-            renderer.scale(tankW, 1.0, tankH)
-            renderer.setColor(0.98, 0.78, 0.10, 1)
-            renderer.drawTriangles(quad2DVerts, texture: nil)
-            renderer.popMatrix()
-
-            // Tank top valve / regulator neck (metallic silver-grey)
-            renderer.pushMatrix()
-            renderer.translate(d * 1.08, 0.03, zOff + tankH * 0.28)
-            renderer.scale(d * 0.12, 1.0, tankH * 0.44)
-            renderer.setColor(0.75, 0.80, 0.86, 1)
-            renderer.drawTriangles(quad2DVerts, texture: nil)
-            renderer.popMatrix()
+    private static func fillPolygonUV(_ renderer: MetalRenderer, _ pts: [SIMD2<Float>], _ c: SIMD4<Float>) {
+        guard pts.count >= 3 else { return }
+        var v: [Vertex] = []
+        for i in 1..<(pts.count - 1) {
+            v += [uvVertex(pts[0]), uvVertex(pts[i]), uvVertex(pts[i + 1])]
         }
-
-        // Crossbar manifold connecting both tank valves
-        renderer.pushMatrix()
-        renderer.translate(d * 1.12, 0.03, -d * 0.22)
-        renderer.scale(d * 0.06, 1.0, d * 0.44)
-        renderer.setColor(0.32, 0.36, 0.42, 1)
-        renderer.drawTriangles(quad2DVerts, texture: nil)
-        renderer.popMatrix()
+        renderer.setColor(c.x, c.y, c.z, c.w)
+        renderer.drawTriangles(v, texture: nil)
     }
 
-    static func drawScubaHarness(renderer: MetalRenderer, bodyLength d: Float) {
-        // Dark harness straps over the chest so the tanks clearly strap to our character
-        renderer.setColor(0.14, 0.16, 0.20, 0.92)
-        for zOff in [-d * 0.14, d * 0.08] {
-            renderer.pushMatrix()
-            renderer.translate(d * 0.20, -0.01, zOff)
-            renderer.scale(d * 0.72, 1.0, d * 0.06)
-            renderer.drawTriangles(quad2DVerts, texture: nil)
-            renderer.popMatrix()
+    private static func ellipseUV(_ center: SIMD2<Float>, _ ru: Float, _ rv: Float, segments: Int = 18) -> [SIMD2<Float>] {
+        (0..<segments).map { i in
+            let a = Float(i) / Float(segments) * 2 * Float.pi
+            return center + SIMD2<Float>(cosf(a) * ru, sinf(a) * rv)
         }
-        // Waist belt
-        renderer.pushMatrix()
-        renderer.translate(d * 0.18, -0.01, -d * 0.22)
-        renderer.scale(d * 0.08, 1.0, d * 0.44)
-        renderer.drawTriangles(quad2DVerts, texture: nil)
-        renderer.popMatrix()
     }
 
-    static func drawDiverFlipper(renderer: MetalRenderer) {
-        // Bright yellow/cyan diving fin attached to the foot end (x = 0)
-        renderer.setColor(1.0, 0.82, 0.12, 0.96)
-        renderer.drawTriangles(flipperBladeVerts, texture: nil)
-
-        // Dark ankle strap
-        renderer.pushMatrix()
-        renderer.translate(-0.02, -0.01, -0.032)
-        renderer.scale(0.055, 1.0, 0.064)
-        renderer.setColor(0.10, 0.14, 0.22, 1.0)
-        renderer.drawTriangles(quad2DVerts, texture: nil)
-        renderer.popMatrix()
+    /// Thick polyline (tube) in uv space
+    private static func tubeUV(_ renderer: MetalRenderer, _ pts: [SIMD2<Float>], width: Float, _ c: SIMD4<Float>) {
+        for i in 0..<(pts.count - 1) {
+            let a = pts[i], b = pts[i + 1]
+            let d = simd_normalize(b - a)
+            let n = SIMD2<Float>(-d.y, d.x) * (width * 0.5)
+            fillPolygonUV(renderer, [a - n, b - n, b + n, a + n], c)
+            fillPolygonUV(renderer, ellipseUV(b, width * 0.5, width * 0.5, segments: 10), c)
+        }
     }
 
-    static func drawDiverMask(renderer: MetalRenderer, headLength d: Float) {
-        // Translucent cyan diving mask over the eyes + orange snorkel tip
-        renderer.pushMatrix()
-        renderer.translate(d * 0.38, -0.01, -d * 0.16)
-        renderer.scale(d * 0.18, 1.0, d * 0.32)
-        renderer.setColor(0.12, 0.22, 0.32, 0.95)
-        renderer.drawTriangles(quad2DVerts, texture: nil)
-        renderer.popMatrix()
+    /// Rounded cylinder seen from the side, running along u
+    private static func cylinderUV(_ renderer: MetalRenderer, u0: Float, u1: Float, v: Float, halfV: Float, _ c: SIMD4<Float>) {
+        let capR = halfV * 0.55
+        fillPolygonUV(renderer, [SIMD2(u0 + capR, v - halfV), SIMD2(u1 - capR, v - halfV), SIMD2(u1 - capR, v + halfV), SIMD2(u0 + capR, v + halfV)], c)
+        fillPolygonUV(renderer, ellipseUV(SIMD2(u0 + capR, v), capR, halfV), c)
+        fillPolygonUV(renderer, ellipseUV(SIMD2(u1 - capR, v), capR, halfV), c)
+    }
 
-        renderer.pushMatrix()
-        renderer.translate(d * 0.40, -0.015, -d * 0.14)
-        renderer.scale(d * 0.14, 1.0, d * 0.28)
-        renderer.setColor(0.35, 0.88, 1.0, 0.65)
-        renderer.drawTriangles(quad2DVerts, texture: nil)
-        renderer.popMatrix()
+    /// Twin scuba tanks strapped on the back (top edge of the trunk drawing), drawn BEHIND the trunk
+    static func drawScubaTanks(renderer: MetalRenderer, alpha: Float) {
+        let outline = SIMD4<Float>(0.12, 0.10, 0.06, alpha)
+        let yellow = SIMD4<Float>(1.00, 0.80, 0.10, alpha)
+        let shine = SIMD4<Float>(1.00, 0.95, 0.60, alpha)
+        for v: Float in [-0.10, 0.10] {
+            cylinderUV(renderer, u0: 0.10, u1: 0.86, v: v, halfV: 0.135, outline)
+            cylinderUV(renderer, u0: 0.12, u1: 0.84, v: v, halfV: 0.115, yellow)
+            fillPolygonUV(renderer, [SIMD2(0.20, v - 0.08), SIMD2(0.76, v - 0.08), SIMD2(0.76, v - 0.05), SIMD2(0.20, v - 0.05)], shine)
+            // Valve / regulator first stage toward the shoulders (u = 0)
+            fillPolygonUV(renderer, [SIMD2(0.02, v - 0.05), SIMD2(0.12, v - 0.05), SIMD2(0.12, v + 0.05), SIMD2(0.02, v + 0.05)], SIMD4(0.72, 0.76, 0.82, alpha))
+        }
+        // Black regulator hose from valve toward the mouth side
+        tubeUV(renderer, [SIMD2(0.04, 0.0), SIMD2(-0.06, 0.25), SIMD2(-0.02, 0.55)], width: 0.05, SIMD4(0.08, 0.08, 0.10, alpha))
+    }
 
-        // Snorkel tube on the side
-        renderer.pushMatrix()
-        renderer.translate(d * 0.26, -0.01, d * 0.18)
-        renderer.scale(d * 0.45, 1.0, d * 0.05)
-        renderer.setColor(0.98, 0.48, 0.12, 1.0)
-        renderer.drawTriangles(quad2DVerts, texture: nil)
-        renderer.popMatrix()
+    /// Black harness straps & buckle over the red suit (drawn in front)
+    static func drawScubaHarness(renderer: MetalRenderer, alpha: Float) {
+        let strap = SIMD4<Float>(0.10, 0.11, 0.14, alpha * 0.95)
+        fillPolygonUV(renderer, [SIMD2(0.26, 0.00), SIMD2(0.33, 0.00), SIMD2(0.36, 0.90), SIMD2(0.29, 0.92)], strap)
+        fillPolygonUV(renderer, [SIMD2(0.52, 0.00), SIMD2(0.59, 0.00), SIMD2(0.60, 0.95), SIMD2(0.53, 0.95)], strap)
+        // Chest strap with silver buckle
+        fillPolygonUV(renderer, [SIMD2(0.29, 0.50), SIMD2(0.57, 0.48), SIMD2(0.57, 0.55), SIMD2(0.29, 0.57)], strap)
+        fillPolygonUV(renderer, [SIMD2(0.40, 0.47), SIMD2(0.47, 0.47), SIMD2(0.47, 0.58), SIMD2(0.40, 0.58)], SIMD4(0.80, 0.84, 0.90, alpha))
+    }
+
+    /// Yellow fin fitted on the boot: foot pocket + long flared blade pointing past the toe
+    static func drawDiverFlipper(renderer: MetalRenderer, alpha: Float, aspect: Float) {
+        let dark = SIMD4<Float>(0.10, 0.10, 0.12, alpha)
+        let blade = SIMD4<Float>(1.00, 0.80, 0.12, alpha * 0.97)
+        let rib = SIMD4<Float>(0.85, 0.55, 0.05, alpha)
+        // Boot axis on the drawing: heel/ankle (0.55, 0.08) -> toe (0.86, 0.96)
+        let rootL = SIMD2<Float>(0.62, 0.78), rootR = SIMD2<Float>(1.00, 0.70)
+        let tipL = SIMD2<Float>(0.80, 2.05), tipR = SIMD2<Float>(1.65, 1.78)
+        fillPolygonUV(renderer, [rootL - SIMD2(0.02, 0), rootR + SIMD2(0.02, 0), tipR + SIMD2(0.03, 0.02), tipL + SIMD2(-0.03, 0.03)], dark)
+        fillPolygonUV(renderer, [rootL, rootR, tipR, tipL], blade)
+        tubeUV(renderer, [SIMD2(0.75, 0.80), SIMD2(1.02, 1.85)], width: 0.05, rib)
+        tubeUV(renderer, [SIMD2(0.92, 0.76), SIMD2(1.40, 1.75)], width: 0.05, rib)
+        // Foot pocket wrapping the front of the boot
+        fillPolygonUV(renderer, [SIMD2(0.58, 0.52), SIMD2(0.94, 0.44), SIMD2(1.02, 0.76), SIMD2(0.62, 0.86)], SIMD4(0.95, 0.70, 0.08, alpha))
+        // Heel strap
+        tubeUV(renderer, [SIMD2(0.58, 0.55), SIMD2(0.50, 0.30), SIMD2(0.62, 0.12)], width: 0.07, dark)
+    }
+
+    /// Diving mask over the eyes (drawing: eyes ≈ (0.67, 0.53)), head strap and snorkel
+    static func drawDiverMask(renderer: MetalRenderer, alpha: Float) {
+        let strap = SIMD4<Float>(0.08, 0.10, 0.16, alpha)
+        // Strap around the back of the head (bald dome toward upper-left)
+        tubeUV(renderer, [SIMD2(0.60, 0.42), SIMD2(0.42, 0.28), SIMD2(0.20, 0.30), SIMD2(0.08, 0.42)], width: 0.06, strap)
+        // Mask frame + glass lens
+        fillPolygonUV(renderer, ellipseUV(SIMD2(0.67, 0.52), 0.17, 0.15), strap)
+        fillPolygonUV(renderer, ellipseUV(SIMD2(0.67, 0.52), 0.135, 0.115), SIMD4(0.45, 0.88, 1.00, alpha * 0.55))
+        fillPolygonUV(renderer, [SIMD2(0.60, 0.44), SIMD2(0.66, 0.43), SIMD2(0.62, 0.52), SIMD2(0.58, 0.52)], SIMD4(1, 1, 1, alpha * 0.7))
+        // Snorkel: mouthpiece at the mouth, tube up along the side of the head
+        tubeUV(renderer, [SIMD2(0.62, 0.80), SIMD2(0.46, 0.86), SIMD2(0.22, 0.74), SIMD2(0.04, 0.48), SIMD2(-0.04, 0.20)], width: 0.075, SIMD4(1.00, 0.52, 0.10, alpha))
+        fillPolygonUV(renderer, ellipseUV(SIMD2(-0.04, 0.18), 0.05, 0.05), SIMD4(0.10, 0.80, 0.95, alpha))
     }
 }
 

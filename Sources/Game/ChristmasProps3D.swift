@@ -378,6 +378,31 @@ enum ChristmasProps3D {
         return v
     }()
 
+    // MARK: - Themed chimney replacement parts (shared with Chimney.swift)
+
+    /// Flattened gold coin / nugget (unit-ish, radius 0.1)
+    static let coinVerts: [Vertex] = {
+        var v: [Vertex] = []
+        appendSphere(&v, center: .zero, radius: 0.1, scaleZ: 0.45, lat: 6, lon: 10)
+        return v
+    }()
+
+    /// Champagne bottle along +Z (body + shoulder + neck), base at origin
+    static let bottleVerts: [Vertex] = {
+        var v: [Vertex] = []
+        appendCone(&v, baseCenter: .zero, rBottom: 0.16, rTop: 0.16, height: 0.9, segments: 12, tiltX: 0)
+        appendCone(&v, baseCenter: SIMD3(0, 0, 0.9), rBottom: 0.16, rTop: 0.06, height: 0.3, segments: 12, tiltX: 0)
+        appendCone(&v, baseCenter: SIMD3(0, 0, 1.2), rBottom: 0.06, rTop: 0.065, height: 0.35, segments: 10, tiltX: 0)
+        return v
+    }()
+
+    /// Gold foil cap on the bottle neck
+    static let bottleFoilVerts: [Vertex] = {
+        var v: [Vertex] = []
+        appendCone(&v, baseCenter: SIMD3(0, 0, 1.33), rBottom: 0.07, rTop: 0.075, height: 0.24, segments: 10, tiltX: 0)
+        return v
+    }()
+
     private static let sphereUnitVerts: [Vertex] = {
         var v: [Vertex] = []
         appendSphere(&v, center: .zero, radius: 0.1, scaleZ: 1.0, lat: 8, lon: 10)
@@ -390,10 +415,75 @@ enum ChristmasProps3D {
         return v
     }()
 
+    /// Faceted precious gemstone (octahedron-like diamond cut)
+    private static let gemVerts: [Vertex] = {
+        var v: [Vertex] = []
+        appendCone(&v, baseCenter: .zero, rBottom: 0.028, rTop: 0.004, height: 0.026, segments: 6, tiltX: 0)
+        appendCone(&v, baseCenter: SIMD3(0, 0, -0.018), rBottom: 0.004, rTop: 0.028, height: 0.018, segments: 6, tiltX: 0)
+        return v
+    }()
+
+    /// Broken wooden shipwreck section (tilted hull planks + ribs + snapped mast)
+    private static let wreckHullVerts: [Vertex] = {
+        var v: [Vertex] = []
+        // Tilted hull deck/side planks
+        appendBox(&v, x0: -0.24, x1: 0.24, y0: -0.10, y1: 0.10, z0: 0.00, z1: 0.035)
+        // Curved/angled hull side wall
+        appendBox(&v, x0: -0.22, x1: 0.22, y0: 0.08, y1: 0.12, z0: 0.03, z1: 0.14)
+        // 4 exposed wooden ribs
+        for x in [-0.17 as Float, -0.06, 0.06, 0.17] {
+            appendBox(&v, x0: x - 0.018, x1: x + 0.018, y0: -0.10, y1: -0.07, z0: 0.03, z1: 0.15)
+        }
+        return v
+    }()
+
+    private static let wreckMastVerts: [Vertex] = {
+        var v: [Vertex] = []
+        appendCone(&v, baseCenter: .zero, rBottom: 0.026, rTop: 0.016, height: 0.34, segments: 8, tiltX: 0.05)
+        appendBox(&v, x0: -0.11, x1: 0.11, y0: -0.014, y1: 0.014, z0: 0.22, z1: 0.245)
+        return v
+    }()
+
     static func drawTropicalAquarium(renderer: MetalRenderer, time: Float) {
         renderer.lightingEnabled = true
         renderer.setDepthTest(true)
         renderer.setBlendMode(.alpha)
+
+        // Sunken wooden shipwreck section on the right-back seabed
+        renderer.pushMatrix()
+        renderer.translate(0.24, 0.28, -0.87)
+        renderer.rotate(degrees: -16, axis: .axisZ)
+        renderer.rotate(degrees: 14, axis: .axisY)
+        renderer.setColor(0.38, 0.24, 0.14, 1)
+        renderer.drawTriangles(wreckHullVerts, texture: nil)
+        renderer.pushMatrix()
+        renderer.translate(0.02, 0.02, 0.02)
+        renderer.rotate(degrees: -18, axis: .axisX)
+        renderer.setColor(0.32, 0.20, 0.11, 1)
+        renderer.drawTriangles(wreckMastVerts, texture: nil)
+        renderer.popMatrix()
+        renderer.popMatrix()
+
+        // Scattered gold coins & sparkling precious stones around the wreck and chest
+        let treasureItems: [(pos: SIMD3<Float>, col: SIMD3<Float>, isGem: Bool, scale: Float)] = [
+            (SIMD3(-0.08, 0.14, -0.86), SIMD3(1.00, 0.84, 0.22), false, 0.26),
+            (SIMD3(0.02, 0.10, -0.86),  SIMD3(1.00, 0.80, 0.18), false, 0.24),
+            (SIMD3(0.10, 0.18, -0.86),  SIMD3(0.95, 0.15, 0.28), true,  1.15), // Ruby
+            (SIMD3(0.16, 0.12, -0.86),  SIMD3(0.18, 0.86, 0.45), true,  1.05), // Emerald
+            (SIMD3(-0.15, 0.22, -0.86), SIMD3(0.20, 0.56, 1.00), true,  1.10), // Sapphire
+            (SIMD3(0.30, 0.14, -0.86),  SIMD3(1.00, 0.86, 0.26), false, 0.25),
+            (SIMD3(0.38, 0.24, -0.85),  SIMD3(0.82, 0.30, 0.96), true,  1.00), // Amethyst
+            (SIMD3(-0.02, 0.26, -0.86), SIMD3(1.00, 0.82, 0.20), false, 0.24),
+        ]
+        for (idx, item) in treasureItems.enumerated() {
+            let glint = 0.82 + 0.18 * sinf(time * 4.5 + Float(idx) * 1.3)
+            renderer.pushMatrix()
+            renderer.translate(item.pos.x, item.pos.y, item.pos.z)
+            renderer.scale(item.scale)
+            renderer.setColor(min(1, item.col.x * glint), min(1, item.col.y * glint), min(1, item.col.z * glint), 1)
+            renderer.drawTriangles(item.isGem ? gemVerts : coinVerts, texture: nil)
+            renderer.popMatrix()
+        }
 
         // Reef rocks / brain coral domes on the sandy floor
         let rocks: [(SIMD3<Float>, SIMD3<Float>, Float)] = [
