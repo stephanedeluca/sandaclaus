@@ -633,34 +633,80 @@ enum ChristmasProps3D {
         return v
     }()
 
+    nonisolated private static func sandZ(x: Float, y: Float) -> Float {
+        // ~20% up the globe in front (z ≈ -0.60), sloping much higher toward the back (z ≈ -0.34)
+        let backSlope = max(-0.08, y * 0.28)
+        let ripple = sinf(x * 10.0 + y * 5.0) * 0.012
+        return min(-0.28, -0.60 + backSlope + ripple)
+    }
+
     private static let sandFloorVerts: [Vertex] = {
         var v: [Vertex] = []
-        let rings = 8
-        let segs = 28
-        let maxR: Float = 0.56 // matches sphere cross-section around z = -0.85 (sqrt(1 - 0.85^2) ≈ 0.53)
-        func sandPt(_ ri: Int, _ si: Int) -> (SIMD3<Float>, SIMD3<Float>) {
+        let rings = 10
+        let segs = 32
+        let sphereR: Float = 0.985
+
+        func surfacePt(_ ri: Int, _ si: Int) -> (SIMD3<Float>, SIMD3<Float>) {
             let rFrac = Float(ri) / Float(rings)
-            let r = rFrac * maxR
             let a = Float(si) / Float(segs) * Float.pi * 2
-            let x = cosf(a) * r
-            let y = sinf(a) * r
-            let ripple = sinf(x * 11.0 + y * 5.0) * 0.012 * (1.0 - rFrac * 0.6)
-            let bowlCurve = -0.885 + (1.0 - rFrac * rFrac) * 0.025 + ripple
-            let nx = -cosf(x * 11.0 + y * 5.0) * 0.12
-            let ny = -cosf(x * 11.0 + y * 5.0) * 0.06
+            let ca = cosf(a), sa = sinf(a)
+            // Find rim radius where z(r, a) meets the sphere wall
+            var rimR: Float = 0.80
+            for _ in 0..<4 {
+                let zRim = sandZ(x: ca * rimR, y: sa * rimR)
+                rimR = sqrtf(max(0.05, sphereR * sphereR - zRim * zRim))
+            }
+            let r = rFrac * rimR
+            let x = ca * r
+            let y = sa * r
+            let z = sandZ(x: x, y: y)
+            let nx = -cosf(x * 10.0 + y * 5.0) * 0.12
+            let ny = -0.28 - cosf(x * 10.0 + y * 5.0) * 0.06
             let n = SIMD3<Float>(nx, ny, 1.0).normalizedSafe()
-            return (SIMD3<Float>(x, y, bowlCurve), n)
+            return (SIMD3<Float>(x, y, z), n)
         }
+
         for ri in 0..<rings {
             for si in 0..<segs {
-                let (p00, n00) = sandPt(ri, si)
-                let (p10, n10) = sandPt(ri + 1, si)
-                let (p11, n11) = sandPt(ri + 1, si + 1)
-                let (p01, n01) = sandPt(ri, si + 1)
-                let uv00 = SIMD2<Float>(p00.x * 2.8 + 0.5, p00.y * 2.8 + 0.5)
-                let uv10 = SIMD2<Float>(p10.x * 2.8 + 0.5, p10.y * 2.8 + 0.5)
-                let uv11 = SIMD2<Float>(p11.x * 2.8 + 0.5, p11.y * 2.8 + 0.5)
-                let uv01 = SIMD2<Float>(p01.x * 2.8 + 0.5, p01.y * 2.8 + 0.5)
+                let (p00, n00) = surfacePt(ri, si)
+                let (p10, n10) = surfacePt(ri + 1, si)
+                let (p11, n11) = surfacePt(ri + 1, si + 1)
+                let (p01, n01) = surfacePt(ri, si + 1)
+                let uv00 = SIMD2<Float>(p00.x * 2.4 + 0.5, p00.y * 2.4 + 0.5)
+                let uv10 = SIMD2<Float>(p10.x * 2.4 + 0.5, p10.y * 2.4 + 0.5)
+                let uv11 = SIMD2<Float>(p11.x * 2.4 + 0.5, p11.y * 2.4 + 0.5)
+                let uv01 = SIMD2<Float>(p01.x * 2.4 + 0.5, p01.y * 2.4 + 0.5)
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p10, normal: n10, texCoord: uv10))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p01, normal: n01, texCoord: uv01))
+            }
+        }
+
+        // Spherical lower bowl wall from the sand rim down to the south pole (-sphereR)
+        let wallSteps = 6
+        for wi in 0..<wallSteps {
+            let t0 = Float(wi) / Float(wallSteps)
+            let t1 = Float(wi + 1) / Float(wallSteps)
+            for si in 0..<segs {
+                func wallPt(_ t: Float, _ sIdx: Int) -> (SIMD3<Float>, SIMD3<Float>) {
+                    let (rimP, _) = surfacePt(rings, sIdx)
+                    let rimPhi = acosf(max(-1, min(1, rimP.z / sphereR)))
+                    let phi = rimPhi + t * (Float.pi - rimPhi)
+                    let a = Float(sIdx) / Float(segs) * Float.pi * 2
+                    let pos = SIMD3<Float>(sinf(phi) * cosf(a) * sphereR, sinf(phi) * sinf(a) * sphereR, cosf(phi) * sphereR)
+                    return (pos, pos.normalizedSafe())
+                }
+                let (p00, n00) = wallPt(t0, si)
+                let (p10, n10) = wallPt(t1, si)
+                let (p11, n11) = wallPt(t1, si + 1)
+                let (p01, n01) = wallPt(t0, si + 1)
+                let uv00 = SIMD2<Float>(Float(si) / Float(segs) * 4.0, t0 * 2.0)
+                let uv10 = SIMD2<Float>(Float(si) / Float(segs) * 4.0, t1 * 2.0)
+                let uv11 = SIMD2<Float>(Float(si + 1) / Float(segs) * 4.0, t1 * 2.0)
+                let uv01 = SIMD2<Float>(Float(si + 1) / Float(segs) * 4.0, t0 * 2.0)
                 v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
                 v.append(Vertex(position: p10, normal: n10, texCoord: uv10))
                 v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
@@ -680,16 +726,15 @@ enum ChristmasProps3D {
         renderer.specularStrength = 0.45
         renderer.shininess = 28.0
 
-        // Golden rippled sandy seabed covering the bottom of the snow globe
+        // Golden rippled sandy seabed filling the bottom 20%+ of the snow globe and sloping up in back
         renderer.pushMatrix()
-        renderer.translate(0, 0.16, 0)
         renderer.setColor(1, 1, 1, 1)
         renderer.drawTriangles(sandFloorVerts, texture: AquariumTextures.sand, repeatWrap: true)
         renderer.popMatrix()
 
-        // Sunken wooden shipwreck section on the right-back seabed
+        // Sunken wooden shipwreck section on the right-back sandy slope
         renderer.pushMatrix()
-        renderer.translate(0.24, 0.28, -0.87)
+        renderer.translate(0.24, 0.26, sandZ(x: 0.24, y: 0.26))
         renderer.rotate(degrees: -16, axis: .axisZ)
         renderer.rotate(degrees: 14, axis: .axisY)
         renderer.setColor(0.95, 0.90, 0.85, 1)
@@ -702,23 +747,24 @@ enum ChristmasProps3D {
         renderer.popMatrix()
         renderer.popMatrix()
 
-        // Scattered gold coins & sparkling precious stones around the wreck and chest
+        // Scattered gold coins & sparkling precious stones resting on the sand
         renderer.specularStrength = 1.55
         renderer.shininess = 88.0
-        let treasureItems: [(pos: SIMD3<Float>, col: SIMD3<Float>, isGem: Bool, scale: Float)] = [
-            (SIMD3(-0.08, 0.14, -0.86), SIMD3(1.00, 1.00, 1.00), false, 0.26),
-            (SIMD3(0.02, 0.10, -0.86),  SIMD3(1.00, 0.96, 0.88), false, 0.24),
-            (SIMD3(0.10, 0.18, -0.86),  SIMD3(0.95, 0.15, 0.28), true,  1.15), // Ruby
-            (SIMD3(0.16, 0.12, -0.86),  SIMD3(0.18, 0.86, 0.45), true,  1.05), // Emerald
-            (SIMD3(-0.15, 0.22, -0.86), SIMD3(0.20, 0.56, 1.00), true,  1.10), // Sapphire
-            (SIMD3(0.30, 0.14, -0.86),  SIMD3(1.00, 1.00, 1.00), false, 0.25),
-            (SIMD3(0.38, 0.24, -0.85),  SIMD3(0.82, 0.30, 0.96), true,  1.00), // Amethyst
-            (SIMD3(-0.02, 0.26, -0.86), SIMD3(1.00, 0.98, 0.90), false, 0.24),
+        let treasureItems: [(x: Float, y: Float, col: SIMD3<Float>, isGem: Bool, scale: Float)] = [
+            (-0.14, -0.10, SIMD3(1.00, 1.00, 1.00), false, 0.26),
+            ( 0.02, -0.16, SIMD3(1.00, 0.96, 0.88), false, 0.24),
+            ( 0.12, -0.04, SIMD3(0.95, 0.15, 0.28), true,  1.15), // Ruby
+            ( 0.20, -0.12, SIMD3(0.18, 0.86, 0.45), true,  1.05), // Emerald
+            (-0.22,  0.04, SIMD3(0.20, 0.56, 1.00), true,  1.10), // Sapphire
+            ( 0.34, -0.06, SIMD3(1.00, 1.00, 1.00), false, 0.25),
+            ( 0.40,  0.08, SIMD3(0.82, 0.30, 0.96), true,  1.00), // Amethyst
+            (-0.04,  0.12, SIMD3(1.00, 0.98, 0.90), false, 0.24),
         ]
         for (idx, item) in treasureItems.enumerated() {
             let glint = 0.88 + 0.12 * sinf(time * 4.5 + Float(idx) * 1.3)
+            let sz = sandZ(x: item.x, y: item.y) + 0.015
             renderer.pushMatrix()
-            renderer.translate(item.pos.x, item.pos.y, item.pos.z)
+            renderer.translate(item.x, item.y, sz)
             renderer.scale(item.scale)
             renderer.setColor(min(1, item.col.x * glint), min(1, item.col.y * glint), min(1, item.col.z * glint), 1)
             renderer.drawTriangles(item.isGem ? gemVerts : coinVerts, texture: item.isGem ? nil : AquariumTextures.gold, repeatWrap: true)
@@ -727,44 +773,44 @@ enum ChristmasProps3D {
 
         renderer.specularStrength = 0.42
         renderer.shininess = 24.0
-        // Reef rocks / brain coral domes on the sandy floor
-        let rocks: [(SIMD3<Float>, SIMD3<Float>, Float)] = [
-            (SIMD3(-0.34, 0.22, -0.87), SIMD3(0.90, 0.92, 0.95), 1.15),
-            (SIMD3(0.18, 0.26, -0.87),  SIMD3(0.96, 0.88, 0.82), 1.35),
-            (SIMD3(0.48, 0.16, -0.87),  SIMD3(0.84, 0.94, 0.90), 0.95),
+        // Reef rocks / brain coral domes on the sandy slope
+        let rocks: [(x: Float, y: Float, col: SIMD3<Float>, sc: Float)] = [
+            (-0.36, 0.18, SIMD3(0.90, 0.92, 0.95), 1.15),
+            ( 0.18, 0.28, SIMD3(0.96, 0.88, 0.82), 1.35),
+            ( 0.50, 0.10, SIMD3(0.84, 0.94, 0.90), 0.95),
         ]
-        for (pos, col, sc) in rocks {
+        for r in rocks {
             renderer.pushMatrix()
-            renderer.translate(pos.x, pos.y, pos.z)
-            renderer.scale(sc)
-            renderer.setColor(col.x, col.y, col.z, 1)
+            renderer.translate(r.x, r.y, sandZ(x: r.x, y: r.y))
+            renderer.scale(r.sc)
+            renderer.setColor(r.col.x, r.col.y, r.col.z, 1)
             renderer.drawTriangles(reefRockVerts, texture: AquariumTextures.rock, repeatWrap: true)
             renderer.popMatrix()
         }
 
         // Coral reefs on aquarium floor
-        let corals: [(SIMD3<Float>, SIMD3<Float>)] = [
-            (SIMD3(-0.22, 0.20, -0.87), SIMD3(1.00, 0.36, 0.42)),
-            (SIMD3(0.36, 0.18, -0.87),  SIMD3(1.00, 0.56, 0.18)),
-            (SIMD3(0.05, 0.34, -0.87),  SIMD3(0.82, 0.34, 0.92)),
+        let corals: [(x: Float, y: Float, col: SIMD3<Float>)] = [
+            (-0.24, 0.16, SIMD3(1.00, 0.36, 0.42)),
+            ( 0.38, 0.12, SIMD3(1.00, 0.56, 0.18)),
+            ( 0.04, 0.34, SIMD3(0.82, 0.34, 0.92)),
         ]
-        for (pos, col) in corals {
+        for c in corals {
             renderer.pushMatrix()
-            renderer.translate(pos.x, pos.y, pos.z)
-            renderer.setColor(col.x, col.y, col.z, 1)
+            renderer.translate(c.x, c.y, sandZ(x: c.x, y: c.y))
+            renderer.setColor(c.col.x, c.col.y, c.col.z, 1)
             renderer.drawTriangles(coralClusterVerts, texture: AquariumTextures.coral, repeatWrap: true)
             renderer.popMatrix()
         }
 
         // Sea anemones with waving tentacles on the seabed
-        let anemones: [(pos: SIMD3<Float>, baseCol: SIMD3<Float>, tipCol: SIMD3<Float>, phase: Float)] = [
-            (SIMD3(-0.46, 0.18, -0.87), SIMD3(0.72, 0.16, 0.48), SIMD3(1.00, 0.38, 0.78), 0.0),
-            (SIMD3(-0.08, 0.24, -0.87), SIMD3(0.82, 0.32, 0.12), SIMD3(1.00, 0.65, 0.24), 1.7),
-            (SIMD3(0.28, 0.32, -0.87),  SIMD3(0.42, 0.18, 0.72), SIMD3(0.68, 0.44, 1.00), 3.2),
+        let anemones: [(x: Float, y: Float, baseCol: SIMD3<Float>, tipCol: SIMD3<Float>, phase: Float)] = [
+            (-0.46, 0.12, SIMD3(0.72, 0.16, 0.48), SIMD3(1.00, 0.38, 0.78), 0.0),
+            (-0.08, 0.22, SIMD3(0.82, 0.32, 0.12), SIMD3(1.00, 0.65, 0.24), 1.7),
+            ( 0.28, 0.32, SIMD3(0.42, 0.18, 0.72), SIMD3(0.68, 0.44, 1.00), 3.2),
         ]
         for an in anemones {
             renderer.pushMatrix()
-            renderer.translate(an.pos.x, an.pos.y, an.pos.z)
+            renderer.translate(an.x, an.y, sandZ(x: an.x, y: an.y))
             renderer.setColor(an.baseCol.x, an.baseCol.y, an.baseCol.z, 1)
             renderer.drawTriangles(anemoneBaseVerts, texture: nil)
 
@@ -786,18 +832,18 @@ enum ChristmasProps3D {
         }
 
         // Swaying seaweed stalks & tall giant kelp forest clusters
-        let weeds: [(pos: SIMD3<Float>, scaleZ: Float, color: SIMD3<Float>)] = [
-            (SIMD3(-0.44, 0.22, -0.87), 1.65, SIMD3(0.10, 0.58, 0.26)),
-            (SIMD3(-0.38, 0.16, -0.87), 1.35, SIMD3(0.14, 0.72, 0.34)),
-            (SIMD3(-0.32, 0.24, -0.87), 1.15, SIMD3(0.18, 0.66, 0.30)),
-            (SIMD3(0.24, 0.28, -0.87),  1.25, SIMD3(0.14, 0.70, 0.32)),
-            (SIMD3(0.42, 0.26, -0.87),  1.75, SIMD3(0.11, 0.56, 0.24)),
-            (SIMD3(0.48, 0.18, -0.87),  1.45, SIMD3(0.16, 0.68, 0.30)),
+        let weeds: [(x: Float, y: Float, scaleZ: Float, color: SIMD3<Float>)] = [
+            (-0.44, 0.22, 1.65, SIMD3(0.10, 0.58, 0.26)),
+            (-0.38, 0.16, 1.35, SIMD3(0.14, 0.72, 0.34)),
+            (-0.32, 0.24, 1.15, SIMD3(0.18, 0.66, 0.30)),
+            ( 0.24, 0.28, 1.25, SIMD3(0.14, 0.70, 0.32)),
+            ( 0.42, 0.26, 1.75, SIMD3(0.11, 0.56, 0.24)),
+            ( 0.48, 0.18, 1.45, SIMD3(0.16, 0.68, 0.30)),
         ]
         for (idx, w) in weeds.enumerated() {
             let sway = sinf(time * 1.9 + Float(idx) * 1.3) * 11.0
             renderer.pushMatrix()
-            renderer.translate(w.pos.x, w.pos.y, w.pos.z)
+            renderer.translate(w.x, w.y, sandZ(x: w.x, y: w.y))
             renderer.rotate(degrees: sway, axis: .axisY)
             renderer.scale(1.0, 1.0, w.scaleZ)
             renderer.setColor(w.color.x, w.color.y, w.color.z, 1)
