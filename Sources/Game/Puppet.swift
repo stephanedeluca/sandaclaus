@@ -603,34 +603,45 @@ final class Puppet {
         let life = PuppetPhysicsSettings.shared.autonomousLife
         if life <= 0.001 { return }
 
-        lifeTime += dt * (0.85 + 0.35 * life)
+        lifeTime += dt * (0.95 + 0.4 * life)
         wanderTimer -= dt
         if wanderTimer <= 0 {
-            wanderTimer = Float.random(in: 1.4...2.6)
+            wanderTimer = Float.random(in: 1.5...2.8)
             let maxR = max(0.45, sphereRadius * 0.62)
             let angle = Float.random(in: 0...(Float.pi * 2))
             let r = Float.random(in: 0.22...maxR)
-            wanderTarget = SIMD3<Float>(cosf(angle) * r, 0, sinf(angle) * r * 0.72 + 0.22)
+            wanderTarget = SIMD3<Float>(cosf(angle) * r, 0, sinf(angle) * r * 0.72 + 0.18)
         }
 
-        if let chest = nodes[.chest] {
-            let toTarget = wanderTarget - chest.p.p
-            chest.p.s += (toTarget * 1.9 + SIMD3<Float>(0, 0, 0.18)) * life * dt
+        if let chest = nodes[.chest], let body = nodes[.body] {
+            let swimDir = (chest.p.p - body.p.p).normalizedSafe()
+            let swimPerp = SIMD3<Float>(-swimDir.z, 0, swimDir.x)
+            let toTarget = (wanderTarget - chest.p.p).normalizedSafe()
+
+            // Steer torso gently toward swim target so kicks propel him there
+            chest.p.s += (toTarget * 1.15 + SIMD3<Float>(0, 0, 0.14)) * life * dt
+
+            // Breaststroke / freestyle arm sweeps
+            let stroke = sinf(lifeTime * 3.0)
+            let pull = cosf(lifeTime * 3.0)
+            if let leftHand = nodes[.lforearm] {
+                leftHand.p.s += (swimPerp * (stroke * 1.45) - swimDir * (pull * 1.25)) * life * dt
+            }
+            if let rightHand = nodes[.rforearm] {
+                rightHand.p.s += (-swimPerp * (stroke * 1.45) - swimDir * (pull * 1.25)) * life * dt
+            }
+
+            // Alternating swimmer flutter kick (180 deg out of phase)
+            let kick = sinf(lifeTime * 5.2)
+            if let leftFoot = nodes[.lforeleg] {
+                leftFoot.p.s += (swimPerp * (kick * 1.55) - swimDir * (abs(kick) * 0.45)) * life * dt
+            }
+            if let rightFoot = nodes[.rforeleg] {
+                rightFoot.p.s += (swimPerp * (-kick * 1.55) - swimDir * (abs(kick) * 0.45)) * life * dt
+            }
         }
         if let head = nodes[.head] {
-            head.p.s += SIMD3<Float>(sinf(lifeTime * 1.8) * 0.65, 0, cosf(lifeTime * 2.2) * 0.55 + 0.12) * life * dt
-        }
-        if let leftHand = nodes[.lforearm] {
-            leftHand.p.s += SIMD3<Float>(cosf(lifeTime * 2.6) * 1.35, 0, sinf(lifeTime * 3.2) * 1.55) * life * dt
-        }
-        if let rightHand = nodes[.rforearm] {
-            rightHand.p.s += SIMD3<Float>(-cosf(lifeTime * 2.4 + 1.1) * 1.35, 0, sinf(lifeTime * 3.0 + 1.4) * 1.55) * life * dt
-        }
-        if let leftFoot = nodes[.lforeleg] {
-            leftFoot.p.s += SIMD3<Float>(sinf(lifeTime * 3.4) * 1.15, 0, cosf(lifeTime * 2.9) * 1.25) * life * dt
-        }
-        if let rightFoot = nodes[.rforeleg] {
-            rightFoot.p.s += SIMD3<Float>(-sinf(lifeTime * 3.2 + 0.9) * 1.15, 0, cosf(lifeTime * 2.7 + 1.2) * 1.25) * life * dt
+            head.p.s += SIMD3<Float>(sinf(lifeTime * 1.8) * 0.45, 0, cosf(lifeTime * 2.2) * 0.35 + 0.10) * life * dt
         }
     }
 
