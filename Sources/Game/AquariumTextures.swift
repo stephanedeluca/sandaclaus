@@ -349,12 +349,12 @@ enum AquariumTextures {
         let para = NSMutableParagraphStyle()
         para.alignment = .center
         let titleAttrs: [NSAttributedString.Key: Any] = [
-            .font: UIFont(name: "Chalkduster", size: 18) ?? UIFont.systemFont(ofSize: 19, weight: .heavy),
+            .font: UIFont.systemFont(ofSize: 19, weight: .heavy),
             .foregroundColor: UIColor(red: accentCol.0, green: accentCol.1, blue: accentCol.2, alpha: 1),
             .paragraphStyle: para
         ]
         let subAttrs: [NSAttributedString.Key: Any] = [
-            .font: UIFont(name: "Chalkduster", size: 10.5) ?? UIFont.systemFont(ofSize: 11, weight: .semibold),
+            .font: UIFont.systemFont(ofSize: 11, weight: .semibold),
             .foregroundColor: UIColor(white: 0.96, alpha: 0.92),
             .paragraphStyle: para
         ]

@@ -21,7 +21,6 @@ final class GameViewController: UIViewController {
     private let topLeftAppBar = UIStackView()
     private let soundBarButton = UIButton(type: .system)
     private let viewZoomBarButton = UIButton(type: .system)
-    private let globeTitleLabel = UILabel()
     private let challengeBannerLabel = UILabel()
     private let factToastLabel = UILabel()
     private static let savedDebugKey = "debugModeEnabled"
@@ -61,20 +60,26 @@ final class GameViewController: UIViewController {
         fpsGraphView.layer.zPosition = 1000
         view.addSubview(fpsGraphView)
 
-        let cfg = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
-
-        skipTrackButton.setImage(UIImage(systemName: "forward.end.fill", withConfiguration: cfg), for: .normal)
-        skipTrackButton.tintColor = .white
-        skipTrackButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 5, bottom: 4, right: 5)
+        skipTrackButton.translatesAutoresizingMaskIntoConstraints = false
+        skipTrackButton.layer.zPosition = 1000
+        skipTrackButton.setTitle("⏭", for: .normal)
+        skipTrackButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        skipTrackButton.setTitleColor(.white, for: .normal)
+        skipTrackButton.backgroundColor = UIColor(white: 0.05, alpha: 0.55)
+        skipTrackButton.layer.cornerRadius = 14
+        skipTrackButton.layer.borderWidth = 1
+        skipTrackButton.layer.borderColor = UIColor.white.withAlphaComponent(0.3).cgColor
         skipTrackButton.isHidden = !SoundManager.shared.isAppleMusicPlaying
         skipTrackButton.addTarget(self, action: #selector(skipTrackTapped), for: .touchUpInside)
+        view.addSubview(skipTrackButton)
 
         modeToggleButton.translatesAutoresizingMaskIntoConstraints = false
-        modeToggleButton.titleLabel?.font = UIFont(name: "Chalkduster", size: 10.5) ?? .monospacedSystemFont(ofSize: 10.5, weight: .bold)
+        modeToggleButton.titleLabel?.font = .monospacedSystemFont(ofSize: 10.5, weight: .bold)
         modeToggleButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 6, bottom: 4, right: 6)
         modeToggleButton.addTarget(self, action: #selector(toggleGameplayMode), for: .touchUpInside)
         updateModeToggleAppearance()
 
+        let cfg = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
         globesBarButton.setImage(UIImage(systemName: "snow", withConfiguration: cfg), for: .normal)
         globesBarButton.tintColor = .white
         globesBarButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 6, bottom: 4, right: 6)
@@ -120,26 +125,13 @@ final class GameViewController: UIViewController {
         topLeftAppBar.isLayoutMarginsRelativeArrangement = true
         topLeftAppBar.layoutMargins = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
         topLeftAppBar.layer.zPosition = 1000
-        topLeftAppBar.addArrangedSubview(skipTrackButton)
         topLeftAppBar.addArrangedSubview(soundBarButton)
         topLeftAppBar.addArrangedSubview(viewZoomBarButton)
         view.addSubview(topLeftAppBar)
         updateSoundBarAppearance()
 
-        globeTitleLabel.translatesAutoresizingMaskIntoConstraints = false
-        globeTitleLabel.font = UIFont(name: "Chalkduster", size: 12.5) ?? .systemFont(ofSize: 12.5, weight: .bold)
-        globeTitleLabel.textColor = UIColor(red: 1.0, green: 0.94, blue: 0.72, alpha: 0.95)
-        globeTitleLabel.textAlignment = .center
-        globeTitleLabel.layer.shadowColor = UIColor.black.cgColor
-        globeTitleLabel.layer.shadowRadius = 2
-        globeTitleLabel.layer.shadowOpacity = 0.8
-        globeTitleLabel.layer.shadowOffset = CGSize(width: 0, height: 1)
-        globeTitleLabel.layer.zPosition = 999
-        globeTitleLabel.text = SnowGlobeTheme.current.title
-        view.addSubview(globeTitleLabel)
-
         challengeBannerLabel.translatesAutoresizingMaskIntoConstraints = false
-        challengeBannerLabel.font = UIFont(name: "Chalkduster", size: 11.5) ?? .systemFont(ofSize: 11.5, weight: .semibold)
+        challengeBannerLabel.font = .systemFont(ofSize: 11.5, weight: .semibold)
         challengeBannerLabel.textColor = .white
         challengeBannerLabel.textAlignment = .center
         challengeBannerLabel.backgroundColor = UIColor(white: 0.04, alpha: 0.56)
@@ -151,7 +143,7 @@ final class GameViewController: UIViewController {
         view.addSubview(challengeBannerLabel)
 
         factToastLabel.translatesAutoresizingMaskIntoConstraints = false
-        factToastLabel.font = UIFont(name: "Chalkduster", size: 12.0) ?? .systemFont(ofSize: 12.5, weight: .medium)
+        factToastLabel.font = .systemFont(ofSize: 12.5, weight: .medium)
         factToastLabel.textColor = UIColor(red: 1.0, green: 0.96, blue: 0.80, alpha: 1)
         factToastLabel.textAlignment = .center
         factToastLabel.numberOfLines = 0
@@ -165,33 +157,33 @@ final class GameViewController: UIViewController {
         view.addSubview(factToastLabel)
 
         NSLayoutConstraint.activate([
-            topLeftAppBar.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
-            topLeftAppBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
-            topLeftAppBar.heightAnchor.constraint(equalToConstant: 28),
+            topLeftAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
+            topLeftAppBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
 
-            topAppBar.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
-            topAppBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
-            topAppBar.heightAnchor.constraint(equalToConstant: 28),
+            debugToggleButton.topAnchor.constraint(equalTo: topLeftAppBar.bottomAnchor, constant: 6),
+            debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
 
-            globeTitleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
-            globeTitleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            topAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
+            topAppBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
 
-            challengeBannerLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 64),
+            challengeBannerLabel.topAnchor.constraint(equalTo: topAppBar.bottomAnchor, constant: 34),
             challengeBannerLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             challengeBannerLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -24),
             challengeBannerLabel.heightAnchor.constraint(equalToConstant: 24),
-
-            debugToggleButton.topAnchor.constraint(equalTo: challengeBannerLabel.bottomAnchor, constant: 6),
-            debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
 
             factToastLabel.topAnchor.constraint(equalTo: challengeBannerLabel.bottomAnchor, constant: 6),
             factToastLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             factToastLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
 
-            fpsGraphView.topAnchor.constraint(equalTo: challengeBannerLabel.bottomAnchor, constant: 6),
+            fpsGraphView.topAnchor.constraint(equalTo: topAppBar.bottomAnchor, constant: 34),
             fpsGraphView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
             fpsGraphView.widthAnchor.constraint(equalToConstant: 204),
             fpsGraphView.heightAnchor.constraint(equalToConstant: 294),
+
+            skipTrackButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -42),
+            skipTrackButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+            skipTrackButton.widthAnchor.constraint(equalToConstant: 32),
+            skipTrackButton.heightAnchor.constraint(equalToConstant: 28),
         ])
         SoundManager.shared.onAppleMusicStateChanged = { [weak self] active in
             self?.skipTrackButton.isHidden = !active
@@ -204,10 +196,9 @@ final class GameViewController: UIViewController {
             self.fpsGraphView.record(dt: rawDt)
             // Instruction dialogs must sit above every layer: fade out UIKit overlays meanwhile
             let overlayAlpha: CGFloat = Bulb.isDialogVisible ? 0 : 1
-            for v in [self.fpsGraphView, self.debugToggleButton, self.topAppBar, self.topLeftAppBar, self.globeTitleLabel, self.challengeBannerLabel, self.factToastLabel] as [UIView] where v.alpha != overlayAlpha {
+            for v in [self.fpsGraphView, self.debugToggleButton, self.skipTrackButton, self.topAppBar, self.topLeftAppBar, self.challengeBannerLabel, self.factToastLabel] as [UIView] where v.alpha != overlayAlpha {
                 UIView.animate(withDuration: 0.2) { v.alpha = overlayAlpha }
             }
-            self.globeTitleLabel.text = SnowGlobeTheme.current.title
             let gp = GlobeGameplay.shared
             if let ev = gp.eventBanner {
                 self.challengeBannerLabel.text = "  \(ev)  "
