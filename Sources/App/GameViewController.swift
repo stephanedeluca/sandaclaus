@@ -157,16 +157,16 @@ final class GameViewController: UIViewController {
         view.addSubview(factToastLabel)
 
         NSLayoutConstraint.activate([
-            topLeftAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
-            topLeftAppBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+            topLeftAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 66),
+            topLeftAppBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
 
             debugToggleButton.topAnchor.constraint(equalTo: topLeftAppBar.bottomAnchor, constant: 6),
-            debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+            debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
 
-            topAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
-            topAppBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
+            topAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 66),
+            topAppBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -10),
 
-            challengeBannerLabel.topAnchor.constraint(equalTo: topAppBar.bottomAnchor, constant: 34),
+            challengeBannerLabel.topAnchor.constraint(equalTo: topAppBar.bottomAnchor, constant: 8),
             challengeBannerLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             challengeBannerLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -24),
             challengeBannerLabel.heightAnchor.constraint(equalToConstant: 24),
@@ -175,7 +175,7 @@ final class GameViewController: UIViewController {
             factToastLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             factToastLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
 
-            fpsGraphView.topAnchor.constraint(equalTo: topAppBar.bottomAnchor, constant: 34),
+            fpsGraphView.topAnchor.constraint(equalTo: challengeBannerLabel.bottomAnchor, constant: 6),
             fpsGraphView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
             fpsGraphView.widthAnchor.constraint(equalToConstant: 204),
             fpsGraphView.heightAnchor.constraint(equalToConstant: 294),
