@@ -106,6 +106,7 @@
 		3235423A401744A58E18FEE1 /* santa_storm_fr.m4a in Resources */ = {isa = PBXBuildFile; fileRef = C378D09E4547467698246821 /* santa_storm_fr.m4a */; };
 		CAF2038992A64FFBB469776A /* SnowGlobeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90B265BE25A145438B27091B /* SnowGlobeTheme.swift */; };
 		CAF2038992A64FFBB469776B /* AquariumTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90B265BE25A145438B27091C /* AquariumTextures.swift */; };
+		CAF2038992A64FFBB469776C /* GlobeGameplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90B265BE25A145438B27091D /* GlobeGameplay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -212,6 +213,7 @@
 		C378D09E4547467698246821 /* santa_storm_fr.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = santa_storm_fr.m4a; path = Resources/santa_storm_fr.m4a; sourceTree = "<group>"; };
 		90B265BE25A145438B27091B /* SnowGlobeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SnowGlobeTheme.swift; path = Sources/Game/SnowGlobeTheme.swift; sourceTree = "<group>"; };
 		90B265BE25A145438B27091C /* AquariumTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AquariumTextures.swift; path = Sources/Game/AquariumTextures.swift; sourceTree = "<group>"; };
+		90B265BE25A145438B27091D /* GlobeGameplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GlobeGameplay.swift; path = Sources/Game/GlobeGameplay.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -247,6 +249,7 @@
 				D07541437DE67896D800D84E /* SnowFlake.swift */,
 				90B265BE25A145438B27091B /* SnowGlobeTheme.swift */,
 				90B265BE25A145438B27091C /* AquariumTextures.swift */,
+				90B265BE25A145438B27091D /* GlobeGameplay.swift */,
 				2AA3F17A3087108C884F6968 /* GeometryMeshes.swift */,
 				6EC4D38339CE50E62E5BEF7E /* Math.swift */,
 				50E2FADEC274DE072FC3FF6E /* MovingObject.swift */,
@@ -538,6 +541,7 @@
 				C8E33263CEB5C9D48F6EEB71 /* SnowFlake.swift in Sources */,
 				CAF2038992A64FFBB469776A /* SnowGlobeTheme.swift in Sources */,
 				CAF2038992A64FFBB469776B /* AquariumTextures.swift in Sources */,
+				CAF2038992A64FFBB469776C /* GlobeGameplay.swift in Sources */,
 				C93F30549977C9D8AA7B9308 /* GeometryMeshes.swift in Sources */,
 				6A6F06E76B051D4ACA8F8C6F /* Math.swift in Sources */,
 				69A64BEC39E561E59F01378A /* MovingObject.swift in Sources */,

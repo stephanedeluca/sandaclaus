@@ -286,6 +286,18 @@ final class Game: MovingObjectCollision {
         screen.loadingProgress = Float(loadingStep) / 18.0
     }
 
+    func restartForNewGlobe() {
+        screen.score = 0
+        screen.rounds = 0
+        screen.scoreBroken = 0
+        screen.timeLeft = GameConstants.roundDuration
+        screen.vortex = 0
+        introCompleted = false
+        pendingInstructions = true
+        createPuppets()
+        newRound()
+    }
+
     func notifyIntroCompleted() {
         guard !introCompleted else { return }
         introCompleted = true
@@ -340,7 +352,19 @@ final class Game: MovingObjectCollision {
 
     func run(dt: Float, g G: SIMD3<Float>, renderer: MetalRenderer, aspect: Float) {
         handleVortex(dt: dt, g: G)
+        GlobeGameplay.shared.update(dt: dt, game: self)
         let g = G
+
+        // Tap on the glass octopus in Aquarium mode
+        if SnowGlobeTheme.current == .tropicalAquarium, screen.fingerTouches {
+            let ratio = screen.fingerRatio
+            let fx = (screen.fingerX - Float(screen.xm)) * ratio
+            let fz = (screen.fingerY - Float(screen.ym)) * ratio
+            let octo = ChristmasProps3D.wallOctopusPosition(time: screen.overallElapsed)
+            if hypotf(fx - octo.x, fz - octo.z) < 0.28 {
+                GlobeGameplay.shared.registerOctopusInteraction(game: self)
+            }
+        }
 
         switch screen.state {
         case .gameFadeIn:
@@ -579,10 +603,17 @@ final class Game: MovingObjectCollision {
         renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
         renderer.lightingEnabled = false
 
-        // 3D Snowman & 3D Christmas Tree (or Tropical Aquarium fish & coral)
-        if SnowGlobeTheme.current == .tropicalAquarium {
+        // 3D Props per SnowGlobeTheme
+        switch SnowGlobeTheme.current {
+        case .tropicalAquarium:
             ChristmasProps3D.drawTropicalAquarium(renderer: renderer, time: screen.overallElapsed)
-        } else {
+        case .auroraArctic:
+            ChristmasProps3D.drawAuroraArctic(renderer: renderer, time: screen.overallElapsed)
+        case .goldenNewYear:
+            ChristmasProps3D.drawGoldenNewYear(renderer: renderer, time: screen.overallElapsed)
+        case .alpineSunset:
+            ChristmasProps3D.drawAlpineSunset(renderer: renderer, time: screen.overallElapsed)
+        case .parisChristmas:
             ChristmasProps3D.drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
             ChristmasProps3D.drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.61), time: screen.overallElapsed, scale: 1.0)
         }
@@ -638,8 +669,10 @@ final class Game: MovingObjectCollision {
         renderer.setupView2D()
         renderer.setBlendMode(.alpha)
 
-        // Round timer & stats
-        screen.timeLeft -= dt
+        // Round timer & stats (paused in Zen mode)
+        if GlobeGameplay.shared.mode == .arcade {
+            screen.timeLeft -= dt
+        }
         let timeLeftInt = Int(roundf(abs(screen.timeLeft)))
         screen.overallElapsed += dt
 

@@ -154,12 +154,18 @@ enum ParisRooftops {
         // Larger, steeper peaked tiled foreground roof right under the playable chimney (-0.6, 0, -0.86).
         // Ridge at z = -0.72 with steep 0.62 slope so the chimney's entire base (-0.86) sinks cleanly into the roof.
         let xSteps = 18
-        let ySteps = 12
         let xMin: Float = -0.88
         let xMax: Float =  0.88
         let yMin: Float = -0.68
         let yMax: Float =  0.52
         let yRidge: Float = 0.0
+        // Exact Y grid with yRidge = 0.0 as a vertex so both gables & roof share identical welded vertices!
+        let ys: [Float] = [
+            -0.68, -0.566, -0.453, -0.340, -0.226, -0.113,
+             0.00,
+             0.104,  0.208,  0.312,  0.416,  0.520
+        ]
+        let xs: [Float] = (0...xSteps).map { xMin + (xMax - xMin) * Float($0) / Float(xSteps) }
 
         func roofZ(_ x: Float, _ y: Float) -> Float {
             let wave = 0.022 * sinf(x * 2.5 + 0.4)
@@ -167,25 +173,21 @@ enum ParisRooftops {
             return -0.72 + wave - distY * 0.56
         }
 
-        // Hermetic solid under-roof deck (no gaps can ever show through between tiles)
-        for iy in 0..<ySteps {
-            let y0 = yMin + (yMax - yMin) * Float(iy) / Float(ySteps)
-            let y1 = yMin + (yMax - yMin) * Float(iy + 1) / Float(ySteps)
-            for ix in 0..<xSteps {
-                let x0 = xMin + (xMax - xMin) * Float(ix) / Float(xSteps)
-                let x1 = xMin + (xMax - xMin) * Float(ix + 1) / Float(xSteps)
-                let zOff: Float = -0.004
+        // Hermetic welded under-roof deck sharing exact (xs, ys) vertices with gables & walls
+        for iy in 0..<(ys.count - 1) {
+            let y0 = ys[iy], y1 = ys[iy + 1]
+            for ix in 0..<(xs.count - 1) {
+                let x0 = xs[ix], x1 = xs[ix + 1]
                 appendQuad(&foregroundRoof,
-                    SIMD3(x0, y0, roofZ(x0, y0) + zOff),
-                    SIMD3(x1, y0, roofZ(x1, y0) + zOff),
-                    SIMD3(x1, y1, roofZ(x1, y1) + zOff),
-                    SIMD3(x0, y1, roofZ(x0, y1) + zOff))
+                    SIMD3(x0, y0, roofZ(x0, y0)),
+                    SIMD3(x1, y0, roofZ(x1, y0)),
+                    SIMD3(x1, y1, roofZ(x1, y1)),
+                    SIMD3(x0, y1, roofZ(x0, y1)))
             }
         }
 
-        for iy in 0..<ySteps {
-            let y0 = yMin + (yMax - yMin) * Float(iy) / Float(ySteps)
-            let y1 = yMin + (yMax - yMin) * Float(iy + 1) / Float(ySteps)
+        for iy in 0..<(ys.count - 1) {
+            let y0 = ys[iy], y1 = ys[iy + 1]
             let stagger: Float = (iy % 2 == 0) ? 0.0 : 0.040
             for ix in 0..<xSteps {
                 let tileW = (xMax - xMin) / Float(xSteps)
@@ -229,10 +231,9 @@ enum ParisRooftops {
                 }
             }
         }
-        // Solid front, back, left & right gables under the tiled roof down to bottom of sphere
-        for ix in 0..<10 {
-            let x0 = xMin + (xMax - xMin) * Float(ix) / 10.0
-            let x1 = xMin + (xMax - xMin) * Float(ix + 1) / 10.0
+        // Welded front, back, left & right gables sharing exact (xs, ys) vertices down to base (-1.20)
+        for ix in 0..<(xs.count - 1) {
+            let x0 = xs[ix], x1 = xs[ix + 1]
             appendQuad(&foregroundRoof,
                 SIMD3(x0, yMin, -1.20), SIMD3(x1, yMin, -1.20),
                 SIMD3(x1, yMin, roofZ(x1, yMin)), SIMD3(x0, yMin, roofZ(x0, yMin)))
@@ -240,9 +241,9 @@ enum ParisRooftops {
                 SIMD3(x1, yMax, -1.20), SIMD3(x0, yMax, -1.20),
                 SIMD3(x0, yMax, roofZ(x0, yMax)), SIMD3(x1, yMax, roofZ(x1, yMax)))
         }
-        for iy in 0..<8 {
-            let y0 = yMin + (yMax - yMin) * Float(iy) / 8.0
-            let y1 = yMin + (yMax - yMin) * Float(iy + 1) / 8.0
+        for iy in 0..<(ys.count - 1) {
+            let y0 = ys[iy], y1 = ys[iy + 1]
+            // Left gable (normal toward -X) & Right gable (normal toward +X)
             appendQuad(&foregroundRoof,
                 SIMD3(xMin, y1, -1.20), SIMD3(xMin, y0, -1.20),
                 SIMD3(xMin, y0, roofZ(xMin, y0)), SIMD3(xMin, y1, roofZ(xMin, y1)))

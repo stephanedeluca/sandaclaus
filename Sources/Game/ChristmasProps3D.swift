@@ -974,6 +974,13 @@ enum ChristmasProps3D {
         renderer.lightingEnabled = false
     }
 
+    static func wallOctopusPosition(time: Float) -> SIMD3<Float> {
+        let az = 0.42 + sinf(time * 0.32) * 0.06
+        let el = 0.26 + cosf(time * 0.25) * 0.05
+        let r: Float = 0.85
+        return SIMD3<Float>(r * cosf(el) * cosf(az), -r * cosf(el) * sinf(az), r * sinf(el))
+    }
+
     private static func drawWallOctopus(renderer: MetalRenderer, time: Float) {
         // Clings clearly in view on the inner right-front glass wall
         let az = 0.42 + sinf(time * 0.32) * 0.06
@@ -985,13 +992,15 @@ enum ChristmasProps3D {
 
         let azDeg = -az * 180.0 / Float.pi
         let elDeg = el * 180.0 / Float.pi
-        let pulse = 1.0 + sinf(time * 2.4) * 0.05
+        let startle = GlobeGameplay.shared.octopusStartleTimer
+        let startleBounce = startle > 0 ? sinf(startle * 18.0) * 0.14 : 0
+        let pulse = 1.0 + sinf(time * 2.4) * 0.05 + startleBounce
 
         renderer.pushMatrix()
         renderer.translate(wx, wy, wz)
         renderer.rotate(degrees: azDeg, axis: .axisZ)
         renderer.rotate(degrees: 90.0 - elDeg, axis: .axisY)
-        renderer.scale(1.12)
+        renderer.scale(1.12 + startleBounce * 0.35)
 
         // Organic pear-shaped mantle + brow ridges + expressive octopus eyes
         renderer.pushMatrix()
@@ -1179,6 +1188,145 @@ enum ChristmasProps3D {
         renderer.shininess = 48.0
         renderer.setColor(1, 1, 1, 1)
         renderer.drawTriangles(globePedestalVerts, texture: tex, repeatWrap: false)
+        renderer.lightingEnabled = false
+    }
+
+    // MARK: - Additional Globe Theme 3D Scenes (Aurora, Golden New Year, Alpine Sunset)
+
+    private static let iglooDomeVerts: [Vertex] = {
+        var v: [Vertex] = []
+        appendSphere(&v, center: .zero, radius: 0.20, scaleZ: 0.82, lat: 10, lon: 16)
+        return v
+    }()
+
+    private static let auroraRibbonVerts: [Vertex] = {
+        var v: [Vertex] = []
+        let segs = 22
+        let n = SIMD3<Float>(0, -1, 0)
+        for i in 0..<segs {
+            let t0 = Float(i) / Float(segs)
+            let t1 = Float(i + 1) / Float(segs)
+            let x0 = (t0 - 0.5) * 1.15
+            let x1 = (t1 - 0.5) * 1.15
+            let y0 = 0.25 + sinf(t0 * Float.pi * 2.2) * 0.14
+            let y1 = 0.25 + sinf(t1 * Float.pi * 2.2) * 0.14
+            let p0 = SIMD3<Float>(x0, y0, 0.34)
+            let p1 = SIMD3<Float>(x1, y1, 0.34)
+            let p2 = SIMD3<Float>(x1, y1, 0.64)
+            let p3 = SIMD3<Float>(x0, y0, 0.64)
+            v += [
+                Vertex(position: p0, normal: n, texCoord: .zero), Vertex(position: p1, normal: n, texCoord: .zero), Vertex(position: p2, normal: n, texCoord: .zero),
+                Vertex(position: p0, normal: n, texCoord: .zero), Vertex(position: p2, normal: n, texCoord: .zero), Vertex(position: p3, normal: n, texCoord: .zero),
+                Vertex(position: p0, normal: -n, texCoord: .zero), Vertex(position: p2, normal: -n, texCoord: .zero), Vertex(position: p1, normal: -n, texCoord: .zero),
+                Vertex(position: p0, normal: -n, texCoord: .zero), Vertex(position: p3, normal: -n, texCoord: .zero), Vertex(position: p2, normal: -n, texCoord: .zero),
+            ]
+        }
+        return v
+    }()
+
+    static func drawAuroraArctic(renderer: MetalRenderer, time: Float) {
+        AquariumTextures.ensureLoaded(device: renderer.device)
+        renderer.lightingEnabled = true
+        renderer.setDepthTest(true)
+        renderer.setBlendMode(.alpha)
+
+        // Igloo + ice crystals on the snow floor
+        renderer.pushMatrix()
+        renderer.translate(0.30, 0.22, -0.60)
+        renderer.setColor(0.88, 0.96, 1.0, 1)
+        renderer.drawTriangles(iglooDomeVerts, texture: nil)
+        renderer.translate(-0.14, -0.10, 0.05)
+        renderer.scale(0.45)
+        renderer.setColor(0.80, 0.93, 1.0, 1)
+        renderer.drawTriangles(iglooDomeVerts, texture: nil)
+        renderer.popMatrix()
+
+        // Translucent ice crystal spires
+        for (ix, iy, sc) in [(-0.22 as Float, 0.28 as Float, 1.0 as Float), (0.04, 0.35, 0.8), (0.52, 0.14, 0.7)] {
+            renderer.pushMatrix()
+            renderer.translate(ix, iy, -0.60)
+            renderer.scale(sc)
+            renderer.setColor(0.55, 0.90, 1.0, 0.88)
+            renderer.drawTriangles(gemVerts, texture: nil)
+            renderer.popMatrix()
+        }
+
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
+        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.50, 0.22, -0.61), time: time, scale: 0.85)
+
+        // Dancing translucent aurora borealis curtains high inside the globe
+        renderer.lightingEnabled = false
+        renderer.pushMatrix()
+        renderer.translate(0, 0, sinf(time * 0.9) * 0.03)
+        renderer.rotate(degrees: sinf(time * 0.6) * 8.0, axis: .axisZ)
+        renderer.setColor(0.18, 0.96, 0.68, 0.32)
+        renderer.drawTriangles(auroraRibbonVerts, texture: nil)
+        renderer.translate(0, 0.08, 0.06)
+        renderer.setColor(0.32, 0.82, 1.00, 0.24)
+        renderer.drawTriangles(auroraRibbonVerts, texture: nil)
+        renderer.popMatrix()
+        renderer.setColor(1, 1, 1, 1)
+    }
+
+    static func drawGoldenNewYear(renderer: MetalRenderer, time: Float) {
+        AquariumTextures.ensureLoaded(device: renderer.device)
+        renderer.lightingEnabled = true
+        renderer.setDepthTest(true)
+        renderer.setBlendMode(.alpha)
+        renderer.specularStrength = 1.5
+        renderer.shininess = 80.0
+
+        // Floating golden stars & festive fireworks sparks
+        let stars: [(Float, Float, Float, Float)] = [
+            (-0.42, 0.18, 0.10, 1.2), (0.45, 0.14, 0.24, 1.3),
+            (-0.18, 0.28, 0.42, 1.0), (0.22, 0.22, -0.10, 1.1),
+            (0.02, 0.30, 0.18, 1.4),
+        ]
+        for (idx, (sx, sy, sz, sc)) in stars.enumerated() {
+            let bob = sinf(time * 2.4 + Float(idx) * 1.3) * 0.04
+            renderer.pushMatrix()
+            renderer.translate(sx, sy, sz + bob)
+            renderer.rotate(degrees: time * 45.0 + Float(idx) * 35.0, axis: .axisZ)
+            renderer.scale(sc * 1.4)
+            renderer.setColor(1.0, 0.85, 0.25, 1)
+            renderer.drawTriangles(gemVerts, texture: AquariumTextures.gold, repeatWrap: true)
+            renderer.popMatrix()
+        }
+
+        // Golden tree & champagne celebration props
+        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.61), time: time, scale: 1.0)
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
+        renderer.setColor(1, 1, 1, 1)
+        renderer.lightingEnabled = false
+    }
+
+    static func drawAlpineSunset(renderer: MetalRenderer, time: Float) {
+        AquariumTextures.ensureLoaded(device: renderer.device)
+        renderer.lightingEnabled = true
+        renderer.setDepthTest(true)
+        renderer.setBlendMode(.alpha)
+
+        // Cozy wooden alpine chalet on the snowy slope
+        renderer.pushMatrix()
+        renderer.translate(0.18, 0.24, -0.60)
+        renderer.setColor(0.95, 0.88, 0.80, 1)
+        var chaletBody: [Vertex] = []
+        appendBox(&chaletBody, x0: -0.14, x1: 0.14, y0: -0.11, y1: 0.11, z0: 0.0, z1: 0.16)
+        renderer.drawTriangles(chaletBody, texture: AquariumTextures.wood, repeatWrap: true)
+        var roofBox: [Vertex] = []
+        appendBox(&roofBox, x0: -0.17, x1: 0.17, y0: -0.14, y1: 0.14, z0: 0.16, z1: 0.20)
+        renderer.setColor(0.96, 0.97, 1.0, 1)
+        renderer.drawTriangles(roofBox, texture: nil)
+        // Warm glowing chalet window
+        var winBox: [Vertex] = []
+        appendBox(&winBox, x0: -0.05, x1: 0.05, y0: -0.115, y1: -0.105, z0: 0.05, z1: 0.12)
+        renderer.setColor(1.0, 0.82, 0.35, 1)
+        renderer.drawTriangles(winBox, texture: nil)
+        renderer.popMatrix()
+
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
+        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.46, 0.20, -0.61), time: time, scale: 1.05)
+        renderer.setColor(1, 1, 1, 1)
         renderer.lightingEnabled = false
     }
 }

@@ -33,6 +33,14 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     private var lastTimestamp: CFTimeInterval?
     var onFrameDelta: ((CFTimeInterval) -> Void)?
 
+    func restartIntro() {
+        introState = .waiting
+        introElapsed = 0
+        touchYaw = 0
+        touchPitch = 0
+        zoomScale = 0.53
+    }
+
     override init(frame frameRect: CGRect, device: MTLDevice?) {
         super.init(frame: frameRect, device: device ?? MTLCreateSystemDefaultDevice())
         commonInit()

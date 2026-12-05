@@ -220,6 +220,9 @@ final class PuppetNode {
                 p.bounceInverse(normal: dir, absorb: absorb)
             }
 
+            if impactSpeed > 0.85 && game.screen.state == .gameRuns {
+                GlobeGameplay.shared.registerWallBounce()
+            }
             if impactSpeed > 1.85 && puppet.wallHitCooldown <= 0 && game.screen.state == .gameRuns {
                 puppet.wallHitCooldown = 0.75
                 if game.screen.score > 0 {
@@ -230,6 +233,14 @@ final class PuppetNode {
                         SoundManager.shared.playSantaClip(clip, minCooldown: 3.0)
                     }
                 }
+            }
+        }
+
+        // Interactive octopus on the glass wall in Aquarium mode
+        if SnowGlobeTheme.current == .tropicalAquarium, game.screen.state == .gameRuns {
+            let octoPos = ChristmasProps3D.wallOctopusPosition(time: screen.overallElapsed)
+            if simd_distance(p.p, octoPos) < 0.28 {
+                GlobeGameplay.shared.registerOctopusInteraction(game: game)
             }
         }
     }

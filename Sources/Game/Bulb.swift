@@ -96,12 +96,13 @@ final class Bulb: MovingObject {
     }
 
     func throwAtPosition(_ object: MovingObject, points: Int, game: Game) {
+        let awarded = GlobeGameplay.shared.registerCatch(basePoints: points, game: game)
         p = object.p
         behaviour = .bulb
         state = .ejection
         stateOriginalLifetime = 0.5
         stateLifetime = 0.5
-        self.points = UInt(max(0, points))
+        self.points = UInt(max(0, awarded))
         game.screen.score += self.points
         fly = false
         texture = Bulb.classTexture

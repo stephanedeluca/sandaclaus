@@ -14,6 +14,9 @@ final class GameViewController: UIViewController {
     private let fpsGraphView = FPSGraphView()
     private let debugToggleButton = UIButton(type: .system)
     private let skipTrackButton = UIButton(type: .system)
+    private let modeToggleButton = UIButton(type: .system)
+    private let challengeBannerLabel = UILabel()
+    private let factToastLabel = UILabel()
     private static let savedDebugKey = "debugModeEnabled"
     private var isDebugMode: Bool = false
 
@@ -64,11 +67,59 @@ final class GameViewController: UIViewController {
         skipTrackButton.addTarget(self, action: #selector(skipTrackTapped), for: .touchUpInside)
         view.addSubview(skipTrackButton)
 
+        modeToggleButton.translatesAutoresizingMaskIntoConstraints = false
+        modeToggleButton.titleLabel?.font = .monospacedSystemFont(ofSize: 11, weight: .bold)
+        modeToggleButton.layer.cornerRadius = 10
+        modeToggleButton.layer.borderWidth = 1
+        modeToggleButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10)
+        modeToggleButton.layer.zPosition = 1000
+        modeToggleButton.addTarget(self, action: #selector(toggleGameplayMode), for: .touchUpInside)
+        view.addSubview(modeToggleButton)
+        updateModeToggleAppearance()
+
+        challengeBannerLabel.translatesAutoresizingMaskIntoConstraints = false
+        challengeBannerLabel.font = .systemFont(ofSize: 11.5, weight: .semibold)
+        challengeBannerLabel.textColor = .white
+        challengeBannerLabel.textAlignment = .center
+        challengeBannerLabel.backgroundColor = UIColor(white: 0.04, alpha: 0.56)
+        challengeBannerLabel.layer.cornerRadius = 10
+        challengeBannerLabel.layer.masksToBounds = true
+        challengeBannerLabel.layer.borderWidth = 1
+        challengeBannerLabel.layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor
+        challengeBannerLabel.layer.zPosition = 999
+        view.addSubview(challengeBannerLabel)
+
+        factToastLabel.translatesAutoresizingMaskIntoConstraints = false
+        factToastLabel.font = .systemFont(ofSize: 12.5, weight: .medium)
+        factToastLabel.textColor = UIColor(red: 1.0, green: 0.96, blue: 0.80, alpha: 1)
+        factToastLabel.textAlignment = .center
+        factToastLabel.numberOfLines = 0
+        factToastLabel.backgroundColor = UIColor(red: 0.05, green: 0.14, blue: 0.24, alpha: 0.86)
+        factToastLabel.layer.cornerRadius = 12
+        factToastLabel.layer.masksToBounds = true
+        factToastLabel.layer.borderWidth = 1.2
+        factToastLabel.layer.borderColor = UIColor.systemYellow.withAlphaComponent(0.7).cgColor
+        factToastLabel.layer.zPosition = 1000
+        factToastLabel.isHidden = true
+        view.addSubview(factToastLabel)
+
         NSLayoutConstraint.activate([
             debugToggleButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58),
             debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
 
-            fpsGraphView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58),
+            modeToggleButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58),
+            modeToggleButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
+
+            challengeBannerLabel.topAnchor.constraint(equalTo: debugToggleButton.bottomAnchor, constant: 6),
+            challengeBannerLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            challengeBannerLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -24),
+            challengeBannerLabel.heightAnchor.constraint(equalToConstant: 24),
+
+            factToastLabel.topAnchor.constraint(equalTo: challengeBannerLabel.bottomAnchor, constant: 6),
+            factToastLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            factToastLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
+
+            fpsGraphView.topAnchor.constraint(equalTo: modeToggleButton.bottomAnchor, constant: 6),
             fpsGraphView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
             fpsGraphView.widthAnchor.constraint(equalToConstant: 204),
             fpsGraphView.heightAnchor.constraint(equalToConstant: 294),
@@ -89,8 +140,22 @@ final class GameViewController: UIViewController {
             self.fpsGraphView.record(dt: rawDt)
             // Instruction dialogs must sit above every layer: fade out UIKit overlays meanwhile
             let overlayAlpha: CGFloat = Bulb.isDialogVisible ? 0 : 1
-            for v in [self.fpsGraphView, self.debugToggleButton, self.skipTrackButton] as [UIView] where v.alpha != overlayAlpha {
+            for v in [self.fpsGraphView, self.debugToggleButton, self.skipTrackButton, self.modeToggleButton, self.challengeBannerLabel, self.factToastLabel] as [UIView] where v.alpha != overlayAlpha {
                 UIView.animate(withDuration: 0.2) { v.alpha = overlayAlpha }
+            }
+            let gp = GlobeGameplay.shared
+            if let ev = gp.eventBanner {
+                self.challengeBannerLabel.text = "  \(ev)  "
+                self.challengeBannerLabel.backgroundColor = UIColor(red: 0.72, green: 0.42, blue: 0.04, alpha: 0.85)
+            } else {
+                self.challengeBannerLabel.text = "  \(gp.hudStatusText)  "
+                self.challengeBannerLabel.backgroundColor = UIColor(white: 0.04, alpha: 0.56)
+            }
+            if let fact = gp.activeFactToast {
+                self.factToastLabel.text = "  💡 \(fact)  "
+                self.factToastLabel.isHidden = false
+            } else {
+                self.factToastLabel.isHidden = true
             }
             if !self.splashOverlayView.isHidden && Game.shared.textureSplash != nil {
                 UIView.animate(withDuration: 0.15, animations: {
@@ -119,6 +184,19 @@ final class GameViewController: UIViewController {
 
     @objc private func skipTrackTapped() {
         SoundManager.shared.skipToNextTrack()
+    }
+
+    @objc private func toggleGameplayMode() {
+        GlobeGameplay.shared.mode = (GlobeGameplay.shared.mode == .arcade) ? .zen : .arcade
+        updateModeToggleAppearance()
+    }
+
+    private func updateModeToggleAppearance() {
+        let isZen = (GlobeGameplay.shared.mode == .zen)
+        modeToggleButton.setTitle(isZen ? "ZEN ∞" : "DÉFI ⏱", for: .normal)
+        modeToggleButton.setTitleColor(isZen ? .systemCyan : .systemYellow, for: .normal)
+        modeToggleButton.backgroundColor = UIColor(white: 0.05, alpha: 0.55)
+        modeToggleButton.layer.borderColor = (isZen ? UIColor.systemCyan : UIColor.systemYellow).withAlphaComponent(0.6).cgColor
     }
 
     @objc private func toggleDebugMode() {
@@ -508,7 +586,15 @@ private final class SnowGlobePickerViewController: UIViewController, UITableView
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        SnowGlobeTheme.current = themes[indexPath.row]
+        let newTheme = themes[indexPath.row]
+        if newTheme != SnowGlobeTheme.current {
+            SnowGlobeTheme.current = newTheme
+            Game.shared.restartForNewGlobe()
+            if let gvc = presentingViewController as? GameViewController,
+               let metalView = gvc.view as? MetalGameView {
+                metalView.restartIntro()
+            }
+        }
         tableView.reloadData()
         dismiss(animated: true)
     }
