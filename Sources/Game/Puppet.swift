@@ -419,7 +419,7 @@ final class PuppetBone {
 
 @MainActor
 final class Puppet {
-    static let puppetScale: Float = 0.027
+    static let puppetScale: Float = 0.020
     static func boneSize(_ x: Float) -> Float { puppetScale * x }
 
     static let textureNames = [
