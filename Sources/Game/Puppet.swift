@@ -586,6 +586,7 @@ final class Puppet {
         }
         if grabbedNode == nil {
             applyAutonomousLife(dt: dt, sphereRadius: screen.sphere)
+            applySwimPropulsion(dt: dt)
         }
         for _ in 0..<8 {
             computeInverseKinematics()
@@ -630,6 +631,22 @@ final class Puppet {
         }
         if let rightFoot = nodes[.rforeleg] {
             rightFoot.p.s += SIMD3<Float>(-sinf(lifeTime * 3.2 + 0.9) * 1.15, 0, cosf(lifeTime * 2.7 + 1.2) * 1.25) * life * dt
+        }
+    }
+
+    private func applySwimPropulsion(dt: Float) {
+        guard let chest = nodes[.chest], let body = nodes[.body] else { return }
+        let swimDir = (chest.p.p - body.p.p).normalizedSafe()
+        var kickPower: Float = 0
+        for footID in [PuppetNodeID.lforeleg, PuppetNodeID.rforeleg] {
+            if let foot = nodes[footID] {
+                kickPower += (foot.p.s - body.p.s).norm
+            }
+        }
+        if kickPower > 0.08 {
+            let thrust = swimDir * (min(kickPower, 3.5) * 0.95 * dt)
+            chest.p.s += thrust
+            body.p.s += thrust * 0.85
         }
     }
 
