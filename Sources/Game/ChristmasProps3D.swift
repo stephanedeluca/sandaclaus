@@ -831,17 +831,19 @@ enum ChristmasProps3D {
             renderer.popMatrix()
         }
 
-        // Swaying seaweed stalks & tall giant kelp forest clusters
+        // Swaying seaweed stalks & tall giant kelp reaching high inside the globe
         let weeds: [(x: Float, y: Float, scaleZ: Float, color: SIMD3<Float>)] = [
-            (-0.44, 0.22, 1.65, SIMD3(0.10, 0.58, 0.26)),
+            (-0.36, 0.24, 2.65, SIMD3(0.09, 0.54, 0.24)),
+            (-0.44, 0.22, 1.75, SIMD3(0.10, 0.58, 0.26)),
             (-0.38, 0.16, 1.35, SIMD3(0.14, 0.72, 0.34)),
             (-0.32, 0.24, 1.15, SIMD3(0.18, 0.66, 0.30)),
-            ( 0.24, 0.28, 1.25, SIMD3(0.14, 0.70, 0.32)),
-            ( 0.42, 0.26, 1.75, SIMD3(0.11, 0.56, 0.24)),
+            ( 0.24, 0.28, 1.35, SIMD3(0.14, 0.70, 0.32)),
+            ( 0.36, 0.24, 3.15, SIMD3(0.08, 0.52, 0.22)), // Giant kelp reaching high inside the sphere
+            ( 0.42, 0.26, 2.05, SIMD3(0.11, 0.56, 0.24)),
             ( 0.48, 0.18, 1.45, SIMD3(0.16, 0.68, 0.30)),
         ]
         for (idx, w) in weeds.enumerated() {
-            let sway = sinf(time * 1.9 + Float(idx) * 1.3) * 11.0
+            let sway = sinf(time * 1.9 + Float(idx) * 1.3) * (w.scaleZ > 2.4 ? 6.5 : 10.5)
             renderer.pushMatrix()
             renderer.translate(w.x, w.y, sandZ(x: w.x, y: w.y))
             renderer.rotate(degrees: sway, axis: .axisY)
@@ -849,14 +851,16 @@ enum ChristmasProps3D {
             renderer.setColor(w.color.x, w.color.y, w.color.z, 1)
             renderer.drawTriangles(seaweedVerts, texture: nil)
 
-            // Alternating kelp blades along the stalk
-            for bIdx in 0..<5 {
-                let bh = 0.065 + Float(bIdx) * 0.056
+            // Alternating kelp blades along the stalk (more blades on the giant kelps)
+            let bladeCount = w.scaleZ > 2.4 ? 8 : 5
+            for bIdx in 0..<bladeCount {
+                let bh = 0.045 + Float(bIdx) * (0.27 / Float(bladeCount))
                 let sideAng: Float = (bIdx % 2 == 0) ? 18.0 : 198.0
                 let leafFlutter = sinf(time * 2.8 + Float(idx) + Float(bIdx) * 0.9) * 12.0
                 renderer.pushMatrix()
                 renderer.translate(0, 0, bh)
                 renderer.rotate(degrees: sideAng + leafFlutter, axis: .axisZ)
+                renderer.scale(1.0, 1.0, 1.0 / max(1.0, w.scaleZ * 0.45))
                 renderer.setColor(min(1, w.color.x * 1.18), min(1, w.color.y * 1.18), min(1, w.color.z * 1.18), 1)
                 renderer.drawTriangles(kelpLeafVerts, texture: nil)
                 renderer.popMatrix()
