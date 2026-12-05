@@ -23,6 +23,8 @@ final class MetalGameView: MTKView, MTKViewDelegate {
     private var touchYaw: Float = 0
     private var touchPitch: Float = 0
     private var zoomScale: Float = 0.53
+    private var manualZoomOverride: Float?
+    private var wasDialogVisible: Bool = false
     private var isOrbitingGlobe: Bool = false
     private var lastTouchPoint: CGPoint?
     private enum IntroState { case waiting, active, finished }
@@ -75,7 +77,9 @@ final class MetalGameView: MTKView, MTKViewDelegate {
             }
         }
         if gesture.state == .began || gesture.state == .changed {
-            zoomScale = max(0.53, min(1.52, zoomScale * Float(gesture.scale)))
+            let clamped = max(0.53, min(1.52, zoomScale * Float(gesture.scale)))
+            zoomScale = clamped
+            manualZoomOverride = clamped
             gesture.scale = 1.0
         }
     }
@@ -208,11 +212,22 @@ final class MetalGameView: MTKView, MTKViewDelegate {
             if t >= 1.0 {
                 introState = .finished
                 zoomScale = 1.0
+                manualZoomOverride = nil
                 touchYaw = 0
                 touchPitch = 0
                 game.notifyIntroCompleted()
             }
         } else {
+            if introState == .finished && game.screen.state == .gameRuns {
+                let dialogNow = Bulb.isDialogVisible
+                if dialogNow != wasDialogVisible {
+                    manualZoomOverride = nil
+                    wasDialogVisible = dialogNow
+                }
+                let autoTarget: Float = (dialogNow || GlobeGameplay.shared.mode == .zen) ? 0.53 : 1.48
+                let target = manualZoomOverride ?? autoTarget
+                zoomScale += (target - zoomScale) * min(1.0, dt * 3.8)
+            }
             if !isOrbitingGlobe {
                 let decay = powf(0.55, dt)
                 touchYaw *= decay

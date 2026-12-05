@@ -1230,41 +1230,70 @@ enum ChristmasProps3D {
         renderer.setDepthTest(true)
         renderer.setBlendMode(.alpha)
 
-        // Igloo + ice crystals on the snow floor
+        // Ring of jagged snow-capped Arctic mountain peaks along the back rim
+        let peaks: [(Float, Float, Float, Float)] = [
+            (-0.56, 0.36, 0.24, 0.42), (-0.28, 0.50, 0.28, 0.50),
+            ( 0.06, 0.54, 0.26, 0.46), ( 0.40, 0.46, 0.25, 0.44),
+        ]
+        for (px, py, rad, h) in peaks {
+            var mtn: [Vertex] = []
+            appendCone(&mtn, baseCenter: .zero, rBottom: rad, rTop: 0.01, height: h, segments: 9, tiltX: 0)
+            renderer.pushMatrix()
+            renderer.translate(px, py, -0.62)
+            renderer.setColor(0.62, 0.80, 0.96, 1)
+            renderer.drawTriangles(mtn, texture: AquariumTextures.rock, repeatWrap: true)
+            renderer.translate(0, 0, h * 0.48)
+            renderer.scale(0.54)
+            renderer.setColor(0.95, 0.98, 1.0, 1)
+            renderer.drawTriangles(mtn, texture: nil)
+            renderer.popMatrix()
+        }
+
+        // Sculpted Igloo with arched entrance tunnel + icy blue blocks
         renderer.pushMatrix()
-        renderer.translate(0.30, 0.22, -0.60)
-        renderer.setColor(0.88, 0.96, 1.0, 1)
+        renderer.translate(0.28, 0.22, -0.60)
+        renderer.setColor(0.90, 0.97, 1.0, 1)
         renderer.drawTriangles(iglooDomeVerts, texture: nil)
-        renderer.translate(-0.14, -0.10, 0.05)
-        renderer.scale(0.45)
-        renderer.setColor(0.80, 0.93, 1.0, 1)
+        renderer.pushMatrix()
+        renderer.translate(-0.14, -0.10, 0.03)
+        renderer.scale(0.48, 0.44, 0.45)
+        renderer.setColor(0.78, 0.92, 1.0, 1)
         renderer.drawTriangles(iglooDomeVerts, texture: nil)
         renderer.popMatrix()
+        renderer.popMatrix()
 
-        // Translucent ice crystal spires
-        for (ix, iy, sc) in [(-0.22 as Float, 0.28 as Float, 1.0 as Float), (0.04, 0.35, 0.8), (0.52, 0.14, 0.7)] {
+        // Translucent ice crystal spires catching the aurora light
+        renderer.specularStrength = 1.4
+        renderer.shininess = 84.0
+        for (ix, iy, sc) in [(-0.26 as Float, 0.26 as Float, 1.35 as Float), (0.04, 0.36, 1.05), (0.54, 0.14, 0.95), (-0.48, 0.14, 0.85)] {
             renderer.pushMatrix()
-            renderer.translate(ix, iy, -0.60)
-            renderer.scale(sc)
-            renderer.setColor(0.55, 0.90, 1.0, 0.88)
+            renderer.translate(ix, iy, -0.59)
+            renderer.scale(sc * 1.35)
+            renderer.setColor(0.48, 0.92, 1.0, 0.88)
             renderer.drawTriangles(gemVerts, texture: nil)
             renderer.popMatrix()
         }
 
+        // Frosted polar pine grove & snowman
         drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
-        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.50, 0.22, -0.61), time: time, scale: 0.85)
+        for (tx, ty, ts) in [(0.52 as Float, 0.24 as Float, 0.82 as Float), (-0.46, 0.26, 0.72), (0.08, 0.42, 0.78)] {
+            drawChristmasTree(renderer: renderer, at: SIMD3<Float>(tx, ty, -0.61), time: time, scale: ts)
+        }
 
-        // Dancing translucent aurora borealis curtains high inside the globe
+        // Multi-layered dancing 3D aurora borealis ribbons across the upper hemisphere
         renderer.lightingEnabled = false
-        renderer.pushMatrix()
-        renderer.translate(0, 0, sinf(time * 0.9) * 0.03)
-        renderer.rotate(degrees: sinf(time * 0.6) * 8.0, axis: .axisZ)
-        renderer.setColor(0.18, 0.96, 0.68, 0.32)
-        renderer.drawTriangles(auroraRibbonVerts, texture: nil)
-        renderer.translate(0, 0.08, 0.06)
-        renderer.setColor(0.32, 0.82, 1.00, 0.24)
-        renderer.drawTriangles(auroraRibbonVerts, texture: nil)
-        renderer.popMatrix()
+        for (layer, (r, g, b, a, dz, speed)) in [
+            (Float(0.18), Float(0.98), Float(0.68), Float(0.36), Float(0.00), Float(0.9)),
+            (Float(0.28), Float(0.84), Float(1.00), Float(0.28), Float(0.08), Float(1.2)),
+            (Float(0.58), Float(0.34), Float(0.98), Float(0.20), Float(0.15), Float(0.7)),
+        ].enumerated() {
+            renderer.pushMatrix()
+            renderer.translate(0, Float(layer) * 0.05, dz + sinf(time * speed) * 0.035)
+            renderer.rotate(degrees: sinf(time * 0.6 + Float(layer)) * 9.0, axis: .axisZ)
+            renderer.setColor(r, g, b, a)
+            renderer.drawTriangles(auroraRibbonVerts, texture: nil)
+            renderer.popMatrix()
+        }
         renderer.setColor(1, 1, 1, 1)
     }
 
@@ -1273,29 +1302,54 @@ enum ChristmasProps3D {
         renderer.lightingEnabled = true
         renderer.setDepthTest(true)
         renderer.setBlendMode(.alpha)
-        renderer.specularStrength = 1.5
-        renderer.shininess = 80.0
+        renderer.specularStrength = 1.6
+        renderer.shininess = 92.0
 
-        // Floating golden stars & festive fireworks sparks
+        // Illuminated golden Eiffel Tower silhouette & Art-Deco skyline in the snow
+        renderer.pushMatrix()
+        renderer.translate(0.16, 0.34, -0.60)
+        var towerVerts: [Vertex] = []
+        appendCone(&towerVerts, baseCenter: .zero, rBottom: 0.14, rTop: 0.055, height: 0.24, segments: 4, tiltX: 0)
+        appendCone(&towerVerts, baseCenter: SIMD3(0, 0, 0.24), rBottom: 0.055, rTop: 0.018, height: 0.26, segments: 4, tiltX: 0)
+        appendCone(&towerVerts, baseCenter: SIMD3(0, 0, 0.50), rBottom: 0.018, rTop: 0.004, height: 0.16, segments: 4, tiltX: 0)
+        renderer.setColor(1.0, 0.84, 0.32, 1)
+        renderer.drawTriangles(towerVerts, texture: AquariumTextures.gold, repeatWrap: true)
+        renderer.popMatrix()
+
+        // Art-Deco illuminated buildings flanking the tower
+        for (bx, by, bw, bh) in [(-0.36 as Float, 0.38 as Float, 0.10 as Float, 0.28 as Float), (-0.12, 0.42, 0.09, 0.34), (0.38, 0.36, 0.10, 0.26)] {
+            var bldg: [Vertex] = []
+            appendBox(&bldg, x0: -bw, x1: bw, y0: -bw * 0.8, y1: bw * 0.8, z0: 0, z1: bh)
+            renderer.pushMatrix()
+            renderer.translate(bx, by, -0.61)
+            renderer.setColor(0.22, 0.18, 0.28, 1)
+            renderer.drawTriangles(bldg, texture: nil)
+            renderer.translate(0, -bw * 0.82, bh * 0.45)
+            renderer.scale(0.65, 0.1, 0.75)
+            renderer.setColor(1.0, 0.85, 0.35, 1)
+            renderer.drawTriangles(bldg, texture: AquariumTextures.gold, repeatWrap: true)
+            renderer.popMatrix()
+        }
+
+        // Orbiting golden stars & 3D firework bursts inside the globe
         let stars: [(Float, Float, Float, Float)] = [
-            (-0.42, 0.18, 0.10, 1.2), (0.45, 0.14, 0.24, 1.3),
-            (-0.18, 0.28, 0.42, 1.0), (0.22, 0.22, -0.10, 1.1),
-            (0.02, 0.30, 0.18, 1.4),
+            (-0.42, 0.18, 0.10, 1.3), (0.45, 0.14, 0.24, 1.4),
+            (-0.18, 0.28, 0.44, 1.1), (0.24, 0.20, -0.08, 1.2),
+            (0.02, 0.30, 0.22, 1.5), (-0.34, -0.05, 0.32, 1.1),
         ]
         for (idx, (sx, sy, sz, sc)) in stars.enumerated() {
-            let bob = sinf(time * 2.4 + Float(idx) * 1.3) * 0.04
+            let bob = sinf(time * 2.4 + Float(idx) * 1.3) * 0.05
             renderer.pushMatrix()
             renderer.translate(sx, sy, sz + bob)
-            renderer.rotate(degrees: time * 45.0 + Float(idx) * 35.0, axis: .axisZ)
-            renderer.scale(sc * 1.4)
-            renderer.setColor(1.0, 0.85, 0.25, 1)
+            renderer.rotate(degrees: time * 55.0 + Float(idx) * 35.0, axis: .axisZ)
+            renderer.scale(sc * 1.45)
+            renderer.setColor(1.0, 0.88, 0.30, 1)
             renderer.drawTriangles(gemVerts, texture: AquariumTextures.gold, repeatWrap: true)
             renderer.popMatrix()
         }
 
-        // Golden tree & champagne celebration props
-        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.61), time: time, scale: 1.0)
-        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
+        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.46, 0.20, -0.61), time: time, scale: 1.0)
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.22, 0.22, -0.61), scale: 0.92)
         renderer.setColor(1, 1, 1, 1)
         renderer.lightingEnabled = false
     }
@@ -1306,26 +1360,74 @@ enum ChristmasProps3D {
         renderer.setDepthTest(true)
         renderer.setBlendMode(.alpha)
 
-        // Cozy wooden alpine chalet on the snowy slope
+        // Alpenglow rose-tinted mountain peaks in the background
+        for (px, py, rad, h) in [(-0.44 as Float, 0.42 as Float, 0.26 as Float, 0.46 as Float), (0.04, 0.50, 0.32, 0.56), (0.46, 0.40, 0.25, 0.44)] {
+            var mtn: [Vertex] = []
+            appendCone(&mtn, baseCenter: .zero, rBottom: rad, rTop: 0.01, height: h, segments: 9, tiltX: 0)
+            renderer.pushMatrix()
+            renderer.translate(px, py, -0.62)
+            renderer.setColor(0.68, 0.52, 0.68, 1)
+            renderer.drawTriangles(mtn, texture: AquariumTextures.rock, repeatWrap: true)
+            renderer.translate(0, 0, h * 0.46)
+            renderer.scale(0.56)
+            renderer.setColor(1.0, 0.82, 0.86, 1) // Alpenglow pink snow cap!
+            renderer.drawTriangles(mtn, texture: nil)
+            renderer.popMatrix()
+        }
+
+        // Two-story wooden Savoyard alpine chalet with gabled snow roof, balcony & warm windows
         renderer.pushMatrix()
-        renderer.translate(0.18, 0.24, -0.60)
-        renderer.setColor(0.95, 0.88, 0.80, 1)
+        renderer.translate(0.14, 0.22, -0.60)
         var chaletBody: [Vertex] = []
-        appendBox(&chaletBody, x0: -0.14, x1: 0.14, y0: -0.11, y1: 0.11, z0: 0.0, z1: 0.16)
+        appendBox(&chaletBody, x0: -0.17, x1: 0.17, y0: -0.12, y1: 0.12, z0: 0.0, z1: 0.18)
+        renderer.setColor(0.95, 0.88, 0.80, 1)
         renderer.drawTriangles(chaletBody, texture: AquariumTextures.wood, repeatWrap: true)
-        var roofBox: [Vertex] = []
-        appendBox(&roofBox, x0: -0.17, x1: 0.17, y0: -0.14, y1: 0.14, z0: 0.16, z1: 0.20)
-        renderer.setColor(0.96, 0.97, 1.0, 1)
-        renderer.drawTriangles(roofBox, texture: nil)
-        // Warm glowing chalet window
-        var winBox: [Vertex] = []
-        appendBox(&winBox, x0: -0.05, x1: 0.05, y0: -0.115, y1: -0.105, z0: 0.05, z1: 0.12)
-        renderer.setColor(1.0, 0.82, 0.35, 1)
-        renderer.drawTriangles(winBox, texture: nil)
+
+        // Wooden balcony wrap
+        var balcony: [Vertex] = []
+        appendBox(&balcony, x0: -0.19, x1: 0.19, y0: -0.15, y1: -0.11, z0: 0.09, z1: 0.12)
+        renderer.setColor(0.75, 0.52, 0.34, 1)
+        renderer.drawTriangles(balcony, texture: AquariumTextures.wood, repeatWrap: true)
+
+        // Snow-covered pitched chalet roof
+        var roofL: [Vertex] = []
+        appendBox(&roofL, x0: -0.21, x1: 0.02, y0: -0.16, y1: 0.16, z0: 0.18, z1: 0.22)
+        renderer.pushMatrix()
+        renderer.translate(-0.08, 0, 0.20)
+        renderer.rotate(degrees: 22, axis: .axisY)
+        renderer.translate(0.08, 0, -0.20)
+        renderer.setColor(0.98, 0.96, 1.0, 1)
+        renderer.drawTriangles(roofL, texture: nil)
         renderer.popMatrix()
 
-        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.61), scale: 0.95)
-        drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.46, 0.20, -0.61), time: time, scale: 1.05)
+        var roofR: [Vertex] = []
+        appendBox(&roofR, x0: -0.02, x1: 0.21, y0: -0.16, y1: 0.16, z0: 0.18, z1: 0.22)
+        renderer.pushMatrix()
+        renderer.translate(0.08, 0, 0.20)
+        renderer.rotate(degrees: -22, axis: .axisY)
+        renderer.translate(-0.08, 0, -0.20)
+        renderer.setColor(0.98, 0.96, 1.0, 1)
+        renderer.drawTriangles(roofR, texture: nil)
+        renderer.popMatrix()
+
+        // Warm glowing chalet windows & doorway
+        for wx: Float in [-0.085, 0.085] {
+            var win: [Vertex] = []
+            appendBox(&win, x0: wx - 0.032, x1: wx + 0.032, y0: -0.126, y1: -0.116, z0: 0.12, z1: 0.165)
+            renderer.setColor(1.0, 0.82, 0.34, 1)
+            renderer.drawTriangles(win, texture: nil)
+        }
+        var door: [Vertex] = []
+        appendBox(&door, x0: -0.035, x1: 0.035, y0: -0.126, y1: -0.116, z0: 0.0, z1: 0.08)
+        renderer.setColor(0.45, 0.24, 0.12, 1)
+        renderer.drawTriangles(door, texture: AquariumTextures.wood, repeatWrap: true)
+        renderer.popMatrix()
+
+        // Snowman & alpine pine forest
+        drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.18, 0.24, -0.61), scale: 0.95)
+        for (tx, ty, ts) in [(0.48 as Float, 0.18 as Float, 1.05 as Float), (-0.42, 0.22, 0.90), (0.36, 0.34, 0.78)] {
+            drawChristmasTree(renderer: renderer, at: SIMD3<Float>(tx, ty, -0.61), time: time, scale: ts)
+        }
         renderer.setColor(1, 1, 1, 1)
         renderer.lightingEnabled = false
     }
