@@ -616,6 +616,9 @@ final class Game: MovingObjectCollision {
             renderer.glassEffect = false
         }
 
+        // Miami-style souvenir pedestal masking the bottom ~20% of the globe with theme plaque
+        ChristmasProps3D.drawGlobePedestal(renderer: renderer, theme: SnowGlobeTheme.current)
+
         // 2D HUD overlay
         renderer.setupView2D()
         renderer.setBlendMode(.alpha)

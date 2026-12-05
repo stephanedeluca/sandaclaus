@@ -996,4 +996,71 @@ enum ChristmasProps3D {
 
         renderer.popMatrix()
     }
+
+    // MARK: - Miami-Style Snow Globe Pedestal (all themes)
+
+    private static let globePedestalVerts: [Vertex] = {
+        var v: [Vertex] = []
+        // Profile (r, z) from top rim (masking bottom ~20% of sphere at z = -0.60) down to the floor (z = -1.32)
+        let profile: [(r: Float, z: Float)] = [
+            (0.76, -0.57),
+            (0.83, -0.58),
+            (0.85, -0.63),
+            (0.81, -0.68),
+            (0.82, -0.78),
+            (0.87, -0.94),
+            (0.94, -1.12),
+            (1.00, -1.21),
+            (1.04, -1.27),
+            (1.05, -1.32),
+            (0.00, -1.32),
+        ]
+        let segs = 44
+        for i in 0..<(profile.count - 1) {
+            let p0 = profile[i]
+            let p1 = profile[i + 1]
+            let v0 = Float(i) / Float(profile.count - 2)
+            let v1 = min(1.0, Float(i + 1) / Float(profile.count - 2))
+            let dr = p1.r - p0.r
+            let dz = p1.z - p0.z
+            for j in 0..<segs {
+                // u = 0.5 faces -Y (camera front) -> angle = -pi/2 + (u - 0.5)*2*pi
+                let u0 = Float(j) / Float(segs)
+                let u1 = Float(j + 1) / Float(segs)
+                let a0 = -Float.pi * 0.5 + (u0 - 0.5) * Float.pi * 2
+                let a1 = -Float.pi * 0.5 + (u1 - 0.5) * Float.pi * 2
+
+                func pt(_ r: Float, _ z: Float, _ a: Float) -> (SIMD3<Float>, SIMD3<Float>) {
+                    let pos = SIMD3<Float>(cosf(a) * r, sinf(a) * r, z)
+                    let radial = SIMD3<Float>(cosf(a), sinf(a), 0)
+                    let n = (radial * (-dz) + SIMD3<Float>(0, 0, dr)).normalizedSafe()
+                    return (pos, n)
+                }
+
+                let (q00, n00) = pt(p0.r, p0.z, a0)
+                let (q10, n10) = pt(p1.r, p1.z, a0)
+                let (q11, n11) = pt(p1.r, p1.z, a1)
+                let (q01, n01) = pt(p0.r, p0.z, a1)
+                v.append(Vertex(position: q00, normal: n00, texCoord: SIMD2(u0, v0)))
+                v.append(Vertex(position: q10, normal: n10, texCoord: SIMD2(u0, v1)))
+                v.append(Vertex(position: q11, normal: n11, texCoord: SIMD2(u1, v1)))
+                v.append(Vertex(position: q00, normal: n00, texCoord: SIMD2(u0, v0)))
+                v.append(Vertex(position: q11, normal: n11, texCoord: SIMD2(u1, v1)))
+                v.append(Vertex(position: q01, normal: n01, texCoord: SIMD2(u1, v0)))
+            }
+        }
+        return v
+    }()
+
+    static func drawGlobePedestal(renderer: MetalRenderer, theme: SnowGlobeTheme) {
+        let tex = AquariumTextures.pedestalTexture(for: theme, device: renderer.device)
+        renderer.lightingEnabled = true
+        renderer.setDepthTest(true)
+        renderer.setBlendMode(.alpha)
+        renderer.specularStrength = 0.85
+        renderer.shininess = 48.0
+        renderer.setColor(1, 1, 1, 1)
+        renderer.drawTriangles(globePedestalVerts, texture: tex, repeatWrap: false)
+        renderer.lightingEnabled = false
+    }
 }

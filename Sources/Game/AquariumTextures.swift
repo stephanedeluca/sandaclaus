@@ -21,6 +21,14 @@ enum AquariumTextures {
     static var rock: GameTexture?
     static var octopus: GameTexture?
     static var fishSkins: [GameTexture] = []
+    private static var pedestalTextures: [SnowGlobeTheme: GameTexture] = [:]
+
+    static func pedestalTexture(for theme: SnowGlobeTheme, device: MTLDevice) -> GameTexture? {
+        if let cached = pedestalTextures[theme] { return cached }
+        let tex = makePedestalTexture(for: theme, device: device)
+        if let tex { pedestalTextures[theme] = tex }
+        return tex
+    }
 
     static func ensureLoaded(device: MTLDevice) {
         guard !initialized else { return }
@@ -259,5 +267,75 @@ enum AquariumTextures {
                 }
             }
         }
+    }
+
+    // Miami-style souvenir snow-globe pedestal texture (512x256) with front engraved plaque
+    private static func makePedestalTexture(for theme: SnowGlobeTheme, device: MTLDevice) -> GameTexture? {
+        let w = 512, h = 256
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+            space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+
+        let fw = CGFloat(w), fh = CGFloat(h)
+        let baseCol: (CGFloat, CGFloat, CGFloat)
+        let accentCol: (CGFloat, CGFloat, CGFloat)
+        switch theme {
+        case .parisChristmas:   baseCol = (0.58, 0.08, 0.12); accentCol = (0.96, 0.78, 0.24)
+        case .tropicalAquarium: baseCol = (0.04, 0.52, 0.64); accentCol = (1.00, 0.78, 0.28)
+        case .auroraArctic:     baseCol = (0.07, 0.22, 0.38); accentCol = (0.36, 0.94, 0.78)
+        case .goldenNewYear:    baseCol = (0.12, 0.10, 0.14); accentCol = (0.98, 0.82, 0.30)
+        case .alpineSunset:     baseCol = (0.38, 0.18, 0.26); accentCol = (0.98, 0.76, 0.42)
+        }
+
+        // Rich lacquered vertical gradient
+        ctx.setFillColor(red: baseCol.0, green: baseCol.1, blue: baseCol.2, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: fw, height: fh))
+        ctx.setFillColor(red: baseCol.0 * 0.62, green: baseCol.1 * 0.62, blue: baseCol.2 * 0.62, alpha: 0.7)
+        ctx.fill(CGRect(x: 0, y: fh * 0.72, width: fw, height: fh * 0.28))
+
+        // Top & bottom gold/metallic trim bands
+        ctx.setFillColor(red: accentCol.0, green: accentCol.1, blue: accentCol.2, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: fw, height: 18))
+        ctx.fill(CGRect(x: 0, y: fh - 22, width: fw, height: 22))
+        ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 0.35)
+        ctx.fill(CGRect(x: 0, y: 4, width: fw, height: 4))
+
+        // Front souvenir plaque centered at u = 0.5 (faces -Y camera)
+        let plaqueRect = CGRect(x: fw * 0.23, y: fh * 0.26, width: fw * 0.54, height: fh * 0.48)
+        let plaquePath = UIBezierPath(roundedRect: plaqueRect, cornerRadius: 16).cgPath
+        ctx.saveGState()
+        ctx.addPath(plaquePath)
+        ctx.setFillColor(red: baseCol.0 * 0.45, green: baseCol.1 * 0.45, blue: baseCol.2 * 0.45, alpha: 0.95)
+        ctx.fillPath()
+        ctx.addPath(plaquePath)
+        ctx.setStrokeColor(red: accentCol.0, green: accentCol.1, blue: accentCol.2, alpha: 1)
+        ctx.setLineWidth(5)
+        ctx.strokePath()
+        ctx.restoreGState()
+
+        // Draw theme title & subtitle centered on the front plaque using UIKit
+        UIGraphicsPushContext(ctx)
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 24, weight: .heavy),
+            .foregroundColor: UIColor(red: accentCol.0, green: accentCol.1, blue: accentCol.2, alpha: 1),
+            .paragraphStyle: para
+        ]
+        let subAttrs: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 13, weight: .semibold),
+            .foregroundColor: UIColor(white: 0.96, alpha: 0.92),
+            .paragraphStyle: para
+        ]
+        let titleStr = theme.title.uppercased() as NSString
+        let subStr = theme.subtitle as NSString
+        titleStr.draw(in: CGRect(x: plaqueRect.minX + 10, y: plaqueRect.minY + 22, width: plaqueRect.width - 20, height: 34), withAttributes: titleAttrs)
+        subStr.draw(in: CGRect(x: plaqueRect.minX + 12, y: plaqueRect.minY + 62, width: plaqueRect.width - 24, height: 36), withAttributes: subAttrs)
+        UIGraphicsPopContext()
+
+        guard let cg = ctx.makeImage() else { return nil }
+        return GameTexture(cgImage: cg, device: device)
     }
 }
