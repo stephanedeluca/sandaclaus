@@ -64,6 +64,7 @@ final class MetalGameView: MTKView, MTKViewDelegate {
 
     private func commonInit() {
         preferredFramesPerSecond = 60
+        contentScaleFactor = min(UIScreen.main.scale, 2.0)
         isMultipleTouchEnabled = true
         self.renderer = MetalRenderer(mtkView: self)
         self.delegate = self

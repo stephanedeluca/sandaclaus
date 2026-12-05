@@ -491,8 +491,8 @@ final class Game: MovingObjectCollision {
             renderer.setColor(1, 1, 1, 1)
             renderer.restoreView3D(aspect: aspect)
 
-            // Spherical lens refraction of the background image directly behind the snow globe
-            if let skybox {
+            // Spherical lens refraction of the background image directly behind the snow globe (only when outer globe is visible)
+            if let skybox, currentZoomScale <= 1.25 {
                 renderer.lightingEnabled = false
                 renderer.glassEffect = false
                 renderer.globeRefract = true

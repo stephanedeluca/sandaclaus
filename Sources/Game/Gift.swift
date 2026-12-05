@@ -271,6 +271,31 @@ final class Gift: MovingObject {
             renderer.scale(Gift.giftSize * (isCoin ? 3.2 : 11.5))
             renderer.multiplyMatrix(q.matrix4x4)
             renderer.drawTriangles(isCoin ? ChristmasProps3D.coinVerts : ChristmasProps3D.gemVerts, texture: isCoin ? AquariumTextures.gold : nil, repeatWrap: true)
+        } else if SnowGlobeTheme.current == .goldenNewYear {
+            AquariumTextures.ensureLoaded(device: renderer.device)
+            // New Year's Eve: champagne corks, festive cotillons & golden stars instead of gift boxes
+            let kind = styleIndex % 4
+            if kind == 0 || kind == 1 {
+                // Champagne cork
+                renderer.setColor(0.84, 0.66, 0.42, alpha)
+                renderer.scale(Gift.giftSize * 7.5)
+                renderer.multiplyMatrix(q.matrix4x4)
+                renderer.drawTriangles(ChristmasProps3D.corkVerts, texture: AquariumTextures.wood, repeatWrap: true)
+            } else if kind == 2 {
+                // Golden star
+                renderer.setColor(1.0, 0.88, 0.30, alpha)
+                renderer.scale(Gift.giftSize * 10.5)
+                renderer.multiplyMatrix(q.matrix4x4)
+                renderer.drawTriangles(ChristmasProps3D.gemVerts, texture: AquariumTextures.gold, repeatWrap: true)
+            } else {
+                // Festive cotillon cone
+                let cols: [SIMD3<Float>] = [SIMD3(1.0, 0.28, 0.56), SIMD3(0.24, 0.84, 0.96), SIMD3(1.0, 0.80, 0.22)]
+                let col = cols[Int(type * 4) % cols.count]
+                renderer.setColor(col.x, col.y, col.z, alpha)
+                renderer.scale(Gift.giftSize * 7.2)
+                renderer.multiplyMatrix(q.matrix4x4)
+                renderer.drawTriangles(ChristmasProps3D.cotillonVerts, texture: nil)
+            }
         } else {
             let tex = (styleIndex < Gift.textures.count) ? Gift.textures[styleIndex] : Gift.texture
             renderer.scale(Gift.giftSize)

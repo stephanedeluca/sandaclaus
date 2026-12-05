@@ -422,8 +422,8 @@ final class MetalRenderer {
             float3 L = normalize(uniforms.lightDir.xyz);
             float3 H = normalize(L + V);
 
-            float sh = rayTraceSoftShadow(in.worldPos + N * 0.03, L, shadows);
-            float diff = saturate(dot(Nm, L)) * sh;
+            float sh = 1.0;
+            float diff = saturate(dot(Nm, L));
             float hemi = Nm.z * 0.5 + 0.5;
             float3 ambient = mix(float3(0.42, 0.46, 0.55), float3(0.68, 0.74, 0.84), hemi) * uniforms.ambientTint.rgb * (0.42 + 0.58 * sh);
             float3 diffuse = uniforms.lightColor.rgb * (diff * 0.92);
