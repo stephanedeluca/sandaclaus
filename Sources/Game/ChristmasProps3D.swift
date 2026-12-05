@@ -1003,26 +1003,26 @@ enum ChristmasProps3D {
         var v: [Vertex] = []
         // Profile (r, z) closed at the top (0 -> 0.83) so no gap is ever visible,
         // masking the bottom ~20% of the sphere down to z = -1.32.
-        let profile: [(r: Float, z: Float)] = [
-            (0.00, -0.61),
-            (0.76, -0.60),
-            (0.83, -0.58),
-            (0.85, -0.63),
-            (0.81, -0.68),
-            (0.82, -0.78),
-            (0.87, -0.94),
-            (0.94, -1.12),
-            (1.00, -1.21),
-            (1.04, -1.27),
-            (1.05, -1.32),
-            (0.00, -1.32),
+        let profile: [(r: Float, z: Float, v: Float)] = [
+            (0.00, -0.62, 0.25),
+            (0.76, -0.60, 0.25),
+            (0.83, -0.58, 0.00),
+            (0.85, -0.63, 0.08),
+            (0.81, -0.68, 0.16),
+            (0.82, -0.78, 0.28),
+            (0.87, -0.94, 0.50),
+            (0.94, -1.12, 0.72),
+            (1.00, -1.21, 0.85),
+            (1.04, -1.27, 0.94),
+            (1.05, -1.32, 1.00),
+            (0.00, -1.32, 1.00),
         ]
         let segs = 44
         for i in 0..<(profile.count - 1) {
             let p0 = profile[i]
             let p1 = profile[i + 1]
-            let v0 = Float(i) / Float(profile.count - 2)
-            let v1 = min(1.0, Float(i + 1) / Float(profile.count - 2))
+            let v0 = p0.v
+            let v1 = p1.v
             let dr = p1.r - p0.r
             let dz = p1.z - p0.z
             for j in 0..<segs {

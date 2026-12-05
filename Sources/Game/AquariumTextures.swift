@@ -302,16 +302,16 @@ enum AquariumTextures {
         ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 0.35)
         ctx.fill(CGRect(x: 0, y: 4, width: fw, height: 4))
 
-        // Front souvenir plaque centered at u = 0.5 (faces -Y camera)
-        let plaqueRect = CGRect(x: fw * 0.23, y: fh * 0.26, width: fw * 0.54, height: fh * 0.48)
-        let plaquePath = UIBezierPath(roundedRect: plaqueRect, cornerRadius: 16).cgPath
+        // Front souvenir plaque centered at u = 0.5 (faces -Y camera), compact enough to stay framed
+        let plaqueRect = CGRect(x: fw * 0.31, y: fh * 0.28, width: fw * 0.38, height: fh * 0.44)
+        let plaquePath = UIBezierPath(roundedRect: plaqueRect, cornerRadius: 14).cgPath
         ctx.saveGState()
         ctx.addPath(plaquePath)
         ctx.setFillColor(red: baseCol.0 * 0.45, green: baseCol.1 * 0.45, blue: baseCol.2 * 0.45, alpha: 0.95)
         ctx.fillPath()
         ctx.addPath(plaquePath)
         ctx.setStrokeColor(red: accentCol.0, green: accentCol.1, blue: accentCol.2, alpha: 1)
-        ctx.setLineWidth(5)
+        ctx.setLineWidth(4)
         ctx.strokePath()
         ctx.restoreGState()
 
@@ -323,19 +323,19 @@ enum AquariumTextures {
         let para = NSMutableParagraphStyle()
         para.alignment = .center
         let titleAttrs: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 24, weight: .heavy),
+            .font: UIFont.systemFont(ofSize: 19, weight: .heavy),
             .foregroundColor: UIColor(red: accentCol.0, green: accentCol.1, blue: accentCol.2, alpha: 1),
             .paragraphStyle: para
         ]
         let subAttrs: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 13, weight: .semibold),
+            .font: UIFont.systemFont(ofSize: 11, weight: .semibold),
             .foregroundColor: UIColor(white: 0.96, alpha: 0.92),
             .paragraphStyle: para
         ]
         let titleStr = theme.title.uppercased() as NSString
         let subStr = theme.subtitle as NSString
-        titleStr.draw(in: CGRect(x: plaqueRect.minX + 10, y: plaqueRect.minY + 22, width: plaqueRect.width - 20, height: 34), withAttributes: titleAttrs)
-        subStr.draw(in: CGRect(x: plaqueRect.minX + 12, y: plaqueRect.minY + 62, width: plaqueRect.width - 24, height: 36), withAttributes: subAttrs)
+        titleStr.draw(in: CGRect(x: plaqueRect.minX + 8, y: plaqueRect.minY + 20, width: plaqueRect.width - 16, height: 30), withAttributes: titleAttrs)
+        subStr.draw(in: CGRect(x: plaqueRect.minX + 10, y: plaqueRect.minY + 54, width: plaqueRect.width - 20, height: 34), withAttributes: subAttrs)
         UIGraphicsPopContext()
         ctx.restoreGState()
 

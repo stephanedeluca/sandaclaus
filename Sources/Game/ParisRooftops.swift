@@ -155,26 +155,43 @@ enum ParisRooftops {
         // Ridge at z = -0.72 with steep 0.62 slope so the chimney's entire base (-0.86) sinks cleanly into the roof.
         let xSteps = 18
         let ySteps = 12
-        let xMin: Float = -1.10
-        let xMax: Float =  1.10
-        let yMin: Float = -0.88
+        let xMin: Float = -0.88
+        let xMax: Float =  0.88
+        let yMin: Float = -0.68
         let yMax: Float =  0.52
         let yRidge: Float = 0.0
 
         func roofZ(_ x: Float, _ y: Float) -> Float {
             let wave = 0.022 * sinf(x * 2.5 + 0.4)
             let distY = abs(y - yRidge)
-            return -0.72 + wave - distY * 0.62
+            return -0.72 + wave - distY * 0.56
+        }
+
+        // Hermetic solid under-roof deck (no gaps can ever show through between tiles)
+        for iy in 0..<ySteps {
+            let y0 = yMin + (yMax - yMin) * Float(iy) / Float(ySteps)
+            let y1 = yMin + (yMax - yMin) * Float(iy + 1) / Float(ySteps)
+            for ix in 0..<xSteps {
+                let x0 = xMin + (xMax - xMin) * Float(ix) / Float(xSteps)
+                let x1 = xMin + (xMax - xMin) * Float(ix + 1) / Float(xSteps)
+                let zOff: Float = -0.004
+                appendQuad(&foregroundRoof,
+                    SIMD3(x0, y0, roofZ(x0, y0) + zOff),
+                    SIMD3(x1, y0, roofZ(x1, y0) + zOff),
+                    SIMD3(x1, y1, roofZ(x1, y1) + zOff),
+                    SIMD3(x0, y1, roofZ(x0, y1) + zOff))
+            }
         }
 
         for iy in 0..<ySteps {
             let y0 = yMin + (yMax - yMin) * Float(iy) / Float(ySteps)
             let y1 = yMin + (yMax - yMin) * Float(iy + 1) / Float(ySteps)
-            let stagger: Float = (iy % 2 == 0) ? 0.0 : 0.045
+            let stagger: Float = (iy % 2 == 0) ? 0.0 : 0.040
             for ix in 0..<xSteps {
                 let tileW = (xMax - xMin) / Float(xSteps)
-                let x0 = xMin + tileW * Float(ix) + stagger - 0.02
-                let x1 = x0 + tileW * 0.94
+                let x0 = max(xMin, xMin + tileW * Float(ix) + stagger - 0.02)
+                let x1 = min(xMax, x0 + tileW * 1.02)
+                if x1 <= x0 { continue }
                 let xMid = (x0 + x1) * 0.5
 
                 // Slight tile step/overlap height + arched tile crown

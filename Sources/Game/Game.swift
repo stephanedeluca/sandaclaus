@@ -615,8 +615,11 @@ final class Game: MovingObjectCollision {
             drawDebugAxes(renderer: renderer)
         }
 
-        renderer.popMatrix() // parallax
+        // Miami-style souvenir pedestal drawn in the same 3D space so it seals seamlessly with the interior floor
         renderer.globeClipRadius = 0
+        ChristmasProps3D.drawGlobePedestal(renderer: renderer, theme: SnowGlobeTheme.current)
+
+        renderer.popMatrix() // parallax
 
         // Glass snow-globe shell overlay (spherical environment reflective mapping + Fresnel + curved window + glints)
         if let skybox {
@@ -630,9 +633,6 @@ final class Game: MovingObjectCollision {
             renderer.popMatrix()
             renderer.glassEffect = false
         }
-
-        // Miami-style souvenir pedestal masking the bottom ~20% of the globe with theme plaque
-        ChristmasProps3D.drawGlobePedestal(renderer: renderer, theme: SnowGlobeTheme.current)
 
         // 2D HUD overlay
         renderer.setupView2D()
