@@ -545,25 +545,63 @@ enum ChristmasProps3D {
         return v
     }()
 
+    /// Pear-shaped organic octopus mantle (wide domed crown tapering gently to the collar)
     private static let octopusHeadVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendSphere(&v, center: .zero, radius: 0.088, scaleZ: 1.32, lat: 14, lon: 20)
+        let lat = 16, lon = 22
+        for i in 0..<lat {
+            let a0 = Float(i) / Float(lat) * Float.pi
+            let a1 = Float(i + 1) / Float(lat) * Float.pi
+            for j in 0..<lon {
+                let b0 = Float(j) / Float(lon) * Float.pi * 2
+                let b1 = Float(j + 1) / Float(lon) * Float.pi * 2
+                func octoPt(_ a: Float, _ b: Float) -> (SIMD3<Float>, SIMD3<Float>) {
+                    let ca = cosf(a) // +1 top of mantle, -1 collar base
+                    let sa = sinf(a)
+                    let cb = cosf(b), sb = sinf(b)
+                    // Pear bulge: fuller in upper-middle (ca ~ 0.3), narrower at collar (ca < -0.4)
+                    let bulge = 0.72 + 0.34 * sinf((ca + 1.0) * 0.5 * Float.pi * 0.85) + 0.14 * ca
+                    let rx: Float = 0.082 * bulge
+                    let ry: Float = 0.074 * bulge
+                    let z = ca * 0.115
+                    // Slight natural backward lean of the mantle dome
+                    let leanX = max(0, ca) * 0.028
+                    let pos = SIMD3<Float>(sa * cb * rx + leanX, sa * sb * ry, z)
+                    let n = SIMD3<Float>(sa * cb / rx, sa * sb / ry, ca / 0.115).normalizedSafe()
+                    return (pos, n)
+                }
+                let (p00, n00) = octoPt(a0, b0); let (p10, n10) = octoPt(a1, b0)
+                let (p11, n11) = octoPt(a1, b1); let (p01, n01) = octoPt(a0, b1)
+                let uv00 = SIMD2<Float>(Float(j) / Float(lon), Float(i) / Float(lat))
+                let uv10 = SIMD2<Float>(Float(j) / Float(lon), Float(i + 1) / Float(lat))
+                let uv11 = SIMD2<Float>(Float(j + 1) / Float(lon), Float(i + 1) / Float(lat))
+                let uv01 = SIMD2<Float>(Float(j + 1) / Float(lon), Float(i) / Float(lat))
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p10, normal: n10, texCoord: uv10))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p01, normal: n01, texCoord: uv01))
+            }
+        }
         return v
     }()
 
-    /// Curved S-shaped organic octopus tentacle
+    /// Graceful curling octopus tentacle with spiral tip
     private static let octopusTentacleVerts: [Vertex] = {
         var v: [Vertex] = []
         appendCurvedTube(&v,
             points: [
                 SIMD3(0.00, 0.00, 0.00),
-                SIMD3(0.02, 0.01, 0.06),
-                SIMD3(0.05, -0.01, 0.12),
-                SIMD3(0.09, 0.01, 0.18),
-                SIMD3(0.14, 0.03, 0.22)
+                SIMD3(0.02, 0.00, 0.055),
+                SIMD3(0.055, 0.008, 0.115),
+                SIMD3(0.10, -0.006, 0.175),
+                SIMD3(0.15, 0.008, 0.225),
+                SIMD3(0.195, 0.024, 0.245),
+                SIMD3(0.215, 0.036, 0.232),
             ],
-            radii: [0.028, 0.022, 0.016, 0.010, 0.004],
-            segments: 9)
+            radii: [0.030, 0.024, 0.018, 0.013, 0.009, 0.006, 0.003],
+            segments: 10)
         return v
     }()
 
@@ -937,61 +975,96 @@ enum ChristmasProps3D {
     }
 
     private static func drawWallOctopus(renderer: MetalRenderer, time: Float) {
-        // Clings to the inner right-front glass wall (r = 0.87), clearly visible
-        let az = 0.58 + sinf(time * 0.35) * 0.08
-        let el = 0.14 + cosf(time * 0.28) * 0.06
-        let r: Float = 0.87
+        // Clings clearly in view on the inner right-front glass wall
+        let az = 0.42 + sinf(time * 0.32) * 0.06
+        let el = 0.26 + cosf(time * 0.25) * 0.05
+        let r: Float = 0.85
         let wx = r * cosf(el) * cosf(az)
         let wy = -r * cosf(el) * sinf(az)
         let wz = r * sinf(el)
 
         let azDeg = -az * 180.0 / Float.pi
         let elDeg = el * 180.0 / Float.pi
-        let pulse = 1.0 + sinf(time * 2.4) * 0.06
+        let pulse = 1.0 + sinf(time * 2.4) * 0.05
 
         renderer.pushMatrix()
         renderer.translate(wx, wy, wz)
         renderer.rotate(degrees: azDeg, axis: .axisZ)
         renderer.rotate(degrees: 90.0 - elDeg, axis: .axisY)
+        renderer.scale(1.12)
 
-        // Bulbous mantle bulging inward from the glass wall
+        // Organic pear-shaped mantle + brow ridges + expressive octopus eyes
         renderer.pushMatrix()
-        renderer.translate(0, 0, -0.05)
+        renderer.translate(-0.02, 0, -0.08)
+        renderer.rotate(degrees: -24, axis: .axisY)
         renderer.scale(pulse, pulse, 1.0 / pulse)
         renderer.setColor(1, 1, 1, 1)
         renderer.drawTriangles(octopusHeadVerts, texture: AquariumTextures.octopus, repeatWrap: true)
 
-        // Two expressive eyes
+        // Two prominent brow ridges + large expressive eyes (cream sclera, amber iris, horizontal octopus pupil, white glint)
+        renderer.specularStrength = 1.35
+        renderer.shininess = 90.0
         for side: Float in [-1, 1] {
+            // Brow ridge
             renderer.pushMatrix()
-            renderer.translate(-0.045, side * 0.042, 0.02)
-            renderer.scale(0.24)
-            renderer.setColor(0.98, 0.96, 0.90, 1)
+            renderer.translate(-0.052, side * 0.044, -0.028)
+            renderer.scale(0.24, 0.22, 0.16)
+            renderer.setColor(0.95, 0.42, 0.34, 1)
+            renderer.drawTriangles(sphereUnitVerts, texture: AquariumTextures.octopus, repeatWrap: true)
+            renderer.popMatrix()
+
+            // Eyeball
+            renderer.pushMatrix()
+            renderer.translate(-0.062, side * 0.045, -0.044)
+            renderer.scale(0.26)
+            renderer.setColor(0.99, 0.97, 0.90, 1)
             renderer.drawTriangles(sphereUnitVerts, texture: nil)
-            renderer.translate(-0.025, 0, 0)
-            renderer.scale(0.55)
-            renderer.setColor(0.08, 0.08, 0.12, 1)
+
+            // Golden-amber iris
+            renderer.translate(-0.055, side * 0.015, 0)
+            renderer.scale(0.68)
+            renderer.setColor(0.94, 0.68, 0.16, 1)
+            renderer.drawTriangles(sphereUnitVerts, texture: nil)
+
+            // Signature horizontal octopus slit pupil
+            renderer.translate(-0.05, 0, 0)
+            renderer.scale(0.55, 0.85, 0.36)
+            renderer.setColor(0.04, 0.04, 0.06, 1)
+            renderer.drawTriangles(sphereUnitVerts, texture: nil)
+            renderer.popMatrix()
+
+            // Crisp eye catchlight glint
+            renderer.pushMatrix()
+            renderer.translate(-0.095, side * 0.052, -0.036)
+            renderer.scale(0.065)
+            renderer.setColor(1, 1, 1, 1)
             renderer.drawTriangles(sphereUnitVerts, texture: nil)
             renderer.popMatrix()
         }
         renderer.popMatrix()
 
-        // 8 curved tentacles splayed flush against the inner glass wall, with suction cups
+        // 8 graceful curling tentacles splayed flush against the inner glass wall, with 5 suction cups each
+        renderer.specularStrength = 0.45
+        renderer.shininess = 28.0
         for tIdx in 0..<8 {
             let tAng = Float(tIdx) / 8.0 * 360.0
-            let wiggle = sinf(time * 3.0 + Float(tIdx) * 0.9) * 10.0
+            let wiggle = sinf(time * 2.8 + Float(tIdx) * 0.95) * 11.0
+            let curlScale: Float = (tIdx % 2 == 0) ? 1.05 : 0.92
             renderer.pushMatrix()
             renderer.rotate(degrees: tAng + wiggle, axis: .axisZ)
-            renderer.rotate(degrees: 82.0, axis: .axisY)
+            renderer.rotate(degrees: 80.0, axis: .axisY)
+            renderer.scale(curlScale)
             renderer.setColor(1, 1, 1, 1)
             renderer.drawTriangles(octopusTentacleVerts, texture: AquariumTextures.octopus, repeatWrap: true)
-            for cupIdx in 1...3 {
-                let cz = Float(cupIdx) * 0.055
-                let cx = Float(cupIdx) * 0.025
+            for cupIdx in 1...5 {
+                let u = Float(cupIdx) / 6.0
+                let cz = u * 0.21
+                let cx = u * u * 0.15
+                let cupScale = 0.095 * (1.0 - u * 0.55)
                 renderer.pushMatrix()
                 renderer.translate(cx, 0, cz)
-                renderer.scale(0.08)
-                renderer.setColor(0.98, 0.80, 0.84, 1)
+                renderer.scale(cupScale)
+                renderer.setColor(1.0, 0.84, 0.86, 1)
                 renderer.drawTriangles(sphereUnitVerts, texture: nil)
                 renderer.popMatrix()
             }
