@@ -20,6 +20,7 @@ enum AquariumTextures {
     static var coral: GameTexture?
     static var rock: GameTexture?
     static var octopus: GameTexture?
+    static var aurora: GameTexture?
     static var fishSkins: [GameTexture] = []
     private static var pedestalTextures: [SnowGlobeTheme: GameTexture] = [:]
 
@@ -40,6 +41,7 @@ enum AquariumTextures {
         coral   = makeCoralTexture(device: device)
         rock    = makeRockTexture(device: device)
         octopus = makeOctopusTexture(device: device)
+        aurora  = makeAuroraTexture(device: device)
         fishSkins = [
             makeFishTexture(device: device, style: .clown),
             makeFishTexture(device: device, style: .blueTang),
@@ -264,6 +266,30 @@ enum AquariumTextures {
                 for col in -1...Int(f / step) {
                     let x = CGFloat(col) * step + off
                     ctx.strokeEllipse(in: CGRect(x: x, y: y, width: step, height: step))
+                }
+            }
+        }
+    }
+
+    // Vertical shimmering aurora curtain texture (fades smoothly to 0 at top & bottom)
+    private static func makeAuroraTexture(device: MTLDevice) -> GameTexture? {
+        makeTexture(size: 256, device: device) { ctx, s in
+            let f = CGFloat(s)
+            ctx.clear(CGRect(x: 0, y: 0, width: f, height: f))
+            for x in 0..<s {
+                let fx = Double(x) / Double(s)
+                let streak = 0.55 + 0.45 * sin(fx * 38.0) * cos(fx * 17.0 + 1.1)
+                for y in stride(from: 0, to: s, by: 2) {
+                    let fy = Double(y) / Double(s) // 0 = top, 1 = bottom
+                    let vertFade = pow(sin(fy * Double.pi), 1.6)
+                    let baseBright = sin(fy * Double.pi * 0.5) // brighter near bottom edge of curtain
+                    let alpha = max(0.0, min(1.0, vertFade * (0.45 + 0.55 * streak) * (0.55 + 0.45 * baseBright)))
+                    // Green-teal at bottom shifting toward violet-cyan at top
+                    let r = 0.25 + (1.0 - fy) * 0.45
+                    let g = 0.96 - (1.0 - fy) * 0.35
+                    let b = 0.62 + (1.0 - fy) * 0.38
+                    ctx.setFillColor(red: r, green: g, blue: b, alpha: alpha)
+                    ctx.fill(CGRect(x: CGFloat(x), y: CGFloat(y), width: 1, height: 2))
                 }
             }
         }

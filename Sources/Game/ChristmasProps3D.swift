@@ -1220,24 +1220,32 @@ enum ChristmasProps3D {
 
     private static let auroraRibbonVerts: [Vertex] = {
         var v: [Vertex] = []
-        let segs = 22
+        let segs = 24
         let n = SIMD3<Float>(0, -1, 0)
         for i in 0..<segs {
             let t0 = Float(i) / Float(segs)
             let t1 = Float(i + 1) / Float(segs)
-            let x0 = (t0 - 0.5) * 1.15
-            let x1 = (t1 - 0.5) * 1.15
-            let y0 = 0.25 + sinf(t0 * Float.pi * 2.2) * 0.14
-            let y1 = 0.25 + sinf(t1 * Float.pi * 2.2) * 0.14
-            let p0 = SIMD3<Float>(x0, y0, 0.34)
-            let p1 = SIMD3<Float>(x1, y1, 0.34)
-            let p2 = SIMD3<Float>(x1, y1, 0.64)
-            let p3 = SIMD3<Float>(x0, y0, 0.64)
+            let x0 = (t0 - 0.5) * 0.96
+            let x1 = (t1 - 0.5) * 0.96
+            let y0 = 0.22 + sinf(t0 * Float.pi * 2.4) * 0.14
+            let y1 = 0.22 + sinf(t1 * Float.pi * 2.4) * 0.14
+            let p0 = SIMD3<Float>(x0, y0, 0.08)
+            let p1 = SIMD3<Float>(x1, y1, 0.08)
+            let p2 = SIMD3<Float>(x1, y1, 0.44)
+            let p3 = SIMD3<Float>(x0, y0, 0.44)
             v += [
-                Vertex(position: p0, normal: n, texCoord: .zero), Vertex(position: p1, normal: n, texCoord: .zero), Vertex(position: p2, normal: n, texCoord: .zero),
-                Vertex(position: p0, normal: n, texCoord: .zero), Vertex(position: p2, normal: n, texCoord: .zero), Vertex(position: p3, normal: n, texCoord: .zero),
-                Vertex(position: p0, normal: -n, texCoord: .zero), Vertex(position: p2, normal: -n, texCoord: .zero), Vertex(position: p1, normal: -n, texCoord: .zero),
-                Vertex(position: p0, normal: -n, texCoord: .zero), Vertex(position: p3, normal: -n, texCoord: .zero), Vertex(position: p2, normal: -n, texCoord: .zero),
+                Vertex(position: p0, normal: n, texCoord: SIMD2(t0, 1)),
+                Vertex(position: p1, normal: n, texCoord: SIMD2(t1, 1)),
+                Vertex(position: p2, normal: n, texCoord: SIMD2(t1, 0)),
+                Vertex(position: p0, normal: n, texCoord: SIMD2(t0, 1)),
+                Vertex(position: p2, normal: n, texCoord: SIMD2(t1, 0)),
+                Vertex(position: p3, normal: n, texCoord: SIMD2(t0, 0)),
+                Vertex(position: p0, normal: -n, texCoord: SIMD2(t0, 1)),
+                Vertex(position: p2, normal: -n, texCoord: SIMD2(t1, 0)),
+                Vertex(position: p1, normal: -n, texCoord: SIMD2(t1, 1)),
+                Vertex(position: p0, normal: -n, texCoord: SIMD2(t0, 1)),
+                Vertex(position: p3, normal: -n, texCoord: SIMD2(t0, 0)),
+                Vertex(position: p2, normal: -n, texCoord: SIMD2(t1, 0)),
             ]
         }
         return v
@@ -1284,8 +1292,8 @@ enum ChristmasProps3D {
             renderer.translate(px, py, winterFloorZ(y: py) - 0.02)
             renderer.setColor(0.62, 0.80, 0.96, 1)
             renderer.drawTriangles(mtn, texture: AquariumTextures.rock, repeatWrap: true)
-            renderer.translate(0, 0, h * 0.48)
-            renderer.scale(0.54)
+            renderer.translate(0, 0, h * 0.475)
+            renderer.scale(0.56, 0.56, 0.535) // slightly wider radially so snow cap never Z-fights mountain cone
             renderer.setColor(0.95, 0.98, 1.0, 1)
             renderer.drawTriangles(mtn, texture: nil)
             renderer.popMatrix()
@@ -1321,20 +1329,22 @@ enum ChristmasProps3D {
             drawPineTree(renderer: renderer, at: SIMD3<Float>(tx, ty, winterFloorZ(y: ty)), scale: ts)
         }
 
-        // Multi-layered dancing 3D aurora borealis ribbons across the upper hemisphere
+        // Multi-layered dancing 3D aurora borealis curtains with streaked gradient texture (depthTest off so layers blend)
         renderer.lightingEnabled = false
+        renderer.setDepthTest(false)
         for (layer, (r, g, b, a, dz, speed)) in [
-            (Float(0.18), Float(0.98), Float(0.68), Float(0.36), Float(0.00), Float(0.9)),
-            (Float(0.28), Float(0.84), Float(1.00), Float(0.28), Float(0.08), Float(1.2)),
-            (Float(0.58), Float(0.34), Float(0.98), Float(0.20), Float(0.15), Float(0.7)),
+            (Float(0.65), Float(1.00), Float(0.85), Float(0.85), Float(0.00), Float(0.9)),
+            (Float(0.55), Float(0.95), Float(1.00), Float(0.70), Float(0.07), Float(1.2)),
+            (Float(0.85), Float(0.65), Float(1.00), Float(0.55), Float(0.13), Float(0.7)),
         ].enumerated() {
             renderer.pushMatrix()
-            renderer.translate(0, Float(layer) * 0.05, dz + sinf(time * speed) * 0.035)
-            renderer.rotate(degrees: sinf(time * 0.6 + Float(layer)) * 9.0, axis: .axisZ)
+            renderer.translate(0, Float(layer) * 0.06, dz + sinf(time * speed) * 0.03)
+            renderer.rotate(degrees: sinf(time * 0.65 + Float(layer)) * 10.0, axis: .axisZ)
             renderer.setColor(r, g, b, a)
-            renderer.drawTriangles(auroraRibbonVerts, texture: nil)
+            renderer.drawTriangles(auroraRibbonVerts, texture: AquariumTextures.aurora)
             renderer.popMatrix()
         }
+        renderer.setDepthTest(true)
         renderer.setColor(1, 1, 1, 1)
     }
 
@@ -1420,8 +1430,8 @@ enum ChristmasProps3D {
             renderer.translate(px, py, winterFloorZ(y: py) - 0.02)
             renderer.setColor(0.68, 0.52, 0.68, 1)
             renderer.drawTriangles(mtn, texture: AquariumTextures.rock, repeatWrap: true)
-            renderer.translate(0, 0, h * 0.46)
-            renderer.scale(0.56)
+            renderer.translate(0, 0, h * 0.455)
+            renderer.scale(0.58, 0.58, 0.55) // wider radially to avoid Z-fighting
             renderer.setColor(1.0, 0.82, 0.86, 1) // Alpenglow pink snow cap!
             renderer.drawTriangles(mtn, texture: nil)
             renderer.popMatrix()
