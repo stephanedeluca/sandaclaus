@@ -229,13 +229,26 @@ enum ParisRooftops {
                 }
             }
         }
-        // Solid base slab under the tiled roof down to bottom of sphere
+        // Solid front, back, left & right gables under the tiled roof down to bottom of sphere
         for ix in 0..<10 {
             let x0 = xMin + (xMax - xMin) * Float(ix) / 10.0
             let x1 = xMin + (xMax - xMin) * Float(ix + 1) / 10.0
             appendQuad(&foregroundRoof,
                 SIMD3(x0, yMin, -1.20), SIMD3(x1, yMin, -1.20),
                 SIMD3(x1, yMin, roofZ(x1, yMin)), SIMD3(x0, yMin, roofZ(x0, yMin)))
+            appendQuad(&foregroundRoof,
+                SIMD3(x1, yMax, -1.20), SIMD3(x0, yMax, -1.20),
+                SIMD3(x0, yMax, roofZ(x0, yMax)), SIMD3(x1, yMax, roofZ(x1, yMax)))
+        }
+        for iy in 0..<8 {
+            let y0 = yMin + (yMax - yMin) * Float(iy) / 8.0
+            let y1 = yMin + (yMax - yMin) * Float(iy + 1) / 8.0
+            appendQuad(&foregroundRoof,
+                SIMD3(xMin, y1, -1.20), SIMD3(xMin, y0, -1.20),
+                SIMD3(xMin, y0, roofZ(xMin, y0)), SIMD3(xMin, y1, roofZ(xMin, y1)))
+            appendQuad(&foregroundRoof,
+                SIMD3(xMax, y0, -1.20), SIMD3(xMax, y1, -1.20),
+                SIMD3(xMax, y1, roofZ(xMax, y1)), SIMD3(xMax, y0, roofZ(xMax, y0)))
         }
 
         // Smaller crooked background Wonderland Paris houses (scale ~0.45x of foreground chimney)
