@@ -832,18 +832,18 @@ final class Puppet {
         tubeUV(renderer, [SIMD2(0.58, 0.55), SIMD2(0.50, 0.30), SIMD2(0.62, 0.12)], width: 0.07, dark)
     }
 
-    /// Diving mask over the eyes (drawing: eyes ≈ (0.67, 0.53)), head strap and snorkel
+    /// Diving mask over the eyes (drawing: eyes ≈ (0.67, 0.52)), head strap toward back of head (u ≈ 0.88), and snorkel rising along the temple/ear
     static func drawDiverMask(renderer: MetalRenderer, alpha: Float) {
         let strap = SIMD4<Float>(0.08, 0.10, 0.16, alpha)
-        // Strap around the back of the head (bald dome toward upper-left)
-        tubeUV(renderer, [SIMD2(0.60, 0.42), SIMD2(0.42, 0.28), SIMD2(0.20, 0.30), SIMD2(0.08, 0.42)], width: 0.06, strap)
+        // Strap around the back of the head toward the ear / cap (u ≈ 0.76..0.90, v ≈ 0.75..0.88)
+        tubeUV(renderer, [SIMD2(0.69, 0.56), SIMD2(0.76, 0.72), SIMD2(0.84, 0.84), SIMD2(0.92, 0.86)], width: 0.055, strap)
         // Mask frame + glass lens
         fillPolygonUV(renderer, ellipseUV(SIMD2(0.67, 0.52), 0.17, 0.15), strap)
         fillPolygonUV(renderer, ellipseUV(SIMD2(0.67, 0.52), 0.135, 0.115), SIMD4(0.45, 0.88, 1.00, alpha * 0.55))
         fillPolygonUV(renderer, [SIMD2(0.60, 0.44), SIMD2(0.66, 0.43), SIMD2(0.62, 0.52), SIMD2(0.58, 0.52)], SIMD4(1, 1, 1, alpha * 0.7))
-        // Snorkel: mouthpiece at the mouth, tube up along the side of the head
-        tubeUV(renderer, [SIMD2(0.62, 0.80), SIMD2(0.46, 0.86), SIMD2(0.22, 0.74), SIMD2(0.04, 0.48), SIMD2(-0.04, 0.20)], width: 0.075, SIMD4(1.00, 0.52, 0.10, alpha))
-        fillPolygonUV(renderer, ellipseUV(SIMD2(-0.04, 0.18), 0.05, 0.05), SIMD4(0.10, 0.80, 0.95, alpha))
+        // Snorkel: mouthpiece at mouth (0.48, 0.44), curving along the cheek/ear (0.72, 0.76) up past the cap (0.96, 0.72)
+        tubeUV(renderer, [SIMD2(0.48, 0.44), SIMD2(0.54, 0.58), SIMD2(0.66, 0.72), SIMD2(0.82, 0.76), SIMD2(0.98, 0.70)], width: 0.068, SIMD4(1.00, 0.52, 0.10, alpha))
+        fillPolygonUV(renderer, ellipseUV(SIMD2(1.00, 0.69), 0.045, 0.045), SIMD4(0.10, 0.80, 0.95, alpha))
     }
 }
 
