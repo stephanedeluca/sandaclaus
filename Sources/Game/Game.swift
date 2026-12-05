@@ -63,7 +63,7 @@ struct GameScreenState {
     var numberOfParcels: UInt = 0
     var scoreBroken: UInt = 0
     var timeLeft: Float = GameConstants.roundDuration
-    var rounds: UInt = 0
+    var rounds: UInt = 1
 
     var overallBestScore: UInt = 0
     var overallElapsed: Float = 0
@@ -289,7 +289,7 @@ final class Game: MovingObjectCollision {
 
     func restartForNewGlobe() {
         screen.score = 0
-        screen.rounds = 0
+        screen.rounds = 1
         screen.scoreBroken = 0
         screen.timeLeft = GameConstants.roundDuration
         screen.vortex = 0

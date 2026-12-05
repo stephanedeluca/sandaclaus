@@ -255,7 +255,7 @@ final class Bulb: MovingObject {
                     )
                     Characters.drawText(msg, renderer: renderer)
                 } else {
-                    let roundNum = game.screen.rounds > 0 ? game.screen.rounds - 1 : 0
+                    let roundNum = game.screen.rounds > 1 ? game.screen.rounds - 1 : 1
                     let msg = String(
                         format: NSLocalizedString("score_round", comment: ""),
                         Int(roundNum),
