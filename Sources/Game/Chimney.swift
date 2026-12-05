@@ -145,27 +145,27 @@ final class Chimney: MovingObject {
         renderer.popMatrix()
     }
 
-    /// Plain receptacle body (outside + rim + inside) in flat colors
-    private func drawReceptacle(renderer: MetalRenderer, outside: SIMD4<Float>, rim: SIMD4<Float>, inside: SIMD4<Float>) {
+    /// Plain receptacle body (outside + rim + inside) in flat colors or textured
+    private func drawReceptacle(renderer: MetalRenderer, outside: SIMD4<Float>, rim: SIMD4<Float>, inside: SIMD4<Float>, bodyTex: GameTexture? = nil, rimTex: GameTexture? = nil) {
         renderer.setColor(outside.x, outside.y, outside.z, outside.w)
-        renderer.drawTriangles(Chimney.outsideTriangles, texture: nil)
+        renderer.drawTriangles(Chimney.outsideTriangles, texture: bodyTex, repeatWrap: true)
         renderer.setColor(rim.x, rim.y, rim.z, rim.w)
-        renderer.drawTriangles(Chimney.topTriangles, texture: nil)
+        renderer.drawTriangles(Chimney.topTriangles, texture: rimTex ?? bodyTex, repeatWrap: true)
         renderer.pushMatrix()
         renderer.scale(Chimney.holeScale, Chimney.holeScale, 1.0)
         renderer.setColor(inside.x, inside.y, inside.z, inside.w)
-        renderer.drawTriangles(Chimney.insideTriangles, texture: nil)
+        renderer.drawTriangles(Chimney.insideTriangles, texture: bodyTex, repeatWrap: true)
         renderer.popMatrix()
     }
 
     /// Horizontal band hugging the tapered body at relative height h (0 = bottom, 1 = rim)
-    private func drawBand(renderer: MetalRenderer, at h: Float, thickness: Float, color: SIMD4<Float>) {
+    private func drawBand(renderer: MetalRenderer, at h: Float, thickness: Float, color: SIMD4<Float>, texture: GameTexture? = nil) {
         let w = (1.0 + (Chimney.topScale - 1.0) * h) * 1.035
         renderer.pushMatrix()
         renderer.translate(0, 0, h - thickness * 0.5)
         renderer.scale(w, w, thickness)
         renderer.setColor(color.x, color.y, color.z, color.w)
-        renderer.drawTriangles(Chimney.outsideTriangles, texture: nil)
+        renderer.drawTriangles(Chimney.outsideTriangles, texture: texture, repeatWrap: true)
         renderer.popMatrix()
     }
 
@@ -204,41 +204,46 @@ final class Chimney: MovingObject {
 
     /// Sunken pirate treasure chest: weathered wood, gold bands, open lid, glittering coins
     private func drawTreasureChest(renderer: MetalRenderer) {
-        let gold = SIMD4<Float>(1.0, 0.80, 0.22, 1)
+        AquariumTextures.ensureLoaded(device: renderer.device)
+        renderer.pushMatrix()
+        renderer.scale(0.95, 0.80, 0.58)
+        let white = SIMD4<Float>(1, 1, 1, 1)
         drawReceptacle(
             renderer: renderer,
-            outside: SIMD4(0.46, 0.28, 0.14, 1),
-            rim: SIMD4(0.85, 0.66, 0.20, 1),
-            inside: SIMD4(0.22, 0.12, 0.06, 1)
+            outside: SIMD4(0.95, 0.90, 0.85, 1),
+            rim: white,
+            inside: SIMD4(0.45, 0.38, 0.32, 1),
+            bodyTex: AquariumTextures.wood,
+            rimTex: AquariumTextures.gold
         )
-        drawBand(renderer: renderer, at: 0.12, thickness: 0.07, color: gold)
-        drawBand(renderer: renderer, at: 0.55, thickness: 0.07, color: gold)
-        drawBand(renderer: renderer, at: 0.93, thickness: 0.07, color: gold)
+        drawBand(renderer: renderer, at: 0.14, thickness: 0.08, color: white, texture: AquariumTextures.gold)
+        drawBand(renderer: renderer, at: 0.90, thickness: 0.10, color: white, texture: AquariumTextures.gold)
 
-        renderer.setColor(0.40, 0.24, 0.12, 1)
-        renderer.drawTriangles(Chimney.chestLidVerts, texture: nil)
-        renderer.setColor(gold.x, gold.y, gold.z, 1)
-        renderer.drawTriangles(Chimney.chestLidBandVerts, texture: nil)
+        renderer.setColor(0.92, 0.86, 0.80, 1)
+        renderer.drawTriangles(Chimney.chestLidVerts, texture: AquariumTextures.wood, repeatWrap: true)
+        renderer.setColor(1, 1, 1, 1)
+        renderer.drawTriangles(Chimney.chestLidBandVerts, texture: AquariumTextures.gold, repeatWrap: true)
 
         // Heap of glittering gold coins & a few gems peeking above the rim
         let t = Game.shared.screen.overallElapsed
-        let coins: [(SIMD3<Float>, SIMD3<Float>)] = [
-            (SIMD3(-0.25, -0.20, 0.97), SIMD3(1.00, 0.84, 0.24)),
-            (SIMD3( 0.18, -0.10, 1.00), SIMD3(1.00, 0.78, 0.18)),
-            (SIMD3( 0.00,  0.18, 0.98), SIMD3(1.00, 0.88, 0.30)),
-            (SIMD3(-0.10,  0.02, 1.04), SIMD3(1.00, 0.82, 0.22)),
-            (SIMD3( 0.28,  0.24, 0.96), SIMD3(0.95, 0.18, 0.30)), // ruby
-            (SIMD3(-0.30,  0.26, 0.95), SIMD3(0.20, 0.82, 0.48)), // emerald
+        let coins: [(SIMD3<Float>, SIMD3<Float>, Bool)] = [
+            (SIMD3(-0.25, -0.20, 0.97), SIMD3(1.00, 1.00, 1.00), false),
+            (SIMD3( 0.18, -0.10, 1.00), SIMD3(1.00, 0.96, 0.88), false),
+            (SIMD3( 0.00,  0.18, 0.98), SIMD3(1.00, 1.00, 1.00), false),
+            (SIMD3(-0.10,  0.02, 1.04), SIMD3(1.00, 0.98, 0.90), false),
+            (SIMD3( 0.28,  0.24, 0.96), SIMD3(0.95, 0.18, 0.30), true),  // ruby
+            (SIMD3(-0.30,  0.26, 0.95), SIMD3(0.20, 0.82, 0.48), true),  // emerald
         ]
-        for (i, (pos, col)) in coins.enumerated() {
-            let glint = 0.85 + 0.15 * sinf(t * 4.0 + Float(i) * 1.7)
+        for (i, (pos, col, isGem)) in coins.enumerated() {
+            let glint = 0.88 + 0.12 * sinf(t * 4.0 + Float(i) * 1.7)
             renderer.pushMatrix()
             renderer.translate(pos.x, pos.y, pos.z)
-            renderer.scale(1.6, 1.6, 0.9)
+            renderer.scale(isGem ? 4.8 : 1.7)
             renderer.setColor(min(1, col.x * glint), min(1, col.y * glint), min(1, col.z * glint), 1)
-            renderer.drawTriangles(ChristmasProps3D.coinVerts, texture: nil)
+            renderer.drawTriangles(isGem ? ChristmasProps3D.gemVerts : ChristmasProps3D.coinVerts, texture: isGem ? nil : AquariumTextures.gold, repeatWrap: true)
             renderer.popMatrix()
         }
+        renderer.popMatrix()
     }
 
     /// Arctic ice well: translucent blue ice blocks with a snow-capped rim

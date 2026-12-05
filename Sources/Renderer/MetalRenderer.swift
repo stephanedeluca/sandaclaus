@@ -36,7 +36,7 @@ private struct ShaderUniforms {
     var globeCenter: SIMD4<Float> = .zero
     var globeClipRadius: Float = 0
     var globeRefract: Int32 = 0
-    var padA: Int32 = 0
+    var causticsTime: Float = 0
     var padB: Int32 = 0
     var viewportSize: SIMD4<Float> = .zero
 }
@@ -93,6 +93,7 @@ final class MetalRenderer {
     var shadowCatcher: Bool = false
     var celestialMode: Int32 = 0
     var moonPhase: Float = 0.5
+    var causticsTime: Float = 0
     var globeClipRadius: Float = 0
     var globeRefract: Bool = false
     private var drawablePixelSize: SIMD2<Float> = SIMD2<Float>(1, 1)
@@ -160,7 +161,7 @@ final class MetalRenderer {
         float4 globeCenter;
         float globeClipRadius;
         int globeRefract;
-        int padA;
+        float causticsTime;
         int padB;
         float4 viewportSize;
     };
@@ -450,7 +451,18 @@ final class MetalRenderer {
                 envGloss = envCol * foilTint * fresnel + float3(1.0, 0.98, 0.94) * (broadSpec + broadStudio) + emission;
             }
 
-            float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec + envGloss;
+            float3 caustics = float3(0.0);
+            if (uniforms.causticsTime > 0.0) {
+                float3 wp = (uniforms.invViewMatrix * float4(in.worldPos, 1.0)).xyz;
+                float t = uniforms.causticsTime * 1.45;
+                float c1 = sin(wp.x * 16.0 + t + sin(wp.y * 12.0 - t * 0.7));
+                float c2 = sin(wp.y * 15.0 - t * 1.1 + cos(wp.x * 13.0 + t * 0.8));
+                float web = pow(saturate(1.0 - abs(c1 + c2) * 0.65), 4.0);
+                float upward = saturate(Nm.z * 0.5 + 0.5);
+                caustics = float3(0.45, 0.90, 0.98) * (web * 0.55 * upward * sh);
+            }
+
+            float3 lit = baseColor.rgb * (ambient + diffuse) + uniforms.lightColor.rgb * (spec + rim) + float3(1.0, 0.98, 0.92) * studioSpec + envGloss + caustics;
             return float4(lit, baseColor.a);
         }
 
@@ -731,6 +743,7 @@ final class MetalRenderer {
             globeCenter: viewGlobeCenter,
             globeClipRadius: globeClipRadius,
             globeRefract: globeRefract ? 1 : 0,
+            causticsTime: causticsTime,
             viewportSize: SIMD4<Float>(drawablePixelSize.x, drawablePixelSize.y, currentAspect, texAspect)
         )
 

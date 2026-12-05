@@ -127,7 +127,7 @@ enum SnowGlobeTheme: String, CaseIterable, Sendable {
     var ambientTintMultiplier: SIMD3<Float> {
         switch self {
         case .parisChristmas:   return SIMD3<Float>(1.00, 1.00, 1.00)
-        case .tropicalAquarium: return SIMD3<Float>(0.48, 0.98, 1.08)
+        case .tropicalAquarium: return SIMD3<Float>(0.88, 0.98, 1.04)
         case .auroraArctic:     return SIMD3<Float>(0.72, 1.08, 1.05)
         case .goldenNewYear:    return SIMD3<Float>(1.12, 0.96, 0.74)
         case .alpineSunset:     return SIMD3<Float>(1.10, 0.82, 0.90)
@@ -137,7 +137,7 @@ enum SnowGlobeTheme: String, CaseIterable, Sendable {
     var lightTintMultiplier: SIMD3<Float> {
         switch self {
         case .parisChristmas:   return SIMD3<Float>(1.00, 1.00, 1.00)
-        case .tropicalAquarium: return SIMD3<Float>(0.66, 1.00, 1.06)
+        case .tropicalAquarium: return SIMD3<Float>(0.96, 1.00, 1.04)
         case .auroraArctic:     return SIMD3<Float>(0.75, 1.10, 1.02)
         case .goldenNewYear:    return SIMD3<Float>(1.15, 0.96, 0.68)
         case .alpineSunset:     return SIMD3<Float>(1.12, 0.78, 0.84)

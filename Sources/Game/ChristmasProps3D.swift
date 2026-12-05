@@ -218,13 +218,17 @@ enum ChristmasProps3D {
                 let (p10, n10) = pt(a1, b0)
                 let (p11, n11) = pt(a1, b1)
                 let (p01, n01) = pt(a0, b1)
+                let uv00 = SIMD2<Float>(Float(j) / Float(lon), Float(i) / Float(lat))
+                let uv10 = SIMD2<Float>(Float(j) / Float(lon), Float(i + 1) / Float(lat))
+                let uv11 = SIMD2<Float>(Float(j + 1) / Float(lon), Float(i + 1) / Float(lat))
+                let uv01 = SIMD2<Float>(Float(j + 1) / Float(lon), Float(i) / Float(lat))
 
-                out.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                out.append(Vertex(position: p10, normal: n10, texCoord: .zero))
-                out.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                out.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                out.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                out.append(Vertex(position: p01, normal: n01, texCoord: .zero))
+                out.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                out.append(Vertex(position: p10, normal: n10, texCoord: uv10))
+                out.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                out.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                out.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                out.append(Vertex(position: p01, normal: n01, texCoord: uv01))
             }
         }
     }
@@ -288,12 +292,12 @@ enum ChristmasProps3D {
     ) {
         func quad(_ p0: SIMD3<Float>, _ p1: SIMD3<Float>, _ p2: SIMD3<Float>, _ p3: SIMD3<Float>) {
             let n = simd_cross(p1 - p0, p2 - p0).normalizedSafe()
-            out.append(Vertex(position: p0, normal: n, texCoord: .zero))
-            out.append(Vertex(position: p1, normal: n, texCoord: .zero))
-            out.append(Vertex(position: p2, normal: n, texCoord: .zero))
-            out.append(Vertex(position: p0, normal: n, texCoord: .zero))
-            out.append(Vertex(position: p2, normal: n, texCoord: .zero))
-            out.append(Vertex(position: p3, normal: n, texCoord: .zero))
+            out.append(Vertex(position: p0, normal: n, texCoord: SIMD2(0, 0)))
+            out.append(Vertex(position: p1, normal: n, texCoord: SIMD2(1, 0)))
+            out.append(Vertex(position: p2, normal: n, texCoord: SIMD2(1, 1)))
+            out.append(Vertex(position: p0, normal: n, texCoord: SIMD2(0, 0)))
+            out.append(Vertex(position: p2, normal: n, texCoord: SIMD2(1, 1)))
+            out.append(Vertex(position: p3, normal: n, texCoord: SIMD2(0, 1)))
         }
         quad(SIMD3(x0, y0, z0), SIMD3(x1, y0, z0), SIMD3(x1, y0, z1), SIMD3(x0, y0, z1))
         quad(SIMD3(x1, y1, z0), SIMD3(x0, y1, z0), SIMD3(x0, y1, z1), SIMD3(x1, y1, z1))
@@ -337,17 +341,21 @@ enum ChristmasProps3D {
             rings.append(ring)
         }
         for i in 0..<(rings.count - 1) {
+            let v0 = Float(i) / Float(rings.count - 1)
+            let v1 = Float(i + 1) / Float(rings.count - 1)
             for j in 0..<segments {
+                let u0 = Float(j) / Float(segments)
+                let u1 = Float(j + 1) / Float(segments)
                 let (p00, n00) = rings[i][j]
                 let (p01, n01) = rings[i][j + 1]
                 let (p10, n10) = rings[i + 1][j]
                 let (p11, n11) = rings[i + 1][j + 1]
-                out.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                out.append(Vertex(position: p01, normal: n01, texCoord: .zero))
-                out.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                out.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                out.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                out.append(Vertex(position: p10, normal: n10, texCoord: .zero))
+                out.append(Vertex(position: p00, normal: n00, texCoord: SIMD2(u0, v0)))
+                out.append(Vertex(position: p01, normal: n01, texCoord: SIMD2(u1, v0)))
+                out.append(Vertex(position: p11, normal: n11, texCoord: SIMD2(u1, v1)))
+                out.append(Vertex(position: p00, normal: n00, texCoord: SIMD2(u0, v0)))
+                out.append(Vertex(position: p11, normal: n11, texCoord: SIMD2(u1, v1)))
+                out.append(Vertex(position: p10, normal: n10, texCoord: SIMD2(u0, v1)))
             }
         }
         if capTip, let tip = points.last, let prev = points.dropLast().last {
@@ -393,12 +401,16 @@ enum ChristmasProps3D {
                 let (p10, n10) = fishPt(a1, b0)
                 let (p11, n11) = fishPt(a1, b1)
                 let (p01, n01) = fishPt(a0, b1)
-                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                v.append(Vertex(position: p10, normal: n10, texCoord: .zero))
-                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                v.append(Vertex(position: p01, normal: n01, texCoord: .zero))
+                let uv00 = SIMD2<Float>(Float(i) / Float(lat), Float(j) / Float(lon))
+                let uv10 = SIMD2<Float>(Float(i + 1) / Float(lat), Float(j) / Float(lon))
+                let uv11 = SIMD2<Float>(Float(i + 1) / Float(lat), Float(j + 1) / Float(lon))
+                let uv01 = SIMD2<Float>(Float(i) / Float(lat), Float(j + 1) / Float(lon))
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p10, normal: n10, texCoord: uv10))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p01, normal: n01, texCoord: uv01))
             }
         }
         return v
@@ -645,27 +657,34 @@ enum ChristmasProps3D {
                 let (p10, n10) = sandPt(ri + 1, si)
                 let (p11, n11) = sandPt(ri + 1, si + 1)
                 let (p01, n01) = sandPt(ri, si + 1)
-                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                v.append(Vertex(position: p10, normal: n10, texCoord: .zero))
-                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
-                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
-                v.append(Vertex(position: p01, normal: n01, texCoord: .zero))
+                let uv00 = SIMD2<Float>(p00.x * 2.8 + 0.5, p00.y * 2.8 + 0.5)
+                let uv10 = SIMD2<Float>(p10.x * 2.8 + 0.5, p10.y * 2.8 + 0.5)
+                let uv11 = SIMD2<Float>(p11.x * 2.8 + 0.5, p11.y * 2.8 + 0.5)
+                let uv01 = SIMD2<Float>(p01.x * 2.8 + 0.5, p01.y * 2.8 + 0.5)
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p10, normal: n10, texCoord: uv10))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p00, normal: n00, texCoord: uv00))
+                v.append(Vertex(position: p11, normal: n11, texCoord: uv11))
+                v.append(Vertex(position: p01, normal: n01, texCoord: uv01))
             }
         }
         return v
     }()
 
     static func drawTropicalAquarium(renderer: MetalRenderer, time: Float) {
+        AquariumTextures.ensureLoaded(device: renderer.device)
         renderer.lightingEnabled = true
         renderer.setDepthTest(true)
         renderer.setBlendMode(.alpha)
+        renderer.specularStrength = 0.45
+        renderer.shininess = 28.0
 
         // Golden rippled sandy seabed covering the bottom of the snow globe
         renderer.pushMatrix()
         renderer.translate(0, 0.16, 0)
-        renderer.setColor(0.94, 0.82, 0.56, 1)
-        renderer.drawTriangles(sandFloorVerts, texture: nil)
+        renderer.setColor(1, 1, 1, 1)
+        renderer.drawTriangles(sandFloorVerts, texture: AquariumTextures.sand, repeatWrap: true)
         renderer.popMatrix()
 
         // Sunken wooden shipwreck section on the right-back seabed
@@ -673,63 +692,67 @@ enum ChristmasProps3D {
         renderer.translate(0.24, 0.28, -0.87)
         renderer.rotate(degrees: -16, axis: .axisZ)
         renderer.rotate(degrees: 14, axis: .axisY)
-        renderer.setColor(0.38, 0.24, 0.14, 1)
-        renderer.drawTriangles(wreckHullVerts, texture: nil)
+        renderer.setColor(0.95, 0.90, 0.85, 1)
+        renderer.drawTriangles(wreckHullVerts, texture: AquariumTextures.wood, repeatWrap: true)
         renderer.pushMatrix()
         renderer.translate(0.02, 0.02, 0.02)
         renderer.rotate(degrees: -18, axis: .axisX)
-        renderer.setColor(0.32, 0.20, 0.11, 1)
-        renderer.drawTriangles(wreckMastVerts, texture: nil)
+        renderer.setColor(0.85, 0.78, 0.70, 1)
+        renderer.drawTriangles(wreckMastVerts, texture: AquariumTextures.wood, repeatWrap: true)
         renderer.popMatrix()
         renderer.popMatrix()
 
         // Scattered gold coins & sparkling precious stones around the wreck and chest
+        renderer.specularStrength = 1.55
+        renderer.shininess = 88.0
         let treasureItems: [(pos: SIMD3<Float>, col: SIMD3<Float>, isGem: Bool, scale: Float)] = [
-            (SIMD3(-0.08, 0.14, -0.86), SIMD3(1.00, 0.84, 0.22), false, 0.26),
-            (SIMD3(0.02, 0.10, -0.86),  SIMD3(1.00, 0.80, 0.18), false, 0.24),
+            (SIMD3(-0.08, 0.14, -0.86), SIMD3(1.00, 1.00, 1.00), false, 0.26),
+            (SIMD3(0.02, 0.10, -0.86),  SIMD3(1.00, 0.96, 0.88), false, 0.24),
             (SIMD3(0.10, 0.18, -0.86),  SIMD3(0.95, 0.15, 0.28), true,  1.15), // Ruby
             (SIMD3(0.16, 0.12, -0.86),  SIMD3(0.18, 0.86, 0.45), true,  1.05), // Emerald
             (SIMD3(-0.15, 0.22, -0.86), SIMD3(0.20, 0.56, 1.00), true,  1.10), // Sapphire
-            (SIMD3(0.30, 0.14, -0.86),  SIMD3(1.00, 0.86, 0.26), false, 0.25),
+            (SIMD3(0.30, 0.14, -0.86),  SIMD3(1.00, 1.00, 1.00), false, 0.25),
             (SIMD3(0.38, 0.24, -0.85),  SIMD3(0.82, 0.30, 0.96), true,  1.00), // Amethyst
-            (SIMD3(-0.02, 0.26, -0.86), SIMD3(1.00, 0.82, 0.20), false, 0.24),
+            (SIMD3(-0.02, 0.26, -0.86), SIMD3(1.00, 0.98, 0.90), false, 0.24),
         ]
         for (idx, item) in treasureItems.enumerated() {
-            let glint = 0.82 + 0.18 * sinf(time * 4.5 + Float(idx) * 1.3)
+            let glint = 0.88 + 0.12 * sinf(time * 4.5 + Float(idx) * 1.3)
             renderer.pushMatrix()
             renderer.translate(item.pos.x, item.pos.y, item.pos.z)
             renderer.scale(item.scale)
             renderer.setColor(min(1, item.col.x * glint), min(1, item.col.y * glint), min(1, item.col.z * glint), 1)
-            renderer.drawTriangles(item.isGem ? gemVerts : coinVerts, texture: nil)
+            renderer.drawTriangles(item.isGem ? gemVerts : coinVerts, texture: item.isGem ? nil : AquariumTextures.gold, repeatWrap: true)
             renderer.popMatrix()
         }
 
+        renderer.specularStrength = 0.42
+        renderer.shininess = 24.0
         // Reef rocks / brain coral domes on the sandy floor
         let rocks: [(SIMD3<Float>, SIMD3<Float>, Float)] = [
-            (SIMD3(-0.34, 0.22, -0.87), SIMD3(0.45, 0.48, 0.52), 1.15),
-            (SIMD3(0.18, 0.26, -0.87),  SIMD3(0.52, 0.44, 0.40), 1.35),
-            (SIMD3(0.48, 0.16, -0.87),  SIMD3(0.40, 0.50, 0.48), 0.95),
+            (SIMD3(-0.34, 0.22, -0.87), SIMD3(0.90, 0.92, 0.95), 1.15),
+            (SIMD3(0.18, 0.26, -0.87),  SIMD3(0.96, 0.88, 0.82), 1.35),
+            (SIMD3(0.48, 0.16, -0.87),  SIMD3(0.84, 0.94, 0.90), 0.95),
         ]
         for (pos, col, sc) in rocks {
             renderer.pushMatrix()
             renderer.translate(pos.x, pos.y, pos.z)
             renderer.scale(sc)
             renderer.setColor(col.x, col.y, col.z, 1)
-            renderer.drawTriangles(reefRockVerts, texture: nil)
+            renderer.drawTriangles(reefRockVerts, texture: AquariumTextures.rock, repeatWrap: true)
             renderer.popMatrix()
         }
 
         // Coral reefs on aquarium floor
         let corals: [(SIMD3<Float>, SIMD3<Float>)] = [
-            (SIMD3(-0.22, 0.20, -0.87), SIMD3(0.98, 0.36, 0.42)),
-            (SIMD3(0.36, 0.18, -0.87),  SIMD3(0.96, 0.56, 0.18)),
-            (SIMD3(0.05, 0.34, -0.87),  SIMD3(0.76, 0.34, 0.88)),
+            (SIMD3(-0.22, 0.20, -0.87), SIMD3(1.00, 0.36, 0.42)),
+            (SIMD3(0.36, 0.18, -0.87),  SIMD3(1.00, 0.56, 0.18)),
+            (SIMD3(0.05, 0.34, -0.87),  SIMD3(0.82, 0.34, 0.92)),
         ]
         for (pos, col) in corals {
             renderer.pushMatrix()
             renderer.translate(pos.x, pos.y, pos.z)
             renderer.setColor(col.x, col.y, col.z, 1)
-            renderer.drawTriangles(coralClusterVerts, texture: nil)
+            renderer.drawTriangles(coralClusterVerts, texture: AquariumTextures.coral, repeatWrap: true)
             renderer.popMatrix()
         }
 
@@ -807,7 +830,7 @@ enum ChristmasProps3D {
             (0.30, 0.35, -0.95, 2.3, SIMD3(0.18, 0.92, 0.78), 0.85), // Turquoise Chromis
             (0.54, 0.06, 0.58, 5.2, SIMD3(0.98, 0.62, 0.18), 1.00),  // Royal Angelfish
         ]
-        for f in fishSpecs {
+        for (fishIdx, f) in fishSpecs.enumerated() {
             let a = time * f.speed + f.phase
             let x = cosf(a) * f.radius
             let y = sinf(a) * f.radius * 0.72
@@ -816,14 +839,17 @@ enum ChristmasProps3D {
             let vy = cosf(a) * f.speed * 0.72
             let headingDeg = atan2f(vy, vx) * 180.0 / Float.pi
             let tailWag = sinf(time * 11.0 + f.phase) * 22.0
+            let skinTex = AquariumTextures.fishSkins.isEmpty ? nil : AquariumTextures.fishSkins[fishIdx % AquariumTextures.fishSkins.count]
 
             renderer.pushMatrix()
             renderer.translate(x, y, z)
             renderer.rotate(degrees: headingDeg, axis: .axisZ)
             renderer.scale(f.scale)
+            renderer.specularStrength = 0.85
+            renderer.shininess = 48.0
+            renderer.setColor(1, 1, 1, 1)
+            renderer.drawTriangles(fishBodyVerts, texture: skinTex, repeatWrap: true)
             renderer.setColor(f.color.x, f.color.y, f.color.z, 1)
-            renderer.drawTriangles(fishBodyVerts, texture: nil)
-            renderer.setColor(min(1, f.color.x * 1.15), min(1, f.color.y * 1.15), min(1, f.color.z * 1.15), 1)
             renderer.drawTriangles(fishDorsalVerts, texture: nil)
 
             // Flapping pectoral fins + 3D eyes
@@ -861,10 +887,10 @@ enum ChristmasProps3D {
     }
 
     private static func drawWallOctopus(renderer: MetalRenderer, time: Float) {
-        // Clings to the inner right-front glass wall (r = 0.91), gently shifting along the wall
-        let az = 0.72 + sinf(time * 0.35) * 0.10
-        let el = 0.32 + cosf(time * 0.28) * 0.08
-        let r: Float = 0.91
+        // Clings to the inner right-front glass wall (r = 0.87), clearly visible
+        let az = 0.58 + sinf(time * 0.35) * 0.08
+        let el = 0.14 + cosf(time * 0.28) * 0.06
+        let r: Float = 0.87
         let wx = r * cosf(el) * cosf(az)
         let wy = -r * cosf(el) * sinf(az)
         let wz = r * sinf(el)
@@ -875,7 +901,6 @@ enum ChristmasProps3D {
 
         renderer.pushMatrix()
         renderer.translate(wx, wy, wz)
-        // Orient local +X toward the center of the globe (or +Z along the wall normal)
         renderer.rotate(degrees: azDeg, axis: .axisZ)
         renderer.rotate(degrees: 90.0 - elDeg, axis: .axisY)
 
@@ -883,8 +908,8 @@ enum ChristmasProps3D {
         renderer.pushMatrix()
         renderer.translate(0, 0, -0.05)
         renderer.scale(pulse, pulse, 1.0 / pulse)
-        renderer.setColor(0.92, 0.28, 0.38, 1)
-        renderer.drawTriangles(octopusHeadVerts, texture: nil)
+        renderer.setColor(1, 1, 1, 1)
+        renderer.drawTriangles(octopusHeadVerts, texture: AquariumTextures.octopus, repeatWrap: true)
 
         // Two expressive eyes
         for side: Float in [-1, 1] {
@@ -908,8 +933,8 @@ enum ChristmasProps3D {
             renderer.pushMatrix()
             renderer.rotate(degrees: tAng + wiggle, axis: .axisZ)
             renderer.rotate(degrees: 82.0, axis: .axisY)
-            renderer.setColor(0.88, 0.24, 0.34, 1)
-            renderer.drawTriangles(octopusTentacleVerts, texture: nil)
+            renderer.setColor(1, 1, 1, 1)
+            renderer.drawTriangles(octopusTentacleVerts, texture: AquariumTextures.octopus, repeatWrap: true)
             for cupIdx in 1...3 {
                 let cz = Float(cupIdx) * 0.055
                 let cx = Float(cupIdx) * 0.025

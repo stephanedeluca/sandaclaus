@@ -256,12 +256,13 @@ final class Gift: MovingObject {
                 s1: 1, t1: type + 0.25
             )
         } else if SnowGlobeTheme.current == .tropicalAquarium {
+            AquariumTextures.ensureLoaded(device: renderer.device)
             // Underwater treasure: tumbling gold coins & sparkling jewels instead of gift boxes
             let kind = styleIndex % 5
             let isCoin = (kind < 2)
             let col: SIMD3<Float>
             switch kind {
-            case 0, 1: col = SIMD3(1.00, 0.82, 0.20) // Gold coin
+            case 0, 1: col = SIMD3(1.00, 1.00, 1.00) // Gold coin (textured)
             case 2:    col = SIMD3(0.95, 0.14, 0.28) // Ruby
             case 3:    col = SIMD3(0.14, 0.86, 0.44) // Emerald
             default:   col = SIMD3(0.18, 0.56, 1.00) // Sapphire
@@ -269,7 +270,7 @@ final class Gift: MovingObject {
             renderer.setColor(col.x, col.y, col.z, alpha)
             renderer.scale(Gift.giftSize * (isCoin ? 3.2 : 11.5))
             renderer.multiplyMatrix(q.matrix4x4)
-            renderer.drawTriangles(isCoin ? ChristmasProps3D.coinVerts : ChristmasProps3D.gemVerts, texture: nil)
+            renderer.drawTriangles(isCoin ? ChristmasProps3D.coinVerts : ChristmasProps3D.gemVerts, texture: isCoin ? AquariumTextures.gold : nil, repeatWrap: true)
         } else {
             let tex = (styleIndex < Gift.textures.count) ? Gift.textures[styleIndex] : Gift.texture
             renderer.scale(Gift.giftSize)

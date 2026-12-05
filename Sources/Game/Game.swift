@@ -547,6 +547,7 @@ final class Game: MovingObjectCollision {
         }
 
         // 3D lit objects (gifts & chimney) with Blinn-Phong + specular highlights
+        renderer.causticsTime = (SnowGlobeTheme.current == .tropicalAquarium) ? screen.overallElapsed : 0
         renderer.setDepthTest(true)
         renderer.lightingEnabled = true
         renderer.specularStrength = 1.35
@@ -573,6 +574,7 @@ final class Game: MovingObjectCollision {
 
         // 2D foreground objects in 3D space
         renderer.setDepthTest(false)
+        renderer.causticsTime = 0
         renderer.setBlendMode(.alpha)
         Gift.drawTransparent(renderer: renderer, game: self)
 
@@ -739,6 +741,7 @@ final class Game: MovingObjectCollision {
 
         // Instruction / score dialog panels: drawn LAST so they sit above every other layer
         renderer.setDepthTest(false)
+        renderer.causticsTime = 0
         renderer.setBlendMode(.alpha)
         renderer.pushMatrix()
         renderer.translate(160, 242, 0)
@@ -815,6 +818,7 @@ final class Game: MovingObjectCollision {
 
         renderer.setupView2D()
         renderer.setDepthTest(false)
+        renderer.causticsTime = 0
         renderer.setBlendMode(.alpha)
 
         let fullRect = CGRect(x: 0, y: 0, width: CGFloat(screen.width), height: CGFloat(screen.height))
@@ -1052,6 +1056,7 @@ final class Game: MovingObjectCollision {
         renderer.lightingEnabled = false
         renderer.glassEffect = false
         renderer.setDepthTest(false)
+        renderer.causticsTime = 0
         renderer.setBlendMode(.alpha)
 
         let labelOffset = length + 0.085
