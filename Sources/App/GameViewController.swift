@@ -99,6 +99,7 @@ final class GameViewController: UIViewController {
         topAppBar.layer.borderWidth = 1
         topAppBar.layer.borderColor = UIColor.white.withAlphaComponent(0.24).cgColor
         topAppBar.isLayoutMarginsRelativeArrangement = true
+        topAppBar.insetsLayoutMarginsFromSafeArea = false
         topAppBar.layoutMargins = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
         topAppBar.layer.zPosition = 1000
         topAppBar.addArrangedSubview(modeToggleButton)
@@ -123,6 +124,7 @@ final class GameViewController: UIViewController {
         topLeftAppBar.layer.borderWidth = 1
         topLeftAppBar.layer.borderColor = UIColor.white.withAlphaComponent(0.24).cgColor
         topLeftAppBar.isLayoutMarginsRelativeArrangement = true
+        topLeftAppBar.insetsLayoutMarginsFromSafeArea = false
         topLeftAppBar.layoutMargins = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
         topLeftAppBar.layer.zPosition = 1000
         topLeftAppBar.addArrangedSubview(soundBarButton)
