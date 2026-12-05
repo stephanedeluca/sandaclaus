@@ -29,6 +29,43 @@ enum SnowGlobeTheme: String, CaseIterable, Sendable {
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: storageKey)
+            SoundManager.shared.refreshThemeMusic()
+        }
+    }
+
+    /// Apple Music playlist search terms tailored to this snow globe's mood
+    func musicSearchTerms(isFrench: Bool) -> [String] {
+        switch self {
+        case .parisChristmas:
+            return isFrench
+                ? ["Classiques de Noël", "Christmas Classics", "Christmas Hits"]
+                : ["Christmas Classics", "Christmas Hits"]
+        case .tropicalAquarium:
+            return isFrench
+                ? ["Tropical Beach Chill", "Musique Tropicale Soleil", "Island Vibes"]
+                : ["Tropical Beach Chill", "Island Vibes", "Ocean Chill"]
+        case .auroraArctic:
+            return isFrench
+                ? ["Ambient Chill Winter", "Nordic Chill", "Musique Relaxante Hiver"]
+                : ["Winter Ambient Chill", "Nordic Chill", "Arctic Ambient"]
+        case .goldenNewYear:
+            return isFrench
+                ? ["Soirée Nouvel An", "New Year's Eve Party", "Pop Dance Hits"]
+                : ["New Year's Eve Party", "Party Hits", "Dance Pop Hits"]
+        case .alpineSunset:
+            return isFrench
+                ? ["Cozy Acoustic Winter", "Fireside Acoustic", "Chalet Acoustique"]
+                : ["Cozy Acoustic Winter", "Fireside Acoustic", "Winter Folk"]
+        }
+    }
+
+    var musicFallbackSongTerm: String {
+        switch self {
+        case .parisChristmas:   return "Christmas Classics"
+        case .tropicalAquarium: return "Tropical Island Chill"
+        case .auroraArctic:     return "Winter Ambient"
+        case .goldenNewYear:    return "New Year Party Hits"
+        case .alpineSunset:     return "Acoustic Winter"
         }
     }
 

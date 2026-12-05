@@ -416,7 +416,7 @@ enum ChristmasProps3D {
     }()
 
     /// Faceted precious gemstone (octahedron-like diamond cut)
-    private static let gemVerts: [Vertex] = {
+    static let gemVerts: [Vertex] = {
         var v: [Vertex] = []
         appendCone(&v, baseCenter: .zero, rBottom: 0.028, rTop: 0.004, height: 0.026, segments: 6, tiltX: 0)
         appendCone(&v, baseCenter: SIMD3(0, 0, -0.018), rBottom: 0.004, rTop: 0.028, height: 0.018, segments: 6, tiltX: 0)

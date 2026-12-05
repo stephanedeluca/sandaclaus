@@ -105,6 +105,7 @@ final class SoundManager: @unchecked Sendable {
     private var effects: [GameSound: AVAudioPlayer] = [:]
     private var usingAppleMusic: Bool = false
     private var appleMusicCheckStarted: Bool = false
+    private var loadedMusicTheme: SnowGlobeTheme?
     private var isMuted: Bool = false
     private(set) var sourceMode: MusicSourceMode
 
@@ -390,6 +391,15 @@ final class SoundManager: @unchecked Sendable {
         }
     }
 
+    /// Reload Apple Music playlist when the user switches snow globes
+    @MainActor
+    func refreshThemeMusic() {
+        guard sourceMode == .appleMusic, !isMuted else { return }
+        guard loadedMusicTheme != SnowGlobeTheme.current else { return }
+        appleMusicCheckStarted = false
+        startAppleMusicIfAvailable()
+    }
+
     // MARK: - Apple Music Playlist Loader
 
     private func startAppleMusicIfAvailable() {
@@ -407,11 +417,11 @@ final class SoundManager: @unchecked Sendable {
                 let subscription = try await MusicSubscription.current
                 guard subscription.canPlayCatalogContent else { return }
 
-                // Prefer a curated Christmas playlist localized to the user's language
+                // Prefer a curated playlist matching the active snow globe theme & user language
+                let theme = await MainActor.run { SnowGlobeTheme.current }
                 let isFrench = Locale.current.language.languageCode?.identifier == "fr"
-                let playlistTerms = isFrench
-                    ? ["Classiques de Noël", "Christmas Classics", "Christmas Hits"]
-                    : ["Christmas Classics", "Christmas Hits"]
+                let playlistTerms = theme.musicSearchTerms(isFrench: isFrench)
+                let fallbackTerm = theme.musicFallbackSongTerm
 
                 var loadedSongs: [Song] = []
                 for term in playlistTerms {
@@ -436,7 +446,7 @@ final class SoundManager: @unchecked Sendable {
                 }
 
                 if loadedSongs.isEmpty {
-                    var songReq = MusicCatalogSearchRequest(term: "Christmas Classics", types: [Song.self])
+                    var songReq = MusicCatalogSearchRequest(term: fallbackTerm, types: [Song.self])
                     songReq.limit = 25
                     let songResp = try await songReq.response()
                     loadedSongs = songResp.songs.filter { !$0.id.rawValue.isEmpty }
@@ -446,6 +456,7 @@ final class SoundManager: @unchecked Sendable {
 
                 let queueSongs = MusicItemCollection(loadedSongs)
                 await MainActor.run {
+                    self?.loadedMusicTheme = theme
                     let player = ApplicationMusicPlayer.shared
                     player.queue = ApplicationMusicPlayer.Queue(for: queueSongs)
                     player.state.repeatMode = .all
