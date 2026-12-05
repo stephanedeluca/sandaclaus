@@ -165,16 +165,18 @@ final class GameViewController: UIViewController {
         view.addSubview(factToastLabel)
 
         NSLayoutConstraint.activate([
-            topLeftAppBar.topAnchor.constraint(equalTo: view.topAnchor, constant: 14),
+            topLeftAppBar.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
             topLeftAppBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            topLeftAppBar.heightAnchor.constraint(equalToConstant: 28),
 
-            topAppBar.topAnchor.constraint(equalTo: view.topAnchor, constant: 14),
+            topAppBar.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
             topAppBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            topAppBar.heightAnchor.constraint(equalToConstant: 28),
 
-            globeTitleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
+            globeTitleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
             globeTitleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
 
-            challengeBannerLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
+            challengeBannerLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 64),
             challengeBannerLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             challengeBannerLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -24),
             challengeBannerLabel.heightAnchor.constraint(equalToConstant: 24),
