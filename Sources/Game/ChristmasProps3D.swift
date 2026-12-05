@@ -601,10 +601,52 @@ enum ChristmasProps3D {
         return v
     }()
 
+    private static let sandFloorVerts: [Vertex] = {
+        var v: [Vertex] = []
+        let rings = 8
+        let segs = 28
+        let maxR: Float = 0.56 // matches sphere cross-section around z = -0.85 (sqrt(1 - 0.85^2) ≈ 0.53)
+        func sandPt(_ ri: Int, _ si: Int) -> (SIMD3<Float>, SIMD3<Float>) {
+            let rFrac = Float(ri) / Float(rings)
+            let r = rFrac * maxR
+            let a = Float(si) / Float(segs) * Float.pi * 2
+            let x = cosf(a) * r
+            let y = sinf(a) * r
+            let ripple = sinf(x * 11.0 + y * 5.0) * 0.012 * (1.0 - rFrac * 0.6)
+            let bowlCurve = -0.885 + (1.0 - rFrac * rFrac) * 0.025 + ripple
+            let nx = -cosf(x * 11.0 + y * 5.0) * 0.12
+            let ny = -cosf(x * 11.0 + y * 5.0) * 0.06
+            let n = SIMD3<Float>(nx, ny, 1.0).normalizedSafe()
+            return (SIMD3<Float>(x, y, bowlCurve), n)
+        }
+        for ri in 0..<rings {
+            for si in 0..<segs {
+                let (p00, n00) = sandPt(ri, si)
+                let (p10, n10) = sandPt(ri + 1, si)
+                let (p11, n11) = sandPt(ri + 1, si + 1)
+                let (p01, n01) = sandPt(ri, si + 1)
+                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
+                v.append(Vertex(position: p10, normal: n10, texCoord: .zero))
+                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
+                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
+                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
+                v.append(Vertex(position: p01, normal: n01, texCoord: .zero))
+            }
+        }
+        return v
+    }()
+
     static func drawTropicalAquarium(renderer: MetalRenderer, time: Float) {
         renderer.lightingEnabled = true
         renderer.setDepthTest(true)
         renderer.setBlendMode(.alpha)
+
+        // Golden rippled sandy seabed covering the bottom of the snow globe
+        renderer.pushMatrix()
+        renderer.translate(0, 0.16, 0)
+        renderer.setColor(0.94, 0.82, 0.56, 1)
+        renderer.drawTriangles(sandFloorVerts, texture: nil)
+        renderer.popMatrix()
 
         // Sunken wooden shipwreck section on the right-back seabed
         renderer.pushMatrix()
