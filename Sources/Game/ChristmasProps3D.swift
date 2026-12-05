@@ -482,6 +482,26 @@ enum ChristmasProps3D {
         return v
     }()
 
+    /// Tall kelp stalk with alternating wavy blades
+    private static let kelpLeafVerts: [Vertex] = {
+        var v: [Vertex] = []
+        let n = SIMD3<Float>(0, -1, 0)
+        let p0 = SIMD3<Float>(0.0, 0, 0.0)
+        let p1 = SIMD3<Float>(0.045, 0.012, 0.025)
+        let p2 = SIMD3<Float>(0.095, -0.008, 0.018)
+        let p3 = SIMD3<Float>(0.130, 0.004, -0.006)
+        let p4 = SIMD3<Float>(0.055, -0.010, -0.020)
+        for (a, b, c) in [(p0, p1, p4), (p1, p2, p4), (p2, p3, p4)] {
+            v.append(Vertex(position: a, normal: n, texCoord: .zero))
+            v.append(Vertex(position: b, normal: n, texCoord: .zero))
+            v.append(Vertex(position: c, normal: n, texCoord: .zero))
+            v.append(Vertex(position: a, normal: -n, texCoord: .zero))
+            v.append(Vertex(position: c, normal: -n, texCoord: .zero))
+            v.append(Vertex(position: b, normal: -n, texCoord: .zero))
+        }
+        return v
+    }()
+
     /// Curved kelp leaf ribbon
     private static let seaweedVerts: [Vertex] = {
         var v: [Vertex] = []
@@ -742,20 +762,36 @@ enum ChristmasProps3D {
             renderer.popMatrix()
         }
 
-        // Swaying seaweed stalks
-        let weeds: [SIMD3<Float>] = [
-            SIMD3(-0.38, 0.16, -0.87),
-            SIMD3(-0.32, 0.24, -0.87),
-            SIMD3(0.24, 0.28, -0.87),
-            SIMD3(0.46, 0.22, -0.87),
+        // Swaying seaweed stalks & tall giant kelp forest clusters
+        let weeds: [(pos: SIMD3<Float>, scaleZ: Float, color: SIMD3<Float>)] = [
+            (SIMD3(-0.44, 0.22, -0.87), 1.65, SIMD3(0.10, 0.58, 0.26)),
+            (SIMD3(-0.38, 0.16, -0.87), 1.35, SIMD3(0.14, 0.72, 0.34)),
+            (SIMD3(-0.32, 0.24, -0.87), 1.15, SIMD3(0.18, 0.66, 0.30)),
+            (SIMD3(0.24, 0.28, -0.87),  1.25, SIMD3(0.14, 0.70, 0.32)),
+            (SIMD3(0.42, 0.26, -0.87),  1.75, SIMD3(0.11, 0.56, 0.24)),
+            (SIMD3(0.48, 0.18, -0.87),  1.45, SIMD3(0.16, 0.68, 0.30)),
         ]
-        for (idx, pos) in weeds.enumerated() {
-            let sway = sinf(time * 2.1 + Float(idx) * 1.4) * 10.0
+        for (idx, w) in weeds.enumerated() {
+            let sway = sinf(time * 1.9 + Float(idx) * 1.3) * 11.0
             renderer.pushMatrix()
-            renderer.translate(pos.x, pos.y, pos.z)
+            renderer.translate(w.pos.x, w.pos.y, w.pos.z)
             renderer.rotate(degrees: sway, axis: .axisY)
-            renderer.setColor(0.14, 0.72, 0.34, 1)
+            renderer.scale(1.0, 1.0, w.scaleZ)
+            renderer.setColor(w.color.x, w.color.y, w.color.z, 1)
             renderer.drawTriangles(seaweedVerts, texture: nil)
+
+            // Alternating kelp blades along the stalk
+            for bIdx in 0..<5 {
+                let bh = 0.065 + Float(bIdx) * 0.056
+                let sideAng: Float = (bIdx % 2 == 0) ? 18.0 : 198.0
+                let leafFlutter = sinf(time * 2.8 + Float(idx) + Float(bIdx) * 0.9) * 12.0
+                renderer.pushMatrix()
+                renderer.translate(0, 0, bh)
+                renderer.rotate(degrees: sideAng + leafFlutter, axis: .axisZ)
+                renderer.setColor(min(1, w.color.x * 1.18), min(1, w.color.y * 1.18), min(1, w.color.z * 1.18), 1)
+                renderer.drawTriangles(kelpLeafVerts, texture: nil)
+                renderer.popMatrix()
+            }
             renderer.popMatrix()
         }
 
