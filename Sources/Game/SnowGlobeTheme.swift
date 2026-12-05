@@ -11,6 +11,7 @@ import UIKit
 
 enum SnowGlobeTheme: String, CaseIterable, Sendable {
     case parisChristmas
+    case tropicalAquarium
     case auroraArctic
     case goldenNewYear
     case alpineSunset
@@ -33,64 +34,71 @@ enum SnowGlobeTheme: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .parisChristmas: return NSLocalizedString("globe_paris_title", comment: "")
-        case .auroraArctic:   return NSLocalizedString("globe_aurora_title", comment: "")
-        case .goldenNewYear:  return NSLocalizedString("globe_gold_title", comment: "")
-        case .alpineSunset:   return NSLocalizedString("globe_alpine_title", comment: "")
+        case .parisChristmas:   return NSLocalizedString("globe_paris_title", comment: "")
+        case .tropicalAquarium: return NSLocalizedString("globe_aquarium_title", comment: "")
+        case .auroraArctic:     return NSLocalizedString("globe_aurora_title", comment: "")
+        case .goldenNewYear:    return NSLocalizedString("globe_gold_title", comment: "")
+        case .alpineSunset:     return NSLocalizedString("globe_alpine_title", comment: "")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .parisChristmas: return NSLocalizedString("globe_paris_sub", comment: "")
-        case .auroraArctic:   return NSLocalizedString("globe_aurora_sub", comment: "")
-        case .goldenNewYear:  return NSLocalizedString("globe_gold_sub", comment: "")
-        case .alpineSunset:   return NSLocalizedString("globe_alpine_sub", comment: "")
+        case .parisChristmas:   return NSLocalizedString("globe_paris_sub", comment: "")
+        case .tropicalAquarium: return NSLocalizedString("globe_aquarium_sub", comment: "")
+        case .auroraArctic:     return NSLocalizedString("globe_aurora_sub", comment: "")
+        case .goldenNewYear:    return NSLocalizedString("globe_gold_sub", comment: "")
+        case .alpineSunset:     return NSLocalizedString("globe_alpine_sub", comment: "")
         }
     }
 
     var badgeColor: UIColor {
         switch self {
-        case .parisChristmas: return UIColor(red: 0.85, green: 0.16, blue: 0.22, alpha: 1)
-        case .auroraArctic:   return UIColor(red: 0.10, green: 0.78, blue: 0.68, alpha: 1)
-        case .goldenNewYear:  return UIColor(red: 0.94, green: 0.72, blue: 0.16, alpha: 1)
-        case .alpineSunset:   return UIColor(red: 0.92, green: 0.42, blue: 0.56, alpha: 1)
+        case .parisChristmas:   return UIColor(red: 0.85, green: 0.16, blue: 0.22, alpha: 1)
+        case .tropicalAquarium: return UIColor(red: 0.06, green: 0.72, blue: 0.92, alpha: 1)
+        case .auroraArctic:     return UIColor(red: 0.10, green: 0.78, blue: 0.68, alpha: 1)
+        case .goldenNewYear:    return UIColor(red: 0.94, green: 0.72, blue: 0.16, alpha: 1)
+        case .alpineSunset:     return UIColor(red: 0.92, green: 0.42, blue: 0.56, alpha: 1)
         }
     }
 
     var backdropTint: SIMD3<Float> {
         switch self {
-        case .parisChristmas: return SIMD3<Float>(1.00, 1.00, 1.00)
-        case .auroraArctic:   return SIMD3<Float>(0.68, 1.04, 0.96)
-        case .goldenNewYear:  return SIMD3<Float>(1.08, 0.92, 0.66)
-        case .alpineSunset:   return SIMD3<Float>(1.06, 0.78, 0.88)
+        case .parisChristmas:   return SIMD3<Float>(1.00, 1.00, 1.00)
+        case .tropicalAquarium: return SIMD3<Float>(0.36, 0.92, 1.04)
+        case .auroraArctic:     return SIMD3<Float>(0.68, 1.04, 0.96)
+        case .goldenNewYear:    return SIMD3<Float>(1.08, 0.92, 0.66)
+        case .alpineSunset:     return SIMD3<Float>(1.06, 0.78, 0.88)
         }
     }
 
     var ambientTintMultiplier: SIMD3<Float> {
         switch self {
-        case .parisChristmas: return SIMD3<Float>(1.00, 1.00, 1.00)
-        case .auroraArctic:   return SIMD3<Float>(0.72, 1.08, 1.05)
-        case .goldenNewYear:  return SIMD3<Float>(1.12, 0.96, 0.74)
-        case .alpineSunset:   return SIMD3<Float>(1.10, 0.82, 0.90)
+        case .parisChristmas:   return SIMD3<Float>(1.00, 1.00, 1.00)
+        case .tropicalAquarium: return SIMD3<Float>(0.48, 0.98, 1.08)
+        case .auroraArctic:     return SIMD3<Float>(0.72, 1.08, 1.05)
+        case .goldenNewYear:    return SIMD3<Float>(1.12, 0.96, 0.74)
+        case .alpineSunset:     return SIMD3<Float>(1.10, 0.82, 0.90)
         }
     }
 
     var lightTintMultiplier: SIMD3<Float> {
         switch self {
-        case .parisChristmas: return SIMD3<Float>(1.00, 1.00, 1.00)
-        case .auroraArctic:   return SIMD3<Float>(0.75, 1.10, 1.02)
-        case .goldenNewYear:  return SIMD3<Float>(1.15, 0.96, 0.68)
-        case .alpineSunset:   return SIMD3<Float>(1.12, 0.78, 0.84)
+        case .parisChristmas:   return SIMD3<Float>(1.00, 1.00, 1.00)
+        case .tropicalAquarium: return SIMD3<Float>(0.66, 1.00, 1.06)
+        case .auroraArctic:     return SIMD3<Float>(0.75, 1.10, 1.02)
+        case .goldenNewYear:    return SIMD3<Float>(1.15, 0.96, 0.68)
+        case .alpineSunset:     return SIMD3<Float>(1.12, 0.78, 0.84)
         }
     }
 
     var snowColor: SIMD3<Float> {
         switch self {
-        case .parisChristmas: return SIMD3<Float>(1.00, 1.00, 1.00)
-        case .auroraArctic:   return SIMD3<Float>(0.78, 0.98, 1.00)
-        case .goldenNewYear:  return SIMD3<Float>(1.00, 0.90, 0.56)
-        case .alpineSunset:   return SIMD3<Float>(1.00, 0.88, 0.94)
+        case .parisChristmas:   return SIMD3<Float>(1.00, 1.00, 1.00)
+        case .tropicalAquarium: return SIMD3<Float>(0.82, 0.98, 1.00)
+        case .auroraArctic:     return SIMD3<Float>(0.78, 0.98, 1.00)
+        case .goldenNewYear:    return SIMD3<Float>(1.00, 0.90, 0.56)
+        case .alpineSunset:     return SIMD3<Float>(1.00, 0.88, 0.94)
         }
     }
 }

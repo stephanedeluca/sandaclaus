@@ -125,11 +125,13 @@ final class PuppetNode {
         let screen = game.screen
 
         let cfg = PuppetPhysicsSettings.shared
-        p.speedLimit = cfg.maxSpeed
+        let flinging = puppet.throwBoostTimer > 0
+        p.speedLimit = flinging ? cfg.maxSpeed * Puppet.throwSpeedMultiplier : cfg.maxSpeed
 
         let deltaP = p.p - lp
         lp = p.p
-        p.s *= cfg.damping
+        // While flung, keep momentum so the puppet really flies into the glass
+        p.s *= flinging ? max(cfg.damping, 0.985) : cfg.damping
 
         // Collision against gifts
         for gift in Gift.gifts {
@@ -367,14 +369,35 @@ final class PuppetBone {
             renderer.setColor(1, 1, 1, 0.5)
         }
 
+        let isDiver = (SnowGlobeTheme.current == .tropicalAquarium)
+
         renderer.pushMatrix()
         renderer.translate(p.x, p.y, p.z)
         renderer.rotate(degrees: -MathConstants.radiansToDegrees(angle), axis: .axisY)
+
+        if isDiver && boneID == .body {
+            Puppet.drawScubaTanks(renderer: renderer, bodyLength: d)
+        }
+
         renderer.pushMatrix()
         renderer.translate(sx, 0, sz)
         renderer.scale(w, 1.0, w * hwRatio)
         renderer.drawTriangles(PuppetBone.boneQuadVertices, texture: tex)
         renderer.popMatrix()
+
+        if isDiver {
+            switch boneID {
+            case .body:
+                Puppet.drawScubaHarness(renderer: renderer, bodyLength: d)
+            case .lforeleg, .rforeleg:
+                Puppet.drawDiverFlipper(renderer: renderer)
+            case .head:
+                Puppet.drawDiverMask(renderer: renderer, headLength: d)
+            default:
+                break
+            }
+        }
+
         renderer.popMatrix()
     }
 }
@@ -421,10 +444,10 @@ final class Puppet {
 
     private static let constraints: [PuppetBoneConstraint] = [
         PuppetBoneConstraint(node: .head,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-35),  angleMax: MathConstants.degreesToRadians(35)),
-        PuppetBoneConstraint(node: .larm,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-135), angleMax: MathConstants.degreesToRadians(135)),
-        PuppetBoneConstraint(node: .rarm,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-135), angleMax: MathConstants.degreesToRadians(135)),
-        PuppetBoneConstraint(node: .lforearm, parentNode: .larm, angleMin: MathConstants.degreesToRadians(-15),  angleMax: MathConstants.degreesToRadians(125)),
-        PuppetBoneConstraint(node: .rforearm, parentNode: .rarm, angleMin: MathConstants.degreesToRadians(-125), angleMax: MathConstants.degreesToRadians(15)),
+        PuppetBoneConstraint(node: .larm,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-155), angleMax: MathConstants.degreesToRadians(25)),
+        PuppetBoneConstraint(node: .rarm,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-25),  angleMax: MathConstants.degreesToRadians(155)),
+        PuppetBoneConstraint(node: .lforearm, parentNode: .larm, angleMin: MathConstants.degreesToRadians(-125), angleMax: MathConstants.degreesToRadians(15)),
+        PuppetBoneConstraint(node: .rforearm, parentNode: .rarm, angleMin: MathConstants.degreesToRadians(-15),  angleMax: MathConstants.degreesToRadians(125)),
         PuppetBoneConstraint(node: .lleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-45),  angleMax: MathConstants.degreesToRadians(75)),
         PuppetBoneConstraint(node: .rleg,     parentNode: .body, angleMin: MathConstants.degreesToRadians(-75),  angleMax: MathConstants.degreesToRadians(45)),
         PuppetBoneConstraint(node: .lforeleg, parentNode: .lleg, angleMin: MathConstants.degreesToRadians(-110), angleMax: MathConstants.degreesToRadians(15)),
@@ -438,6 +461,10 @@ final class Puppet {
     var holdAnim: Float = 0
     var wallHitCooldown: Float = 0
     weak var grabbedNode: PuppetNode?
+    static let throwSpeedMultiplier: Float = 3.0
+    var throwBoostTimer: Float = 0
+    private var lastFingerWorld: SIMD3<Float>?
+    private var fingerVelocity: SIMD3<Float> = .zero
     var insideChimney: Bool = false
     var state: PuppetState = .free
     private var lifeTime: Float = Float.random(in: 0...10)
@@ -528,6 +555,8 @@ final class Puppet {
         let cfg = PuppetPhysicsSettings.shared
         wallHitCooldown = max(0, wallHitCooldown - dt)
 
+        throwBoostTimer = max(0, throwBoostTimer - dt)
+
         // Intuitive grab-and-drag: latch onto nearest node within 0.65 and pull smoothly to finger
         if screen.fingerTouches {
             let ratio = screen.fingerRatio
@@ -536,6 +565,14 @@ final class Puppet {
                 0,
                 (screen.fingerY - Float(screen.ym)) * ratio
             )
+            // Track smoothed finger velocity (world units / s) so a release can fling the puppet
+            if let last = lastFingerWorld, dt > 1e-4 {
+                let inst = (fingerWorld - last) / dt
+                fingerVelocity = fingerVelocity * 0.55 + inst * 0.45
+            } else {
+                fingerVelocity = .zero
+            }
+            lastFingerWorld = fingerWorld
             if grabbedNode == nil {
                 var bestNode: PuppetNode?
                 var bestDist: Float = 0.65
@@ -578,7 +615,26 @@ final class Puppet {
                 game.screen.fingerCollides = true
             }
         } else {
+            if grabbedNode != nil {
+                // Fling: release imparts the finger's swipe velocity to the whole rigid body
+                let throwGain = 1.1 * sqrtf(max(0.1, cfg.fingerPower / 4.2))
+                var v = fingerVelocity * throwGain
+                v.y = 0
+                let vmax = cfg.maxSpeed * Puppet.throwSpeedMultiplier
+                let len = simd_length(v)
+                if len > vmax, len > 0 { v = v / len * vmax }
+                if len > 0.25 {
+                    throwBoostTimer = 0.9
+                    for node in nodes.values {
+                        node.p.speedLimit = vmax
+                        node.p.s = v
+                        node.lp = node.p.p
+                    }
+                }
+            }
             grabbedNode = nil
+            lastFingerWorld = nil
+            fingerVelocity = .zero
         }
 
         for node in nodes.values {
@@ -669,6 +725,127 @@ final class Puppet {
             displayList[i]?.draw(renderer: renderer)
         }
         renderer.setColor(1, 1, 1, 1)
+    }
+
+    // MARK: - Diver Equipment (Tropical Aquarium Theme)
+
+    private static let quad2DVerts: [Vertex] = {
+        let n = SIMD3<Float>(0, -1, 0)
+        return [
+            Vertex(position: SIMD3(0, 0, 0), normal: n, texCoord: .zero),
+            Vertex(position: SIMD3(1, 0, 0), normal: n, texCoord: .zero),
+            Vertex(position: SIMD3(1, 0, 1), normal: n, texCoord: .zero),
+            Vertex(position: SIMD3(0, 0, 0), normal: n, texCoord: .zero),
+            Vertex(position: SIMD3(1, 0, 1), normal: n, texCoord: .zero),
+            Vertex(position: SIMD3(0, 0, 1), normal: n, texCoord: .zero),
+        ]
+    }()
+
+    private static let flipperBladeVerts: [Vertex] = {
+        let n = SIMD3<Float>(0, -1, 0)
+        // Extends from foot (x = 0.02) outward to x = -0.18, flaring in z
+        let p0 = SIMD3<Float>(0.02, 0, -0.024)
+        let p1 = SIMD3<Float>(0.02, 0,  0.024)
+        let p2 = SIMD3<Float>(-0.18, 0,  0.060)
+        let p3 = SIMD3<Float>(-0.18, 0, -0.060)
+        return [
+            Vertex(position: p0, normal: n, texCoord: .zero),
+            Vertex(position: p1, normal: n, texCoord: .zero),
+            Vertex(position: p2, normal: n, texCoord: .zero),
+            Vertex(position: p0, normal: n, texCoord: .zero),
+            Vertex(position: p2, normal: n, texCoord: .zero),
+            Vertex(position: p3, normal: n, texCoord: .zero),
+        ]
+    }()
+
+    static func drawScubaTanks(renderer: MetalRenderer, bodyLength d: Float) {
+        // Twin yellow scuba cylinders behind the torso, peeking past shoulders & sides
+        let tankW = d * 0.72
+        let tankH = d * 0.22
+        let offsets: [Float] = [-d * 0.26, d * 0.04]
+
+        for zOff in offsets {
+            // Tank body (bright diving yellow)
+            renderer.pushMatrix()
+            renderer.translate(d * 0.36, 0.03, zOff)
+            renderer.scale(tankW, 1.0, tankH)
+            renderer.setColor(0.98, 0.78, 0.10, 1)
+            renderer.drawTriangles(quad2DVerts, texture: nil)
+            renderer.popMatrix()
+
+            // Tank top valve / regulator neck (metallic silver-grey)
+            renderer.pushMatrix()
+            renderer.translate(d * 1.08, 0.03, zOff + tankH * 0.28)
+            renderer.scale(d * 0.12, 1.0, tankH * 0.44)
+            renderer.setColor(0.75, 0.80, 0.86, 1)
+            renderer.drawTriangles(quad2DVerts, texture: nil)
+            renderer.popMatrix()
+        }
+
+        // Crossbar manifold connecting both tank valves
+        renderer.pushMatrix()
+        renderer.translate(d * 1.12, 0.03, -d * 0.22)
+        renderer.scale(d * 0.06, 1.0, d * 0.44)
+        renderer.setColor(0.32, 0.36, 0.42, 1)
+        renderer.drawTriangles(quad2DVerts, texture: nil)
+        renderer.popMatrix()
+    }
+
+    static func drawScubaHarness(renderer: MetalRenderer, bodyLength d: Float) {
+        // Dark harness straps over the chest so the tanks clearly strap to our character
+        renderer.setColor(0.14, 0.16, 0.20, 0.92)
+        for zOff in [-d * 0.14, d * 0.08] {
+            renderer.pushMatrix()
+            renderer.translate(d * 0.20, -0.01, zOff)
+            renderer.scale(d * 0.72, 1.0, d * 0.06)
+            renderer.drawTriangles(quad2DVerts, texture: nil)
+            renderer.popMatrix()
+        }
+        // Waist belt
+        renderer.pushMatrix()
+        renderer.translate(d * 0.18, -0.01, -d * 0.22)
+        renderer.scale(d * 0.08, 1.0, d * 0.44)
+        renderer.drawTriangles(quad2DVerts, texture: nil)
+        renderer.popMatrix()
+    }
+
+    static func drawDiverFlipper(renderer: MetalRenderer) {
+        // Bright yellow/cyan diving fin attached to the foot end (x = 0)
+        renderer.setColor(1.0, 0.82, 0.12, 0.96)
+        renderer.drawTriangles(flipperBladeVerts, texture: nil)
+
+        // Dark ankle strap
+        renderer.pushMatrix()
+        renderer.translate(-0.02, -0.01, -0.032)
+        renderer.scale(0.055, 1.0, 0.064)
+        renderer.setColor(0.10, 0.14, 0.22, 1.0)
+        renderer.drawTriangles(quad2DVerts, texture: nil)
+        renderer.popMatrix()
+    }
+
+    static func drawDiverMask(renderer: MetalRenderer, headLength d: Float) {
+        // Translucent cyan diving mask over the eyes + orange snorkel tip
+        renderer.pushMatrix()
+        renderer.translate(d * 0.38, -0.01, -d * 0.16)
+        renderer.scale(d * 0.18, 1.0, d * 0.32)
+        renderer.setColor(0.12, 0.22, 0.32, 0.95)
+        renderer.drawTriangles(quad2DVerts, texture: nil)
+        renderer.popMatrix()
+
+        renderer.pushMatrix()
+        renderer.translate(d * 0.40, -0.015, -d * 0.14)
+        renderer.scale(d * 0.14, 1.0, d * 0.28)
+        renderer.setColor(0.35, 0.88, 1.0, 0.65)
+        renderer.drawTriangles(quad2DVerts, texture: nil)
+        renderer.popMatrix()
+
+        // Snorkel tube on the side
+        renderer.pushMatrix()
+        renderer.translate(d * 0.26, -0.01, d * 0.18)
+        renderer.scale(d * 0.45, 1.0, d * 0.05)
+        renderer.setColor(0.98, 0.48, 0.12, 1.0)
+        renderer.drawTriangles(quad2DVerts, texture: nil)
+        renderer.popMatrix()
     }
 }
 

@@ -44,12 +44,15 @@ final class GameViewController: UIViewController {
         debugToggleButton.layer.borderWidth = 1
         debugToggleButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10)
         debugToggleButton.addTarget(self, action: #selector(toggleDebugMode), for: .touchUpInside)
+        debugToggleButton.layer.zPosition = 1000
         view.addSubview(debugToggleButton)
 
         fpsGraphView.translatesAutoresizingMaskIntoConstraints = false
+        fpsGraphView.layer.zPosition = 1000
         view.addSubview(fpsGraphView)
 
         skipTrackButton.translatesAutoresizingMaskIntoConstraints = false
+        skipTrackButton.layer.zPosition = 1000
         skipTrackButton.setTitle("⏭", for: .normal)
         skipTrackButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         skipTrackButton.setTitleColor(.white, for: .normal)
@@ -130,6 +133,9 @@ final class GameViewController: UIViewController {
 
     private func applyDebugModeState() {
         fpsGraphView.isHidden = !isDebugMode
+        view.bringSubviewToFront(fpsGraphView)
+        view.bringSubviewToFront(debugToggleButton)
+        view.bringSubviewToFront(skipTrackButton)
         Game.shared.debugMode = isDebugMode
         if isDebugMode {
             debugToggleButton.setTitle("DBG ON · #\(appBuildNumber)", for: .normal)

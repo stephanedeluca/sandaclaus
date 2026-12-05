@@ -533,8 +533,10 @@ final class Game: MovingObjectCollision {
         renderer.popMatrix()
         renderer.shadowCatcher = false
 
-        // 3D Old Paris rooftops lining the back/lower hemisphere of the snow globe
-        ParisRooftops.draw(renderer: renderer, isDaylight: celestialIsDaylight)
+        // 3D Old Paris rooftops lining the back/lower hemisphere of the snow globe (hidden underwater)
+        if SnowGlobeTheme.current != .tropicalAquarium {
+            ParisRooftops.draw(renderer: renderer, isDaylight: celestialIsDaylight)
+        }
 
         // 3D lit objects (gifts & chimney) with Blinn-Phong + specular highlights
         renderer.setDepthTest(true)
@@ -553,9 +555,13 @@ final class Game: MovingObjectCollision {
         renderer.shadowCastersWorld = Array(castersWithChimney.prefix(32))
         renderer.lightingEnabled = false
 
-        // 3D Snowman & 3D Christmas Tree with blinking garlands
-        ChristmasProps3D.drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.87), scale: 0.95)
-        ChristmasProps3D.drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.87), time: screen.overallElapsed, scale: 1.0)
+        // 3D Snowman & 3D Christmas Tree (or Tropical Aquarium fish & coral)
+        if SnowGlobeTheme.current == .tropicalAquarium {
+            ChristmasProps3D.drawTropicalAquarium(renderer: renderer, time: screen.overallElapsed)
+        } else {
+            ChristmasProps3D.drawSnowman(renderer: renderer, at: SIMD3<Float>(-0.14, 0.24, -0.87), scale: 0.95)
+            ChristmasProps3D.drawChristmasTree(renderer: renderer, at: SIMD3<Float>(0.42, 0.22, -0.87), time: screen.overallElapsed, scale: 1.0)
+        }
 
         // 2D foreground objects in 3D space
         renderer.setDepthTest(false)

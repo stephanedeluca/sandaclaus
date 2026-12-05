@@ -159,7 +159,8 @@ final class SnowFlake: MovingObject {
 
     static func run(dt: Float, g: SIMD3<Float>, game: Game) {
         elapsed += dt
-        let snowGravity = SIMD3<Float>(0, 0, -1)
+        let isAquarium = (SnowGlobeTheme.current == .tropicalAquarium)
+        let snowGravity = isAquarium ? SIMD3<Float>(0, 0, 1) : SIMD3<Float>(0, 0, -1)
         for flake in snowflakes {
             flake.handleStateTransition(dt: dt, g: snowGravity, sphereRadius: game.screen.sphere)
         }
