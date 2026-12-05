@@ -304,77 +304,234 @@ enum ChristmasProps3D {
 
     // MARK: - Tropical Aquarium Scene
 
+    /// Smooth multi-segment curved & tapered tube (used for organic tentacles, corals, kelp)
+    private static func appendCurvedTube(
+        _ out: inout [Vertex],
+        points: [SIMD3<Float>],
+        radii: [Float],
+        segments: Int,
+        capTip: Bool = true
+    ) {
+        guard points.count >= 2, points.count == radii.count else { return }
+        var rings: [[(SIMD3<Float>, SIMD3<Float>)]] = []
+        for idx in 0..<points.count {
+            let p = points[idx]
+            let tangent: SIMD3<Float>
+            if idx == 0 {
+                tangent = (points[1] - points[0]).normalizedSafe()
+            } else if idx == points.count - 1 {
+                tangent = (points[idx] - points[idx - 1]).normalizedSafe()
+            } else {
+                tangent = (points[idx + 1] - points[idx - 1]).normalizedSafe()
+            }
+            let upRef = abs(tangent.z) < 0.9 ? SIMD3<Float>(0, 0, 1) : SIMD3<Float>(1, 0, 0)
+            let b1 = simd_cross(tangent, upRef).normalizedSafe()
+            let b2 = simd_cross(tangent, b1).normalizedSafe()
+            let r = radii[idx]
+            var ring: [(SIMD3<Float>, SIMD3<Float>)] = []
+            for j in 0...segments {
+                let a = Float(j) / Float(segments) * Float.pi * 2
+                let n = (b1 * cosf(a) + b2 * sinf(a)).normalizedSafe()
+                ring.append((p + n * r, n))
+            }
+            rings.append(ring)
+        }
+        for i in 0..<(rings.count - 1) {
+            for j in 0..<segments {
+                let (p00, n00) = rings[i][j]
+                let (p01, n01) = rings[i][j + 1]
+                let (p10, n10) = rings[i + 1][j]
+                let (p11, n11) = rings[i + 1][j + 1]
+                out.append(Vertex(position: p00, normal: n00, texCoord: .zero))
+                out.append(Vertex(position: p01, normal: n01, texCoord: .zero))
+                out.append(Vertex(position: p11, normal: n11, texCoord: .zero))
+                out.append(Vertex(position: p00, normal: n00, texCoord: .zero))
+                out.append(Vertex(position: p11, normal: n11, texCoord: .zero))
+                out.append(Vertex(position: p10, normal: n10, texCoord: .zero))
+            }
+        }
+        if capTip, let tip = points.last, let prev = points.dropLast().last {
+            let tipN = (tip - prev).normalizedSafe()
+            let lastRing = rings[rings.count - 1]
+            let tipCenter = tip + tipN * (radii.last ?? 0.004)
+            for j in 0..<segments {
+                let (p0, n0) = lastRing[j]
+                let (p1, n1) = lastRing[j + 1]
+                out.append(Vertex(position: p0, normal: n0, texCoord: .zero))
+                out.append(Vertex(position: p1, normal: n1, texCoord: .zero))
+                out.append(Vertex(position: tipCenter, normal: tipN, texCoord: .zero))
+            }
+        }
+    }
+
+    /// Hydrodynamic sculpted tropical fish body (blunt snout, full belly, tapered caudal peduncle)
     private static let fishBodyVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendSphere(&v, center: .zero, radius: 0.055, scaleZ: 1.0, lat: 8, lon: 12)
-        return v.map { Vertex(position: SIMD3($0.position.x * 1.45, $0.position.y * 0.55, $0.position.z * 0.85), normal: $0.normal, texCoord: $0.texCoord) }
+        let lat = 14, lon = 20
+        for i in 0..<lat {
+            let a0 = Float(i) / Float(lat) * Float.pi
+            let a1 = Float(i + 1) / Float(lat) * Float.pi
+            for j in 0..<lon {
+                let b0 = Float(j) / Float(lon) * Float.pi * 2
+                let b1 = Float(j + 1) / Float(lon) * Float.pi * 2
+
+                func fishPt(_ a: Float, _ b: Float) -> (SIMD3<Float>, SIMD3<Float>) {
+                    let nx = cosf(a) // +1 = snout, -1 = tail peduncle
+                    let ny = sinf(a) * cosf(b)
+                    let nz = sinf(a) * sinf(b)
+                    // Smooth teardrop profile: fuller near front (nx ~ 0.25), sleek toward tail (nx -> -1)
+                    let t = (nx + 1.0) * 0.5 // 0 at tail, 1 at snout
+                    let profile = powf(sinf(t * Float.pi * 0.88 + 0.12), 0.72) * (0.55 + 0.45 * t)
+                    let x = nx * 0.088
+                    let y = ny * 0.030 * profile
+                    let z = nz * 0.048 * profile
+                    let n = SIMD3<Float>(nx * 0.65, ny * 1.15, nz * 0.85).normalizedSafe()
+                    return (SIMD3<Float>(x, y, z), n)
+                }
+
+                let (p00, n00) = fishPt(a0, b0)
+                let (p10, n10) = fishPt(a1, b0)
+                let (p11, n11) = fishPt(a1, b1)
+                let (p01, n01) = fishPt(a0, b1)
+                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
+                v.append(Vertex(position: p10, normal: n10, texCoord: .zero))
+                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
+                v.append(Vertex(position: p00, normal: n00, texCoord: .zero))
+                v.append(Vertex(position: p11, normal: n11, texCoord: .zero))
+                v.append(Vertex(position: p01, normal: n01, texCoord: .zero))
+            }
+        }
+        return v
     }()
 
+    /// Forked crescent tail fin
     private static let fishTailVerts: [Vertex] = {
         var v: [Vertex] = []
         let n = SIMD3<Float>(0, -1, 0)
-        let p0 = SIMD3<Float>(-0.06, 0, 0)
-        let p1 = SIMD3<Float>(-0.115, 0, 0.042)
-        let p2 = SIMD3<Float>(-0.115, 0, -0.042)
-        v.append(Vertex(position: p0, normal: n, texCoord: .zero))
-        v.append(Vertex(position: p1, normal: n, texCoord: .zero))
-        v.append(Vertex(position: p2, normal: n, texCoord: .zero))
-        v.append(Vertex(position: p0, normal: -n, texCoord: .zero))
-        v.append(Vertex(position: p2, normal: -n, texCoord: .zero))
-        v.append(Vertex(position: p1, normal: -n, texCoord: .zero))
+        let rootTop = SIMD3<Float>(-0.072, 0,  0.012)
+        let rootBot = SIMD3<Float>(-0.072, 0, -0.012)
+        let notch   = SIMD3<Float>(-0.105, 0,  0.000)
+        let tipTop  = SIMD3<Float>(-0.135, 0,  0.048)
+        let tipBot  = SIMD3<Float>(-0.135, 0, -0.048)
+        let tris: [(SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)] = [
+            (rootTop, tipTop, notch),
+            (rootTop, notch, rootBot),
+            (rootBot, notch, tipBot),
+        ]
+        for (a, b, c) in tris {
+            v.append(Vertex(position: a, normal: n, texCoord: .zero))
+            v.append(Vertex(position: b, normal: n, texCoord: .zero))
+            v.append(Vertex(position: c, normal: n, texCoord: .zero))
+            v.append(Vertex(position: a, normal: -n, texCoord: .zero))
+            v.append(Vertex(position: c, normal: -n, texCoord: .zero))
+            v.append(Vertex(position: b, normal: -n, texCoord: .zero))
+        }
         return v
     }()
 
+    /// Swept dorsal crest fin
     private static let fishDorsalVerts: [Vertex] = {
         var v: [Vertex] = []
         let n = SIMD3<Float>(0, -1, 0)
-        let p0 = SIMD3<Float>(0.02, 0, 0.038)
-        let p1 = SIMD3<Float>(-0.04, 0, 0.036)
-        let p2 = SIMD3<Float>(-0.025, 0, 0.082)
-        v.append(Vertex(position: p0, normal: n, texCoord: .zero))
-        v.append(Vertex(position: p1, normal: n, texCoord: .zero))
-        v.append(Vertex(position: p2, normal: n, texCoord: .zero))
-        v.append(Vertex(position: p0, normal: -n, texCoord: .zero))
-        v.append(Vertex(position: p2, normal: -n, texCoord: .zero))
-        v.append(Vertex(position: p1, normal: -n, texCoord: .zero))
+        let a = SIMD3<Float>(0.025, 0, 0.038)
+        let b = SIMD3<Float>(-0.048, 0, 0.028)
+        let c = SIMD3<Float>(-0.018, 0, 0.078)
+        let d = SIMD3<Float>(-0.056, 0, 0.062)
+        for (p0, p1, p2) in [(a, b, c), (b, d, c)] {
+            v.append(Vertex(position: p0, normal: n, texCoord: .zero))
+            v.append(Vertex(position: p1, normal: n, texCoord: .zero))
+            v.append(Vertex(position: p2, normal: n, texCoord: .zero))
+            v.append(Vertex(position: p0, normal: -n, texCoord: .zero))
+            v.append(Vertex(position: p2, normal: -n, texCoord: .zero))
+            v.append(Vertex(position: p1, normal: -n, texCoord: .zero))
+        }
         return v
     }()
 
+    /// Pectoral side fin
+    private static let fishPectoralVerts: [Vertex] = {
+        var v: [Vertex] = []
+        let n = SIMD3<Float>(0, 0, 1)
+        let a = SIMD3<Float>(0.020, 0.0, 0.0)
+        let b = SIMD3<Float>(-0.018, 0.032, -0.012)
+        let c = SIMD3<Float>(-0.022, 0.018,  0.010)
+        v.append(Vertex(position: a, normal: n, texCoord: .zero))
+        v.append(Vertex(position: b, normal: n, texCoord: .zero))
+        v.append(Vertex(position: c, normal: n, texCoord: .zero))
+        v.append(Vertex(position: a, normal: -n, texCoord: .zero))
+        v.append(Vertex(position: c, normal: -n, texCoord: .zero))
+        v.append(Vertex(position: b, normal: -n, texCoord: .zero))
+        return v
+    }()
+
+    /// Organic multi-branching staghorn coral
     private static let coralClusterVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendCone(&v, baseCenter: SIMD3(0, 0, 0), rBottom: 0.045, rTop: 0.014, height: 0.22, segments: 8, tiltX: 0)
-        appendCone(&v, baseCenter: SIMD3(0.04, 0.02, 0.05), rBottom: 0.032, rTop: 0.010, height: 0.16, segments: 8, tiltX: 0.035)
-        appendCone(&v, baseCenter: SIMD3(-0.04, -0.02, 0.03), rBottom: 0.030, rTop: 0.010, height: 0.15, segments: 8, tiltX: -0.035)
+        appendCurvedTube(&v,
+            points: [SIMD3(0, 0, 0), SIMD3(0.008, 0.004, 0.07), SIMD3(-0.006, 0.010, 0.14), SIMD3(-0.015, 0.012, 0.21)],
+            radii: [0.036, 0.028, 0.020, 0.012], segments: 10)
+        appendCurvedTube(&v,
+            points: [SIMD3(0.006, 0.004, 0.06), SIMD3(0.042, 0.018, 0.11), SIMD3(0.068, 0.025, 0.17)],
+            radii: [0.024, 0.017, 0.010], segments: 9)
+        appendCurvedTube(&v,
+            points: [SIMD3(-0.004, 0.006, 0.09), SIMD3(-0.045, -0.020, 0.14), SIMD3(-0.072, -0.032, 0.19)],
+            radii: [0.022, 0.015, 0.009], segments: 9)
+        appendCurvedTube(&v,
+            points: [SIMD3(0.010, -0.012, 0.02), SIMD3(0.030, -0.040, 0.08), SIMD3(0.038, -0.058, 0.13)],
+            radii: [0.022, 0.015, 0.009], segments: 8)
         return v
     }()
 
+    /// Curved kelp leaf ribbon
     private static let seaweedVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendCone(&v, baseCenter: .zero, rBottom: 0.022, rTop: 0.005, height: 0.28, segments: 6, tiltX: 0)
+        appendCurvedTube(&v,
+            points: [SIMD3(0, 0, 0), SIMD3(0.016, 0.006, 0.09), SIMD3(-0.014, -0.005, 0.18), SIMD3(0.012, 0.004, 0.27), SIMD3(0.0, 0.0, 0.34)],
+            radii: [0.018, 0.020, 0.016, 0.010, 0.003], segments: 8)
         return v
     }()
 
     private static let anemoneBaseVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendCone(&v, baseCenter: .zero, rBottom: 0.055, rTop: 0.068, height: 0.075, segments: 10, tiltX: 0)
+        appendCurvedTube(&v,
+            points: [SIMD3(0, 0, 0), SIMD3(0, 0, 0.035), SIMD3(0, 0, 0.070)],
+            radii: [0.056, 0.048, 0.064], segments: 14, capTip: false)
         return v
     }()
 
     private static let anemoneTentacleVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendCone(&v, baseCenter: .zero, rBottom: 0.012, rTop: 0.003, height: 0.12, segments: 6, tiltX: 0.025)
+        appendCurvedTube(&v,
+            points: [SIMD3(0, 0, 0), SIMD3(0.012, 0, 0.045), SIMD3(0.030, 0, 0.090), SIMD3(0.044, 0, 0.130)],
+            radii: [0.011, 0.0085, 0.006, 0.004], segments: 7)
+        return v
+    }()
+
+    private static let anemoneTipVerts: [Vertex] = {
+        var v: [Vertex] = []
+        appendSphere(&v, center: SIMD3(0.044, 0, 0.132), radius: 0.0075, scaleZ: 1.0, lat: 6, lon: 8)
         return v
     }()
 
     private static let octopusHeadVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendSphere(&v, center: .zero, radius: 0.085, scaleZ: 1.25, lat: 10, lon: 14)
+        appendSphere(&v, center: .zero, radius: 0.088, scaleZ: 1.32, lat: 14, lon: 20)
         return v
     }()
 
+    /// Curved S-shaped organic octopus tentacle
     private static let octopusTentacleVerts: [Vertex] = {
         var v: [Vertex] = []
-        appendCone(&v, baseCenter: .zero, rBottom: 0.026, rTop: 0.005, height: 0.20, segments: 7, tiltX: 0.03)
+        appendCurvedTube(&v,
+            points: [
+                SIMD3(0.00, 0.00, 0.00),
+                SIMD3(0.02, 0.01, 0.06),
+                SIMD3(0.05, -0.01, 0.12),
+                SIMD3(0.09, 0.01, 0.18),
+                SIMD3(0.14, 0.03, 0.22)
+            ],
+            radii: [0.028, 0.022, 0.016, 0.010, 0.004],
+            segments: 9)
         return v
     }()
 
@@ -526,16 +683,18 @@ enum ChristmasProps3D {
             renderer.setColor(an.baseCol.x, an.baseCol.y, an.baseCol.z, 1)
             renderer.drawTriangles(anemoneBaseVerts, texture: nil)
 
-            let tentacleCount = 14
+            let tentacleCount = 16
             for tIdx in 0..<tentacleCount {
                 let angDeg = Float(tIdx) / Float(tentacleCount) * 360.0
                 let sway = sinf(time * 2.6 + an.phase + Float(tIdx) * 0.7) * 14.0
                 renderer.pushMatrix()
-                renderer.translate(0, 0, 0.068)
+                renderer.translate(0, 0, 0.066)
                 renderer.rotate(degrees: angDeg, axis: .axisZ)
-                renderer.rotate(degrees: 32.0 + sway, axis: .axisY)
-                renderer.setColor(an.tipCol.x, an.tipCol.y, an.tipCol.z, 1)
+                renderer.rotate(degrees: 24.0 + sway, axis: .axisY)
+                renderer.setColor(an.baseCol.x * 1.15, an.baseCol.y * 1.15, an.baseCol.z * 1.15, 1)
                 renderer.drawTriangles(anemoneTentacleVerts, texture: nil)
+                renderer.setColor(an.tipCol.x, an.tipCol.y, an.tipCol.z, 1)
+                renderer.drawTriangles(anemoneTipVerts, texture: nil)
                 renderer.popMatrix()
             }
             renderer.popMatrix()
@@ -586,7 +745,31 @@ enum ChristmasProps3D {
             renderer.scale(f.scale)
             renderer.setColor(f.color.x, f.color.y, f.color.z, 1)
             renderer.drawTriangles(fishBodyVerts, texture: nil)
+            renderer.setColor(min(1, f.color.x * 1.15), min(1, f.color.y * 1.15), min(1, f.color.z * 1.15), 1)
             renderer.drawTriangles(fishDorsalVerts, texture: nil)
+
+            // Flapping pectoral fins + 3D eyes
+            let pecFlap = sinf(time * 9.0 + f.phase) * 18.0
+            for side: Float in [-1, 1] {
+                renderer.pushMatrix()
+                renderer.translate(0.015, side * 0.020, -0.006)
+                renderer.scale(1, side, 1)
+                renderer.rotate(degrees: pecFlap, axis: .axisX)
+                renderer.drawTriangles(fishPectoralVerts, texture: nil)
+                renderer.popMatrix()
+
+                renderer.pushMatrix()
+                renderer.translate(0.056, side * 0.018, 0.012)
+                renderer.scale(0.085)
+                renderer.setColor(0.98, 0.98, 0.96, 1)
+                renderer.drawTriangles(sphereUnitVerts, texture: nil)
+                renderer.translate(0.04, side * 0.03, 0)
+                renderer.scale(0.55)
+                renderer.setColor(0.06, 0.06, 0.08, 1)
+                renderer.drawTriangles(sphereUnitVerts, texture: nil)
+                renderer.popMatrix()
+            }
+
             renderer.pushMatrix()
             renderer.rotate(degrees: tailWag, axis: .axisZ)
             renderer.setColor(min(1, f.color.x * 1.15), min(1, f.color.y * 1.15), min(1, f.color.z * 1.15), 1)
@@ -640,7 +823,7 @@ enum ChristmasProps3D {
         }
         renderer.popMatrix()
 
-        // 8 tentacles splayed flush against the inner glass wall
+        // 8 curved tentacles splayed flush against the inner glass wall, with suction cups
         for tIdx in 0..<8 {
             let tAng = Float(tIdx) / 8.0 * 360.0
             let wiggle = sinf(time * 3.0 + Float(tIdx) * 0.9) * 10.0
@@ -649,6 +832,16 @@ enum ChristmasProps3D {
             renderer.rotate(degrees: 82.0, axis: .axisY)
             renderer.setColor(0.88, 0.24, 0.34, 1)
             renderer.drawTriangles(octopusTentacleVerts, texture: nil)
+            for cupIdx in 1...3 {
+                let cz = Float(cupIdx) * 0.055
+                let cx = Float(cupIdx) * 0.025
+                renderer.pushMatrix()
+                renderer.translate(cx, 0, cz)
+                renderer.scale(0.08)
+                renderer.setColor(0.98, 0.80, 0.84, 1)
+                renderer.drawTriangles(sphereUnitVerts, texture: nil)
+                renderer.popMatrix()
+            }
             renderer.popMatrix()
         }
 
