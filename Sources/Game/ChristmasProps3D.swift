@@ -1451,13 +1451,13 @@ enum ChristmasProps3D {
         renderer.setColor(0.75, 0.52, 0.34, 1)
         renderer.drawTriangles(balcony, texture: AquariumTextures.wood, repeatWrap: true)
 
-        // Snow-covered pitched chalet roof
+        // Snow-covered pitched chalet roof (convex /\ gable)
         var roofL: [Vertex] = []
         appendBox(&roofL, x0: -0.21, x1: 0.02, y0: -0.16, y1: 0.16, z0: 0.18, z1: 0.22)
         renderer.pushMatrix()
-        renderer.translate(-0.08, 0, 0.20)
-        renderer.rotate(degrees: 22, axis: .axisY)
-        renderer.translate(0.08, 0, -0.20)
+        renderer.translate(0.0, 0, 0.25)
+        renderer.rotate(degrees: -24, axis: .axisY)
+        renderer.translate(0.0, 0, -0.20)
         renderer.setColor(0.98, 0.96, 1.0, 1)
         renderer.drawTriangles(roofL, texture: nil)
         renderer.popMatrix()
@@ -1465,9 +1465,9 @@ enum ChristmasProps3D {
         var roofR: [Vertex] = []
         appendBox(&roofR, x0: -0.02, x1: 0.21, y0: -0.16, y1: 0.16, z0: 0.18, z1: 0.22)
         renderer.pushMatrix()
-        renderer.translate(0.08, 0, 0.20)
-        renderer.rotate(degrees: -22, axis: .axisY)
-        renderer.translate(-0.08, 0, -0.20)
+        renderer.translate(0.0, 0, 0.25)
+        renderer.rotate(degrees: 24, axis: .axisY)
+        renderer.translate(0.0, 0, -0.20)
         renderer.setColor(0.98, 0.96, 1.0, 1)
         renderer.drawTriangles(roofR, texture: nil)
         renderer.popMatrix()
