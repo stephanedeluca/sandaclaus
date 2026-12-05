@@ -30,6 +30,16 @@
 "info_share" = "Partager mon score";
 "info_credits" = "Crédits";
 "info_settings" = "Réglages";
+"info_choose_globe" = "Choisir une boule";
+"globe_picker_title" = "Boules à neige";
+"globe_paris_title" = "Noël à Paris";
+"globe_paris_sub" = "Toits enneigés, cheminée & nuit d'hiver";
+"globe_aurora_title" = "Aurore Boréale";
+"globe_aurora_sub" = "Laponie • Reflets émeraude & givre arctique";
+"globe_gold_title" = "Nuit d'Or";
+"globe_gold_sub" = "Nouvel An • Paillettes dorées & gala";
+"globe_alpine_title" = "Crépuscule Alpin";
+"globe_alpine_sub" = "Chalet • Ciel rose & lueur d'hiver";
 "settings_title" = "Réglages";
 "settings_voice_volume" = "Volume des voix";
 "settings_music_volume" = "Volume de la musique";

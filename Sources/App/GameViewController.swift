@@ -191,6 +191,20 @@ final class GameViewController: UIViewController {
                 self.present(activityVC, animated: true)
             })
 
+            menu.addAction(UIAlertAction(title: NSLocalizedString("info_choose_globe", comment: ""), style: .default) { [weak self] _ in
+                guard let self else { return }
+                let picker = SnowGlobePickerViewController()
+                picker.onDismiss = {
+                    Game.shared.gamePaused = false
+                }
+                picker.modalPresentationStyle = .formSheet
+                if let sheet = picker.sheetPresentationController {
+                    sheet.detents = [.medium()]
+                    sheet.prefersGrabberVisible = true
+                }
+                self.present(picker, animated: true)
+            })
+
             menu.addAction(UIAlertAction(title: NSLocalizedString("info_settings", comment: ""), style: .default) { [weak self] _ in
                 guard let self else { return }
                 let settingsVC = AudioSettingsViewController()
@@ -407,6 +421,84 @@ private final class AudioSettingsViewController: UIViewController {
     }
 
     @objc private func closeTapped() {
+        dismiss(animated: true)
+    }
+}
+
+@MainActor
+private final class SnowGlobePickerViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+    var onDismiss: (() -> Void)?
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private let themes = SnowGlobeTheme.allCases
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemGroupedBackground
+
+        let titleLabel = UILabel()
+        titleLabel.text = NSLocalizedString("globe_picker_title", comment: "")
+        titleLabel.font = .systemFont(ofSize: 20, weight: .bold)
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let closeButton = UIButton(type: .system)
+        closeButton.setTitle(NSLocalizedString("info_close", comment: ""), for: .normal)
+        closeButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+        closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+
+        view.addSubview(titleLabel)
+        view.addSubview(closeButton)
+        view.addSubview(tableView)
+
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 18),
+            titleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+
+            closeButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
+            closeButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+
+            tableView.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 10),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed {
+            onDismiss?()
+        }
+    }
+
+    @objc private func closeTapped() {
+        dismiss(animated: true)
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        themes.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "GlobeCell")
+            ?? UITableViewCell(style: .subtitle, reuseIdentifier: "GlobeCell")
+        let theme = themes[indexPath.row]
+        var cfg = cell.defaultContentConfiguration()
+        cfg.text = theme.title
+        cfg.secondaryText = theme.subtitle
+        cfg.image = UIImage(systemName: "snow")?.withTintColor(theme.badgeColor, renderingMode: .alwaysOriginal)
+        cell.contentConfiguration = cfg
+        cell.accessoryType = (theme == SnowGlobeTheme.current) ? .checkmark : .none
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        SnowGlobeTheme.current = themes[indexPath.row]
+        tableView.reloadData()
         dismiss(animated: true)
     }
 }

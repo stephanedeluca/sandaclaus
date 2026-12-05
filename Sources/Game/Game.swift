@@ -436,7 +436,8 @@ final class Game: MovingObjectCollision {
             renderer.setDepthTest(false)
             renderer.setBlendMode(.disabled)
             let dayBoost: Float = celestialIsDaylight ? 1.0 : 0.72
-            renderer.setColor(dayBoost, dayBoost, celestialIsDaylight ? 1.0 : 0.90, 1.0)
+            let bgTint = SnowGlobeTheme.current.backdropTint
+            renderer.setColor(dayBoost * bgTint.x, dayBoost * bgTint.y, (celestialIsDaylight ? 1.0 : 0.90) * bgTint.z, 1.0)
             let viewH = renderer.hudTopY - renderer.hudBottomY
             let viewW = viewH * aspect
             let viewX = (Float(screen.width) - viewW) * 0.5
@@ -464,7 +465,8 @@ final class Game: MovingObjectCollision {
                 renderer.globeRefract = true
                 renderer.setDepthTest(false)
                 renderer.setBlendMode(.disabled)
-                renderer.setColor(dayBoost * 0.96, dayBoost * 0.98, celestialIsDaylight ? 1.0 : 0.92, 1.0)
+                let bgTint = SnowGlobeTheme.current.backdropTint
+                renderer.setColor(dayBoost * 0.96 * bgTint.x, dayBoost * 0.98 * bgTint.y, (celestialIsDaylight ? 1.0 : 0.92) * bgTint.z, 1.0)
                 renderer.pushMatrix()
                 renderer.scale(skybox.radius)
                 renderer.drawTriangles(skybox.triangleVertices, texture: texBackdrop)

@@ -225,10 +225,11 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         let eye = SIMD3<Float>(eyeX, eyeY, eyeZ)
 
         // Update Sun/Moon light from device's real location and local date/time (or debug slider)
+        let theme = SnowGlobeTheme.current
         let celestial = CelestialLightingManager.shared.currentState()
         renderer.lightDirection = celestial.lightDirectionWorld
-        renderer.lightColor = celestial.lightColor
-        renderer.ambientTint = celestial.ambientTint
+        renderer.lightColor = celestial.lightColor * theme.lightTintMultiplier
+        renderer.ambientTint = celestial.ambientTint * theme.ambientTintMultiplier
         game.celestialIsDaylight = celestial.isDaylight
         game.celestialLightDir = celestial.lightDirectionWorld
         game.celestialSkyPos = celestial.skyBodyPositionWorld

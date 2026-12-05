@@ -212,16 +212,17 @@ final class SnowFlake: MovingObject {
         renderer.setBlendMode(.alpha)
         renderer.celestialMode = 3
 
+        let sc = SnowGlobeTheme.current.snowColor
         if !tier0.isEmpty {
-            renderer.setColor(1, 1, 1, 0.45)
+            renderer.setColor(sc.x, sc.y, sc.z, 0.45)
             renderer.drawTriangles(tier0, texture: nil)
         }
         if !tier1.isEmpty {
-            renderer.setColor(1, 1, 1, 0.68)
+            renderer.setColor(sc.x, sc.y, sc.z, 0.68)
             renderer.drawTriangles(tier1, texture: nil)
         }
         if !tier2.isEmpty {
-            renderer.setColor(1, 1, 1, 0.90)
+            renderer.setColor(sc.x, sc.y, sc.z, 0.90)
             renderer.drawTriangles(tier2, texture: nil)
         }
 

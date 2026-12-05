@@ -30,6 +30,16 @@
 "info_share" = "Share Score";
 "info_credits" = "Credits";
 "info_settings" = "Settings";
+"info_choose_globe" = "Choose Snow Globe";
+"globe_picker_title" = "Snow Globes";
+"globe_paris_title" = "Christmas in Paris";
+"globe_paris_sub" = "Snowy rooftops, chimney & winter night";
+"globe_aurora_title" = "Northern Lights";
+"globe_aurora_sub" = "Lapland • Emerald glow & arctic frost";
+"globe_gold_title" = "Golden Night";
+"globe_gold_sub" = "New Year • Golden glitter & gala";
+"globe_alpine_title" = "Alpine Dusk";
+"globe_alpine_sub" = "Chalet • Rose-gold winter twilight";
 "settings_title" = "Settings";
 "settings_voice_volume" = "Voice Volume";
 "settings_music_volume" = "Music Volume";
