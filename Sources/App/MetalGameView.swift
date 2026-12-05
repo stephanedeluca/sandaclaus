@@ -43,6 +43,15 @@ final class MetalGameView: MTKView, MTKViewDelegate {
         zoomScale = 0.53
     }
 
+    /// Toggles between whole-globe view (0.53) and inside-globe view (1.48)
+    @discardableResult
+    func toggleZoomView() -> Bool {
+        let isCurrentlyZoomedIn = zoomScale > 0.95
+        let next: Float = isCurrentlyZoomedIn ? 0.53 : 1.48
+        manualZoomOverride = next
+        return !isCurrentlyZoomedIn
+    }
+
     override init(frame frameRect: CGRect, device: MTLDevice?) {
         super.init(frame: frameRect, device: device ?? MTLCreateSystemDefaultDevice())
         commonInit()

@@ -18,6 +18,9 @@ final class GameViewController: UIViewController {
     private let globesBarButton = UIButton(type: .system)
     private let settingsBarButton = UIButton(type: .system)
     private let topAppBar = UIStackView()
+    private let topLeftAppBar = UIStackView()
+    private let soundBarButton = UIButton(type: .system)
+    private let viewZoomBarButton = UIButton(type: .system)
     private let challengeBannerLabel = UILabel()
     private let factToastLabel = UILabel()
     private static let savedDebugKey = "debugModeEnabled"
@@ -71,7 +74,7 @@ final class GameViewController: UIViewController {
         view.addSubview(skipTrackButton)
 
         modeToggleButton.translatesAutoresizingMaskIntoConstraints = false
-        modeToggleButton.titleLabel?.font = .monospacedSystemFont(ofSize: 10.5, weight: .bold)
+        modeToggleButton.titleLabel?.font = UIFont(name: "Chalkduster", size: 10.5) ?? .monospacedSystemFont(ofSize: 10.5, weight: .bold)
         modeToggleButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 6, bottom: 4, right: 6)
         modeToggleButton.addTarget(self, action: #selector(toggleGameplayMode), for: .touchUpInside)
         updateModeToggleAppearance()
@@ -103,8 +106,32 @@ final class GameViewController: UIViewController {
         topAppBar.addArrangedSubview(settingsBarButton)
         view.addSubview(topAppBar)
 
+        soundBarButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 6, bottom: 4, right: 6)
+        soundBarButton.addTarget(self, action: #selector(toggleSoundTapped), for: .touchUpInside)
+
+        viewZoomBarButton.setImage(UIImage(systemName: "arrow.down.right.and.arrow.up.left", withConfiguration: cfg), for: .normal)
+        viewZoomBarButton.tintColor = .white
+        viewZoomBarButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 6, bottom: 4, right: 6)
+        viewZoomBarButton.addTarget(self, action: #selector(toggleZoomTapped), for: .touchUpInside)
+
+        topLeftAppBar.translatesAutoresizingMaskIntoConstraints = false
+        topLeftAppBar.axis = .horizontal
+        topLeftAppBar.alignment = .center
+        topLeftAppBar.spacing = 4
+        topLeftAppBar.backgroundColor = UIColor(white: 0.06, alpha: 0.36)
+        topLeftAppBar.layer.cornerRadius = 12
+        topLeftAppBar.layer.borderWidth = 1
+        topLeftAppBar.layer.borderColor = UIColor.white.withAlphaComponent(0.24).cgColor
+        topLeftAppBar.isLayoutMarginsRelativeArrangement = true
+        topLeftAppBar.layoutMargins = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
+        topLeftAppBar.layer.zPosition = 1000
+        topLeftAppBar.addArrangedSubview(soundBarButton)
+        topLeftAppBar.addArrangedSubview(viewZoomBarButton)
+        view.addSubview(topLeftAppBar)
+        updateSoundBarAppearance()
+
         challengeBannerLabel.translatesAutoresizingMaskIntoConstraints = false
-        challengeBannerLabel.font = .systemFont(ofSize: 11.5, weight: .semibold)
+        challengeBannerLabel.font = UIFont(name: "Chalkduster", size: 11.5) ?? .systemFont(ofSize: 11.5, weight: .semibold)
         challengeBannerLabel.textColor = .white
         challengeBannerLabel.textAlignment = .center
         challengeBannerLabel.backgroundColor = UIColor(white: 0.04, alpha: 0.56)
@@ -116,7 +143,7 @@ final class GameViewController: UIViewController {
         view.addSubview(challengeBannerLabel)
 
         factToastLabel.translatesAutoresizingMaskIntoConstraints = false
-        factToastLabel.font = .systemFont(ofSize: 12.5, weight: .medium)
+        factToastLabel.font = UIFont(name: "Chalkduster", size: 12.0) ?? .systemFont(ofSize: 12.5, weight: .medium)
         factToastLabel.textColor = UIColor(red: 1.0, green: 0.96, blue: 0.80, alpha: 1)
         factToastLabel.textAlignment = .center
         factToastLabel.numberOfLines = 0
@@ -130,13 +157,16 @@ final class GameViewController: UIViewController {
         view.addSubview(factToastLabel)
 
         NSLayoutConstraint.activate([
-            debugToggleButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 58),
+            topLeftAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
+            topLeftAppBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+
+            debugToggleButton.topAnchor.constraint(equalTo: topLeftAppBar.bottomAnchor, constant: 6),
             debugToggleButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
 
             topAppBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
             topAppBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8),
 
-            challengeBannerLabel.topAnchor.constraint(equalTo: topAppBar.bottomAnchor, constant: 6),
+            challengeBannerLabel.topAnchor.constraint(equalTo: topAppBar.bottomAnchor, constant: 34),
             challengeBannerLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             challengeBannerLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -24),
             challengeBannerLabel.heightAnchor.constraint(equalToConstant: 24),
@@ -166,7 +196,7 @@ final class GameViewController: UIViewController {
             self.fpsGraphView.record(dt: rawDt)
             // Instruction dialogs must sit above every layer: fade out UIKit overlays meanwhile
             let overlayAlpha: CGFloat = Bulb.isDialogVisible ? 0 : 1
-            for v in [self.fpsGraphView, self.debugToggleButton, self.skipTrackButton, self.topAppBar, self.challengeBannerLabel, self.factToastLabel] as [UIView] where v.alpha != overlayAlpha {
+            for v in [self.fpsGraphView, self.debugToggleButton, self.skipTrackButton, self.topAppBar, self.topLeftAppBar, self.challengeBannerLabel, self.factToastLabel] as [UIView] where v.alpha != overlayAlpha {
                 UIView.animate(withDuration: 0.2) { v.alpha = overlayAlpha }
             }
             let gp = GlobeGameplay.shared
@@ -210,6 +240,28 @@ final class GameViewController: UIViewController {
 
     @objc private func skipTrackTapped() {
         SoundManager.shared.skipToNextTrack()
+    }
+
+    @objc private func toggleSoundTapped() {
+        if Game.shared.screen.prefsMute {
+            Game.shared.unmute()
+        } else {
+            Game.shared.mute()
+        }
+        updateSoundBarAppearance()
+    }
+
+    private func updateSoundBarAppearance() {
+        let cfg = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+        let muted = Game.shared.screen.prefsMute
+        soundBarButton.setImage(UIImage(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", withConfiguration: cfg), for: .normal)
+        soundBarButton.tintColor = muted ? .systemRed : .white
+    }
+
+    @objc private func toggleZoomTapped() {
+        let zoomedIn = gameView.toggleZoomView()
+        let cfg = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+        viewZoomBarButton.setImage(UIImage(systemName: zoomedIn ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", withConfiguration: cfg), for: .normal)
     }
 
     @objc private func openGlobesTapped() {
